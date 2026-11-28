@@ -125,6 +125,8 @@ Money or bank accounts, refunds, and signed SEP-7 URIs.
 | Receiving wallet: DFNS wallet opened on Stellar with a USDC trustline, reserves sponsored by KwanPay | `dfns-wallet` `ensure-business-wallet`, run by the owner's session once approved |
 | Scan a QR or type a `KWP-REQ-` code, see business and amount, pay | App: Pay tab, "Scan to pay a business" |
 | Pay from the traveler's DFNS wallet, verify on Horizon, mark paid | `dfns-wallet` `pay-request` and `mark_payment_request_paid` (service role only) |
+| Detect a payment from any Stellar wallet (KwanPay or not) | `dfns-wallet` `check-request`, called by the portal every 5 seconds while a request is open |
+| Request payments in the traveler's Activity and receipts | `mark_payment_request_paid` writes a completed USDC Payment to `transactions` when the payer is a KwanPay user |
 
 Decisions made while building:
 
@@ -140,11 +142,23 @@ Decisions made while building:
   `mark_payment_request_paid`.
 - The KwanPay app reads the request by the memo in the SEP-7 URI, so the QR
   stays a standard Stellar payment URI any SEP-7 wallet can read.
+- `check-request` (business owner only) looks through the business
+  account's recent transactions for a successful one with the request's
+  hash memo, then verifies it on Horizon: Circle USDC, the request amount,
+  to the business account, sent before the request expired (a payment
+  noticed late still counts if it was made in time). It records the sending
+  account in `paid_from`. If that account is a KwanPay user's wallet,
+  `paid_by` is set and the payment lands in their Activity; otherwise
+  `paid_by` stays empty and no KwanPay transaction is written.
+- A paid request's Activity row uses the request reference (`KWP-REQ-…`) and
+  the Stellar hash as `provider_reference`, the same shape as other Testnet
+  USDC payments, so the existing receipt and Stellar link work unchanged.
 
-Known limits: payments made from another SEP-7 wallet are not yet detected
-(only KwanPay's `pay-request` marks requests paid; a Horizon watcher for the
-business's account is the next step); a business owner and a traveler can be
-the same KwanPay account; no KYB documents yet.
+Known limits: `check-request` runs while the business has the request open
+in the portal (a payment made after the owner closes the page is picked up
+the next time they open it; a scheduled check would remove that wait); a
+business owner and a traveler can be the same KwanPay account; no KYB
+documents yet.
 
 ## Evidence (Testnet)
 
@@ -164,4 +178,24 @@ the same KwanPay account; no KYB documents yet.
    request's `memo_hash`.
    https://stellar.expert/explorer/testnet/tx/fdffd419ec8c52e849692019d81c5c149a7af18baf37b08f3aa596d8a74593de
 5. The request moved to `paid` (paid_at 23:26:01 UTC) and the portal showed
-   "Paid, confirmed on the Stellar network".
+   "Paid, confirmed on the Stellar network". After the Activity change it
+   also appears in the traveler's transactions as a completed 5.00 USDC
+   Payment with the Stellar hash (backfilled by migration
+   `20261128234423`).
+
+Paid from a wallet that is not KwanPay's, same day:
+
+6. Request `KWP-REQ-622D07E803244DDA` for 2.00 USDC ("Test from an outside
+   Stellar wallet") shown as a QR code in the portal.
+7. A plain Stellar Testnet account outside KwanPay,
+   `GCN2JCNGUZFCXK4GMZVVMAA4JHFW7GASVV3CJHXBGTDMG6GX6T33V652`, paid the SEP-7
+   URI with its own key: transaction
+   `14e94834ae770b7472b695fe65a5205ec5f737fafc9deeff4a34e70fa27c79a7`,
+   ledger 5977267, 2026-11-28 23:53:00 UTC, 1 signature, 2 USDC to the
+   business, memo equal to the request's `memo_hash`.
+   https://stellar.expert/explorer/testnet/tx/14e94834ae770b7472b695fe65a5205ec5f737fafc9deeff4a34e70fa27c79a7
+8. With the request open, the portal's `check-request` found it and marked
+   the request `paid` at 23:53:03 UTC (`paid_from` = `GCN2JC…V652`,
+   `paid_by` empty, no KwanPay transaction written). The portal showed
+   "Paid, confirmed on the Stellar network" without anyone touching it. The
+   business account then held 7.00 USDC.

@@ -137,8 +137,10 @@ award review needs.
 - [x] QR payments: SEP-7 payment requests shown as QR codes in the
       portal, scanned and paid in the app from the DFNS wallet, verified on
       Horizon and marked paid. First paid request 28 Nov 2026 (tx
-      `fdffd419…`, Enono's Eatery). Next: detect payments from other SEP-7
-      wallets with a Horizon watcher
+      `fdffd419…`, Enono's Eatery). Payments from any Stellar wallet are
+      detected too (tx `14e94834…`, a non-KwanPay account), and request
+      payments appear in the traveler's Activity. Next: a scheduled check
+      so payments are picked up even with the portal closed
 - [ ] Merchant dashboard on the web (payments, payouts, exports)
 - [ ] Settlement to merchant Mobile Money or bank accounts
 
