@@ -29,6 +29,16 @@ const faqs: Faq[] = [
       "Stellar is a payment network designed for fast, low-cost cross-border transfers with stable digital dollars such as USDC. It lets us settle payments between travelers and businesses quickly and transparently.",
   },
   {
+    question: "What happens if I lose my phone?",
+    answer:
+      "Your wallet isn't stored on your phone. Its Stellar account is held by DFNS, a wallet infrastructure provider, rather than as a secret key on the device, so signing in to KwanPay on a new phone brings you back to the same wallet and balance. During the private beta this runs on the Stellar test network.",
+  },
+  {
+    question: "Do I need crypto to use KwanPay?",
+    answer:
+      "No. KwanPay opens your Stellar account and pays its network reserves and fees, so you never need to buy or hold XLM. You see dollars and cedis, not tokens.",
+  },
+  {
     question: "I run a tour, hotel or transport business. Can I accept KwanPay?",
     answer:
       "Yes, merchant payments are on our roadmap. Request a demo and our team will walk you through how KwanPay can help you get paid by travelers from anywhere.",
@@ -36,7 +46,7 @@ const faqs: Faq[] = [
   {
     question: "How is my information protected?",
     answer:
-      "Accounts are protected by secure authentication, wallet changes go through server-side checks, and we only collect what we need to run the service. Our privacy policy explains what we collect and why.",
+      "Accounts are protected by secure authentication, wallet changes go through server-side checks, and no Stellar keys are kept on your phone. Every USDC payment is checked on the Stellar network before KwanPay marks it paid. We only collect what we need to run the service; our privacy policy explains what we collect and why.",
   },
 ];
 
