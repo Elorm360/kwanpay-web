@@ -14,6 +14,9 @@
 // POST { "action": "pay-usdc", "reference": "KWP-TXN-..." }
 //   Sends that pending KwanPay USDC payment from the user's DFNS wallet,
 //   fee paid by the sponsor. See ../_shared/stellar-payment.ts.
+// POST { "action": "record-phone-retirement", "txHash": "..." }
+//   Checks on Horizon that the user's old phone account was merged into
+//   their recoverable wallet, then records the phone key as retired.
 
 import { createClient } from "jsr:@supabase/supabase-js@2.119.2";
 import {
@@ -30,6 +33,7 @@ import {
   horizonAccount,
   HorizonError,
   sponsoredActivation,
+  TESTNET,
 } from "../_shared/stellar-activation.ts";
 import {
   findPaymentByMemo,
@@ -309,6 +313,60 @@ async function payUsdc(req: Request, body: Record<string, unknown>) {
   }
 }
 
+// Records that the user's old phone-held account was closed into their
+// recoverable wallet. Trusts nothing from the client but the hash: Horizon
+// must show a successful account merge from the phone address stored in
+// wallets.stellar_public_key into this user's DFNS address, and the phone
+// account must no longer exist.
+async function recordPhoneRetirement(req: Request, body: Record<string, unknown>) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+
+  const txHash = String(body.txHash ?? "").trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(txHash)) return json({ error: "Invalid transaction hash" }, 400);
+
+  const columns = "provider_wallet_id, address, network, activated_at, activation_tx_hash, sponsored_by";
+  const [{ data: phone }, { data: wallet }] = await Promise.all([
+    admin.from("wallets").select("stellar_public_key").eq("id", user.id).maybeSingle(),
+    admin.from("user_stellar_wallets").select(columns).eq("user_id", user.id).maybeSingle(),
+  ]);
+  const phoneAddress = String(phone?.stellar_public_key ?? "");
+  if (!wallet?.address || !/^G[A-Z2-7]{55}$/.test(phoneAddress)) {
+    return json({ error: "No phone account or recoverable wallet on record" }, 409);
+  }
+
+  try {
+    const [txRes, opsRes] = await Promise.all([
+      fetch(`${TESTNET.horizon}/transactions/${txHash}`),
+      fetch(`${TESTNET.horizon}/transactions/${txHash}/operations?limit=20`),
+    ]);
+    if (!txRes.ok || !opsRes.ok) return json({ error: "Horizon did not find that transaction" }, 400);
+    const tx = await txRes.json();
+    const ops = ((await opsRes.json())?._embedded?.records ?? []) as Record<string, unknown>[];
+    if (tx.successful !== true) return json({ error: "That transaction did not succeed" }, 400);
+    const merged = ops.some((op) =>
+      op.type === "account_merge" && op.account === phoneAddress && op.into === wallet.address
+    );
+    if (!merged) return json({ error: "That transaction did not close your phone account into your wallet" }, 400);
+    if (await horizonAccount(phoneAddress)) return json({ error: "The phone account still exists" }, 409);
+
+    const { data: saved, error } = await admin
+      .from("user_stellar_wallets")
+      .update({
+        retired_phone_address: phoneAddress,
+        phone_retirement_tx_hash: txHash,
+        phone_key_retired_at: new Date().toISOString(),
+      })
+      .eq("user_id", user.id)
+      .select(columns)
+      .single();
+    if (error) return json({ error: "Could not record the move" }, 500);
+    return json({ wallet: saved, recorded: true });
+  } catch (error) {
+    return json(describeAny(error), 502);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -327,5 +385,6 @@ Deno.serve(async (req) => {
   if (action === "setup-sponsor") return setupSponsor(req);
   if (action === "activate-wallet") return activateWallet(req);
   if (action === "pay-usdc") return payUsdc(req, body);
+  if (action === "record-phone-retirement") return recordPhoneRetirement(req, body);
   return json({ error: "Unknown action" }, 400);
 });
