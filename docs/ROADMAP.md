@@ -127,9 +127,13 @@ Goal: tourism businesses get paid by travelers. Moved up to run alongside
 Phase 3: a live pilot merchant (TransVista Africa) is the traction the
 award review needs.
 
-- [ ] Merchant onboarding and KYB, with merchants registering their own
-      Stellar receiving accounts
-- [ ] QR payments and shareable payment links
+- [~] Merchant onboarding and KYB, with merchants registering their own
+      Stellar receiving accounts. Done: design (`docs/MERCHANT_PAYMENTS.md`)
+      and database layer (businesses, admin review, row-level security).
+      Next: sign-up page and admin review screen
+- [~] QR payments and shareable payment links. Done: SEP-7 payment
+      requests built and verified in the database. Next: QR display on the
+      web, scan and pay in the app, Horizon verification of requests
 - [ ] Merchant dashboard on the web (payments, payouts, exports)
 - [ ] Settlement to merchant Mobile Money or bank accounts
 
