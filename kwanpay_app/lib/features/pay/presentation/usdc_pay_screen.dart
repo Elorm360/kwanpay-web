@@ -153,19 +153,35 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     }
   }
 
-  Future<void> _createRecoverable() async {
+  Future<void> _createRecoverable() => _recoverableStep(_recoverable.ensure);
+
+  Future<void> _activateRecoverable() =>
+      _recoverableStep(_recoverable.activate);
+
+  Future<void> _recoverableStep(
+    Future<RecoverableWallet> Function() step,
+  ) async {
     setState(() {
       _creatingRecoverable = true;
       _recoverableError = null;
     });
     try {
-      final wallet = await _recoverable.ensure();
+      final wallet = await step();
       if (mounted) setState(() => _recoverableWallet = wallet);
     } catch (error) {
       if (mounted) setState(() => _recoverableError = moneyErrorMessage(error));
     } finally {
       if (mounted) setState(() => _creatingRecoverable = false);
     }
+  }
+
+  Future<void> _openActivationTx() async {
+    final hash = _recoverableWallet?.activationTxHash;
+    if (hash == null) return;
+    await launchUrl(
+      Uri.parse(stellarExplorerUrl(hash)),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   void _copyRecoverableAddress() {
@@ -357,6 +373,8 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
                     creating: _creatingRecoverable,
                     error: _recoverableError,
                     onCreate: _createRecoverable,
+                    onActivate: _activateRecoverable,
+                    onViewActivation: _openActivationTx,
                     onCopy: _copyRecoverableAddress,
                   ),
                   const SizedBox(height: AppSpacing.xl),
@@ -648,6 +666,8 @@ class _RecoverableWalletCard extends StatelessWidget {
   final bool creating;
   final String? error;
   final VoidCallback onCreate;
+  final VoidCallback onActivate;
+  final VoidCallback onViewActivation;
   final VoidCallback onCopy;
 
   const _RecoverableWalletCard({
@@ -656,6 +676,8 @@ class _RecoverableWalletCard extends StatelessWidget {
     required this.creating,
     required this.error,
     required this.onCreate,
+    required this.onActivate,
+    required this.onViewActivation,
     required this.onCopy,
   });
 
@@ -758,12 +780,37 @@ class _RecoverableWalletCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Text(
               w.isActive
-                  ? 'Held by DFNS on ${w.isTestnet ? 'Stellar Testnet' : 'Stellar'}.'
-                  : 'Created and held by DFNS. KwanPay will open it on Stellar for you; until then, payments use the account above.',
+                  ? 'Held by DFNS on ${w.isTestnet ? 'Stellar Testnet' : 'Stellar'}, ready for USDC.${w.sponsoredBy != null ? ' KwanPay paid its opening reserves, so you needed no XLM.' : ''}'
+                  : 'Held by DFNS. Open it on Stellar to receive USDC: KwanPay pays the opening reserves and fee, so you need no XLM. Until then, payments use the account above.',
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.textSecondary,
               ),
             ),
+            if (!w.isActive && address != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              OutlinedButton.icon(
+                onPressed: creating ? null : onActivate,
+                icon: creating
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.rocket_launch_outlined, size: 18),
+                label: Text(
+                  creating ? 'Opening on Stellar…' : 'Open on Stellar',
+                ),
+              ),
+            ],
+            if (w.activationTxHash != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              TextButton.icon(
+                onPressed: onViewActivation,
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: const Text('View opening transaction'),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              ),
+            ],
           ],
           if (error != null) ...[
             const SizedBox(height: AppSpacing.sm),

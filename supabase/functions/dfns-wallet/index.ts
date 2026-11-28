@@ -5,6 +5,12 @@
 //   signature for a test request that is never sent. Creates nothing.
 // POST { "action": "ensure-wallet" }   (signed-in KwanPay user)
 //   Returns the user's DFNS StellarTestnet wallet, creating it once.
+// POST { "action": "setup-sponsor" }   (signed-in user; runs once)
+//   Creates KwanPay's sponsor wallet in DFNS and funds it on Testnet.
+// POST { "action": "activate-wallet" } (signed-in KwanPay user)
+//   Opens the user's wallet on Stellar with a USDC trustline, reserves
+//   paid by the sponsor (CAP-33), setting up the sponsor first if needed.
+//   See ../_shared/stellar-activation.ts.
 
 import { createClient } from "jsr:@supabase/supabase-js@2.119.2";
 import {
@@ -15,6 +21,13 @@ import {
   privateKeyShape,
   userActionToken,
 } from "../_shared/dfns.ts";
+import {
+  fundWithFriendbot,
+  hasUsdcTrustline,
+  horizonAccount,
+  HorizonError,
+  sponsoredActivation,
+} from "../_shared/stellar-activation.ts";
 
 const NETWORK = "StellarTestnet";
 
@@ -121,6 +134,108 @@ async function ensureWallet(req: Request) {
   }
 }
 
+async function signedInUser(req: Request) {
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+  const { data: { user } } = await userClient.auth.getUser();
+  return { user, admin: createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!) };
+}
+
+function describeAny(error: unknown) {
+  if (error instanceof HorizonError) return { error: error.message, status: null };
+  return describe(error);
+}
+
+type Admin = Awaited<ReturnType<typeof signedInUser>>["admin"];
+
+// KwanPay's sponsor account: a DFNS wallet funded by Friendbot on Testnet.
+// Created once; later calls return the stored one.
+async function ensureSponsor(admin: Admin): Promise<{ provider_wallet_id: string; address: string; created: boolean }> {
+  const { data: existing } = await admin
+    .from("stellar_sponsor_wallets")
+    .select("provider_wallet_id, address")
+    .eq("network", NETWORK)
+    .maybeSingle();
+  if (existing) return { ...existing, created: false };
+
+  const wallet = await dfnsPost("/wallets", {
+    network: NETWORK,
+    name: "kwanpay-sponsor-testnet",
+    externalId: "kwanpay-sponsor-testnet",
+  });
+  let address = typeof wallet.address === "string" ? wallet.address : null;
+  if (!address) {
+    const fresh = await dfnsGet(`/wallets/${wallet.id}`);
+    address = typeof fresh.address === "string" ? fresh.address : null;
+  }
+  if (!address) throw new DfnsError("DFNS has not assigned the sponsor an address yet", 502);
+
+  await fundWithFriendbot(address);
+  const row = { network: NETWORK, provider_wallet_id: String(wallet.id), address };
+  const { error } = await admin.from("stellar_sponsor_wallets").insert(row);
+  if (error) throw new DfnsError("Sponsor created but could not be saved", 500);
+  return { provider_wallet_id: row.provider_wallet_id, address, created: true };
+}
+
+async function setupSponsor(req: Request) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+  try {
+    const sponsor = await ensureSponsor(admin);
+    return json({ sponsor: sponsor.address, created: sponsor.created });
+  } catch (error) {
+    return json(describeAny(error), 502);
+  }
+}
+
+// Opens the user's DFNS wallet on Stellar with a USDC trustline, reserves
+// paid by KwanPay's sponsor. Safe to repeat.
+async function activateWallet(req: Request) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+
+  const columns = "provider_wallet_id, address, network, activated_at, activation_tx_hash, sponsored_by";
+  const { data: wallet } = await admin
+    .from("user_stellar_wallets")
+    .select(columns)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!wallet) return json({ error: "Create your recoverable wallet first" }, 409);
+  if (wallet.activated_at) return json({ wallet, activated: false });
+  if (!wallet.address) return json({ error: "Your wallet has no Stellar address yet" }, 409);
+
+  try {
+    const sponsor = await ensureSponsor(admin);
+    let txHash: string | null = null;
+    const onChain = await horizonAccount(wallet.address);
+    if (!onChain) {
+      txHash = await sponsoredActivation(
+        { walletId: sponsor.provider_wallet_id, address: sponsor.address },
+        { walletId: wallet.provider_wallet_id, address: wallet.address },
+      );
+    } else if (!hasUsdcTrustline(onChain)) {
+      return json({ error: "Account exists without a USDC trustline; needs a separate fix" }, 409);
+    }
+    const update = {
+      activated_at: new Date().toISOString(),
+      activation_tx_hash: txHash,
+      sponsored_by: txHash ? sponsor.address : null,
+    };
+    const { data: saved, error } = await admin
+      .from("user_stellar_wallets")
+      .update(update)
+      .eq("user_id", user.id)
+      .select(columns)
+      .single();
+    if (error) return json({ error: "Activated on Stellar but could not be saved", txHash }, 500);
+    return json({ wallet: saved, activated: true });
+  } catch (error) {
+    return json(describeAny(error), 502);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -134,5 +249,7 @@ Deno.serve(async (req) => {
 
   if (action === "health") return health();
   if (action === "ensure-wallet") return ensureWallet(req);
+  if (action === "setup-sponsor") return setupSponsor(req);
+  if (action === "activate-wallet") return activateWallet(req);
   return json({ error: "Unknown action" }, 400);
 });

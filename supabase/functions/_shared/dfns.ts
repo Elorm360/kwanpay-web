@@ -193,3 +193,30 @@ export async function dfnsPost(path: string, body: Json): Promise<Json> {
   const { token } = await userActionToken("POST", path, payload);
   return call("POST", path, payload, { "X-DFNS-USERACTION": token });
 }
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/// Has DFNS sign a Stellar transaction envelope (unsigned XDR, hex) with
+/// the wallet's key, without broadcasting it. Waits briefly while DFNS
+/// works through policies, and returns the finished signature request.
+/// Docs: https://docs.dfns.co/api-reference/sign/stellar
+export async function dfnsSignStellarTransaction(
+  keyId: string,
+  network: string,
+  envelopeHex: string,
+): Promise<Json> {
+  let request = await dfnsPost(`/keys/${keyId}/signatures`, {
+    network,
+    kind: "Transaction",
+    transaction: `0x${envelopeHex}`,
+  });
+  for (let i = 0; i < 15 && ["Pending", "Executing"].includes(String(request.status)); i++) {
+    await sleep(1000);
+    request = await dfnsGet(`/keys/${keyId}/signatures/${request.id}`);
+  }
+  if (!["Signed", "Confirmed"].includes(String(request.status))) {
+    const reason = typeof request.reason === "string" ? `: ${request.reason}` : "";
+    throw new DfnsError(`DFNS signature ${request.status ?? "failed"}${reason}`, 502);
+  }
+  return request;
+}

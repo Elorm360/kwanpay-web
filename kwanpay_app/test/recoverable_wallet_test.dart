@@ -25,6 +25,19 @@ void main() {
       });
       expect(wallet.isActive, isTrue);
       expect(wallet.isTestnet, isFalse);
+      expect(wallet.activationTxHash, isNull);
+    });
+
+    test('reads the sponsored activation details', () {
+      final wallet = RecoverableWallet.fromJson({
+        'provider_wallet_id': 'wa-123',
+        'address': 'GABC',
+        'activated_at': '2026-11-28T15:00:00Z',
+        'activation_tx_hash': 'ab' * 32,
+        'sponsored_by': 'GSPONSOR',
+      });
+      expect(wallet.activationTxHash, 'ab' * 32);
+      expect(wallet.sponsoredBy, 'GSPONSOR');
     });
 
     test('treats an empty address as not ready', () {
