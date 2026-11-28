@@ -35,6 +35,11 @@ async function health() {
 
   const result: Record<string, unknown> = { ok: false, network: NETWORK };
   try {
+    result.apiHost = new URL(Deno.env.get("DFNS_API_URL")!.trim()).host;
+  } catch {
+    return json({ ...result, error: "DFNS_API_URL is not a valid URL" }, 503);
+  }
+  try {
     const list = await dfnsGet("/wallets?limit=1");
     result.read = "ok";
     result.walletsVisible = Array.isArray(list.items) ? list.items.length : null;

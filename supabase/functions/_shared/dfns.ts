@@ -81,6 +81,19 @@ function authHeaders(): Record<string, string> {
   };
 }
 
+// DFNS errors come as { message } or { error: { message, ... } }; keep the text.
+function errorText(data: unknown, fallback: string): string {
+  const pick = (value: unknown): string | null => {
+    if (typeof value === "string" && value.trim()) return value;
+    if (value && typeof value === "object") {
+      const obj = value as Json;
+      return pick(obj.message) ?? pick(obj.error) ?? pick(obj.reason) ?? null;
+    }
+    return null;
+  };
+  return (pick(data) ?? fallback).slice(0, 300);
+}
+
 async function call(method: string, path: string, body?: string, extra: Record<string, string> = {}) {
   const res = await fetch(`${baseUrl()}${path}`, {
     method,
@@ -95,8 +108,7 @@ async function call(method: string, path: string, body?: string, extra: Record<s
     data = text;
   }
   if (!res.ok) {
-    const message = (data as Json | null)?.["message"] ?? (data as Json | null)?.["error"] ?? res.statusText;
-    throw new DfnsError(`DFNS ${method} ${path} failed: ${String(message)}`, res.status, data);
+    throw new DfnsError(`DFNS ${method} ${path} failed: ${errorText(data, res.statusText)}`, res.status, data);
   }
   return data as Json;
 }
