@@ -51,7 +51,8 @@ function base64url(bytes: Uint8Array): string {
 }
 
 // Accepts the PEM with real line breaks, with literal "\n", or on one line.
-function pemToDer(pem: string): Uint8Array {
+// Typed as ArrayBuffer-backed: Web Crypto's importKey rejects ArrayBufferLike.
+function pemToDer(pem: string): Uint8Array<ArrayBuffer> {
   const body = pem
     .replace(/\\n/g, "\n")
     .replace(/-----BEGIN [A-Z ]+-----/, "")
