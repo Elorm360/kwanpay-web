@@ -47,6 +47,34 @@ export async function findPaymentByMemo(address: string, memoHex: string): Promi
   return null;
 }
 
+/// Checks on Horizon that [txHash] succeeded with memo [memoHex] and holds a
+/// Testnet USDC payment of [amount] from [from] to [to]. Throws if not.
+export async function verifyUsdcPayment(
+  txHash: string,
+  memoHex: string,
+  from: string,
+  to: string,
+  amount: number,
+): Promise<void> {
+  const [txRes, opsRes] = await Promise.all([
+    fetch(`${TESTNET.horizon}/transactions/${txHash}`),
+    fetch(`${TESTNET.horizon}/transactions/${txHash}/operations?limit=20`),
+  ]);
+  if (!txRes.ok || !opsRes.ok) throw new HorizonError("Horizon did not find the payment");
+  const tx = await txRes.json();
+  if (tx.successful !== true) throw new HorizonError("The payment did not succeed on Stellar");
+  if (tx.memo_type !== "hash" || Buffer.from(String(tx.memo ?? ""), "base64").toString("hex") !== memoHex) {
+    throw new HorizonError("The payment memo does not match the request");
+  }
+  const ops = ((await opsRes.json())?._embedded?.records ?? []) as Json[];
+  const ok = ops.some((op) =>
+    op.type === "payment" && op.asset_code === "USDC" && op.asset_issuer === TESTNET.usdcIssuer &&
+    op.from === from && op.to === to &&
+    Math.round(Number(op.amount) * 100) === Math.round(amount * 100)
+  );
+  if (!ok) throw new HorizonError("Horizon does not show the expected USDC payment");
+}
+
 export function usdcBalance(account: Json): number {
   const balances = Array.isArray(account.balances) ? account.balances as Json[] : [];
   const usdc = balances.find((b) => b.asset_code === "USDC" && b.asset_issuer === TESTNET.usdcIssuer);
@@ -62,6 +90,17 @@ export async function sponsoredUsdcPayment(
   amount: string,
   reference: string,
 ): Promise<string> {
+  return sponsoredUsdcPaymentWithMemo(sponsor, user, destination, amount, await memoHashHex(reference));
+}
+
+/// As [sponsoredUsdcPayment], with the 32-byte hash memo given as hex.
+export async function sponsoredUsdcPaymentWithMemo(
+  sponsor: Party,
+  user: Party,
+  destination: string,
+  amount: string,
+  memoHex: string,
+): Promise<string> {
   const sponsorAccount = await horizonAccount(sponsor.address);
   if (!sponsorAccount) throw new HorizonError("The sponsor account is not on Stellar");
 
@@ -75,7 +114,7 @@ export async function sponsoredUsdcPayment(
       asset: new Asset("USDC", TESTNET.usdcIssuer),
       amount,
     }))
-    .addMemo(Memo.hash(await memoHashHex(reference)))
+    .addMemo(Memo.hash(memoHex))
     .setTimeout(300)
     .build();
 
