@@ -684,18 +684,18 @@ class _RecoverableWalletCard extends StatelessWidget {
               Expanded(
                 child: Text('Recoverable wallet', style: AppTextStyles.title),
               ),
-              if (w != null)
-                Text(
-                  w.isActive ? 'Active' : 'Not on Stellar yet',
-                  style: AppTextStyles.caption.copyWith(
-                    color: w.isActive
-                        ? AppColors.success
-                        : AppColors.textSecondary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
             ],
           ),
+          if (w != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              w.isActive ? 'Active' : 'Not on Stellar yet',
+              style: AppTextStyles.caption.copyWith(
+                color: w.isActive ? AppColors.success : AppColors.textSecondary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.xs),
           if (loading)
             const Padding(
