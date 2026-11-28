@@ -131,13 +131,14 @@ Goal: tourism businesses get paid by travelers. Moved up to run alongside
 Phase 3: a live pilot merchant (TransVista Africa) is the traction the
 award review needs.
 
-- [~] Merchant onboarding and KYB, with merchants registering their own
-      Stellar receiving accounts. Done: design (`docs/MERCHANT_PAYMENTS.md`)
-      and database layer (businesses, admin review, row-level security).
-      Next: sign-up page and admin review screen
-- [~] QR payments and shareable payment links. Done: SEP-7 payment
-      requests built and verified in the database. Next: QR display on the
-      web, scan and pay in the app, Horizon verification of requests
+- [~] Merchant onboarding: done: business portal sign-up, admin approval
+      screen, and a DFNS receiving wallet opened and sponsored by KwanPay
+      on approval (`docs/MERCHANT_PAYMENTS.md`). Next: KYB documents
+- [x] QR payments: SEP-7 payment requests shown as QR codes in the
+      portal, scanned and paid in the app from the DFNS wallet, verified on
+      Horizon and marked paid. First paid request 28 Nov 2026 (tx
+      `fdffd419…`, Enono's Eatery). Next: detect payments from other SEP-7
+      wallets with a Horizon watcher
 - [ ] Merchant dashboard on the web (payments, payouts, exports)
 - [ ] Settlement to merchant Mobile Money or bank accounts
 

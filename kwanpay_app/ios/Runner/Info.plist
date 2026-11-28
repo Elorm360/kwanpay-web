@@ -66,5 +66,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>KwanPay uses the camera to scan payment QR codes and to photograph your ID for verification.</string>
 </dict>
 </plist>

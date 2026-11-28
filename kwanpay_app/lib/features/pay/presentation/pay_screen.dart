@@ -11,6 +11,7 @@ import '../widgets/empty_operator_state.dart';
 import '../widgets/operator_card.dart';
 import '../widgets/search_section.dart';
 import 'pay_bill_screen.dart';
+import 'pay_request_screen.dart';
 import 'usdc_pay_screen.dart';
 
 class PayScreen extends StatefulWidget {
@@ -89,6 +90,57 @@ class _PayScreenState extends State<PayScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Material(
+                color: AppColors.accent,
+                borderRadius: BorderRadius.circular(AppRadius.large),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.large),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PayRequestScreen()),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.qr_code_scanner_rounded,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Scan to pay a business',
+                                style: AppTextStyles.title.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Pay a KwanPay QR code in USDC',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Material(

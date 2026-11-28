@@ -17,6 +17,11 @@
 // POST { "action": "record-phone-retirement", "txHash": "..." }
 //   Checks on Horizon that the user's old phone account was merged into
 //   their recoverable wallet, then records the phone key as retired.
+// POST { "action": "ensure-business-wallet" } (owner of an approved business)
+//   Gives the business a DFNS receiving wallet, opened and sponsored.
+// POST { "action": "pay-request", "reference": "KWP-REQ-..." }
+//   Pays a business's QR payment request from the traveler's DFNS wallet,
+//   verifies it on Horizon and marks the request paid.
 
 import { createClient } from "jsr:@supabase/supabase-js@2.119.2";
 import {
@@ -39,8 +44,11 @@ import {
   findPaymentByMemo,
   memoHashHex,
   sponsoredUsdcPayment,
+  sponsoredUsdcPaymentWithMemo,
   usdcBalance,
+  verifyUsdcPayment,
 } from "../_shared/stellar-payment.ts";
+import { Buffer } from "node:buffer";
 
 const NETWORK = "StellarTestnet";
 
@@ -367,6 +375,154 @@ async function recordPhoneRetirement(req: Request, body: Record<string, unknown>
   }
 }
 
+// Gives the caller's approved business a receiving wallet: a DFNS wallet
+// opened on Stellar with a USDC trustline, reserves paid by the sponsor.
+// Runs only for the business owner, only once approved, only when the
+// business brought no key of its own. Safe to repeat.
+async function ensureBusinessWallet(req: Request) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+
+  const { data: business } = await admin
+    .from("businesses")
+    .select("id, status, stellar_receiving_key, receiving_wallet_id")
+    .eq("owner_id", user.id)
+    .maybeSingle();
+  if (!business) return json({ error: "Register your business first" }, 404);
+  if (business.status !== "approved") return json({ error: "Your business is not approved yet" }, 409);
+  if (business.stellar_receiving_key) {
+    return json({ address: business.stellar_receiving_key, created: false });
+  }
+
+  try {
+    const sponsor = await ensureSponsor(admin);
+    let walletId = business.receiving_wallet_id as string | null;
+    let address: string | null = null;
+    if (walletId) {
+      const w = await dfnsGet(`/wallets/${walletId}`);
+      address = typeof w.address === "string" ? w.address : null;
+    } else {
+      const w = await dfnsPost("/wallets", {
+        network: NETWORK,
+        name: `kwanpay-business-${String(business.id).slice(0, 8)}`,
+        externalId: `business-${business.id}`,
+      });
+      walletId = String(w.id);
+      address = typeof w.address === "string" ? w.address : null;
+      if (!address) {
+        const fresh = await dfnsGet(`/wallets/${walletId}`);
+        address = typeof fresh.address === "string" ? fresh.address : null;
+      }
+    }
+    if (!walletId || !address) return json({ error: "DFNS has not assigned an address yet" }, 502);
+
+    let txHash: string | null = null;
+    const onChain = await horizonAccount(address);
+    if (!onChain) {
+      txHash = await sponsoredActivation(
+        { walletId: sponsor.provider_wallet_id, address: sponsor.address },
+        { walletId, address },
+      );
+    } else if (!hasUsdcTrustline(onChain)) {
+      return json({ error: "Receiving account exists without a USDC trustline" }, 409);
+    }
+
+    const { error } = await admin.rpc("set_business_receiving_wallet", {
+      p_business_id: business.id,
+      p_wallet_id: walletId,
+      p_address: address,
+      p_activation_tx_hash: txHash,
+    });
+    if (error) return json({ error: "Receiving wallet created but could not be saved" }, 500);
+    return json({ address, created: true, activationTxHash: txHash });
+  } catch (error) {
+    return json(describeAny(error), 502);
+  }
+}
+
+// Pays a business's payment request (from its QR code) from the signed-in
+// traveler's DFNS wallet, checks the payment on Horizon, then marks the
+// request paid. Amount, destination and memo all come from the request
+// record. Safe to repeat: an earlier payment with the request's memo is
+// found and verified instead of paying again.
+async function payRequest(req: Request, body: Record<string, unknown>) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+
+  const reference = String(body.reference ?? "").trim().toUpperCase();
+  if (!/^KWP-REQ-[A-F0-9]{16}$/.test(reference)) return json({ error: "Invalid request code" }, 400);
+
+  const { data: request } = await admin
+    .from("payment_requests")
+    .select("reference, business_id, amount, destination, memo_hash, status, expires_at, paid_tx_hash")
+    .eq("reference", reference)
+    .maybeSingle();
+  if (!request) return json({ error: "Payment request not found" }, 404);
+  if (request.status === "paid") return json({ error: "This request has already been paid", txHash: request.paid_tx_hash }, 409);
+  if (request.status !== "open") return json({ error: "This request was cancelled" }, 409);
+  if (new Date(request.expires_at).getTime() <= Date.now()) return json({ error: "This request has expired" }, 409);
+
+  const { data: business } = await admin
+    .from("businesses")
+    .select("status, display_name, stellar_receiving_key")
+    .eq("id", request.business_id)
+    .maybeSingle();
+  if (business?.status !== "approved") return json({ error: "This business is not accepting payments" }, 409);
+  if (business.stellar_receiving_key !== request.destination) {
+    return json({ error: "This request no longer matches the business's account" }, 409);
+  }
+
+  const { data: wallet } = await admin
+    .from("user_stellar_wallets")
+    .select("provider_wallet_id, address, activated_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!wallet?.address || !wallet.activated_at) {
+    return json({ error: "Open your recoverable wallet on Stellar first" }, 409);
+  }
+  if (wallet.address === request.destination) return json({ error: "You cannot pay your own request" }, 409);
+
+  const amount = Number(request.amount);
+  const memoHex = Buffer.from(String(request.memo_hash), "base64").toString("hex");
+  if (memoHex !== await memoHashHex(reference)) return json({ error: "Request memo is inconsistent" }, 500);
+
+  try {
+    let txHash = await findPaymentByMemo(wallet.address, memoHex);
+    if (!txHash) {
+      const account = await horizonAccount(wallet.address);
+      if (!account) return json({ error: "Your wallet is not on Stellar" }, 409);
+      if (usdcBalance(account) < amount) {
+        return json({ error: `Your wallet has ${usdcBalance(account).toFixed(2)} Testnet USDC` }, 409);
+      }
+      const sponsor = await ensureSponsor(admin);
+      txHash = await sponsoredUsdcPaymentWithMemo(
+        { walletId: sponsor.provider_wallet_id, address: sponsor.address },
+        { walletId: wallet.provider_wallet_id, address: wallet.address },
+        request.destination,
+        amount.toFixed(2),
+        memoHex,
+      );
+    }
+
+    await verifyUsdcPayment(txHash, memoHex, wallet.address, request.destination, amount);
+    const { error } = await admin.rpc("mark_payment_request_paid", {
+      p_reference: reference,
+      p_tx_hash: txHash,
+      p_payer: user.id,
+    });
+    if (error) return json({ error: `Paid on Stellar but not recorded: ${error.message}`, txHash }, 500);
+    return json({
+      txHash,
+      reference,
+      amount,
+      businessName: business.display_name,
+      status: "paid",
+    });
+  } catch (error) {
+    return json(describeAny(error), 502);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -386,5 +542,7 @@ Deno.serve(async (req) => {
   if (action === "activate-wallet") return activateWallet(req);
   if (action === "pay-usdc") return payUsdc(req, body);
   if (action === "record-phone-retirement") return recordPhoneRetirement(req, body);
+  if (action === "ensure-business-wallet") return ensureBusinessWallet(req);
+  if (action === "pay-request") return payRequest(req, body);
   return json({ error: "Unknown action" }, 400);
 });
