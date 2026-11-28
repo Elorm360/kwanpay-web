@@ -73,10 +73,38 @@ First sponsored activation, from the app on a Samsung S26 Ultra:
   `GBFMYEGDDM7LBK2TVVMFILYKQBSBQJT6JWYTEXQAMJACYANWAMWPPNYZ`
   (KwanPay's sponsor), 3 sponsored reserves
 
+First USDC payment from the DFNS wallet, from the app (Pay from:
+Recoverable wallet), 2.50 Testnet USDC to the test business Airport Shuttle:
+
+- Transaction `1f86454ef7cdb4f8fa31535736674ec97ecc79354eae36a4a305c7faae2a6a8a`,
+  ledger 5976011, 2026-11-28 22:08:20 UTC, 2 signatures (both from DFNS).
+  Source and fee account: the sponsor (fee 100 stroops). Payment from
+  `GA5EFP…HEFHOL` to the business. Memo hash = SHA-256 of the KwanPay
+  reference `KWP-TXN-HOLERMX2AT-1WCDEZA`:
+  https://stellar.expert/explorer/testnet/tx/1f86454ef7cdb4f8fa31535736674ec97ecc79354eae36a4a305c7faae2a6a8a
+- `verify-stellar-usdc-payment` confirmed it on Horizon and the KwanPay
+  record moved to Completed. The wallet went from 20.00 to 17.50 USDC and
+  still holds 0 XLM.
+
+## Payments
+
+`dfns-wallet` `pay-usdc` takes only a KwanPay payment reference. It loads the
+pending payment for the signed-in user and pays exactly its amount to exactly
+its business, so the client cannot change either. The sponsor is the
+transaction source and pays the fee (the user's account holds no XLM); the
+payment operation's source is the user's account. Before sending, it looks
+for an earlier transaction with the same memo, so a retry after a lost answer
+never pays twice. The app then calls `verify-stellar-usdc-payment`, which
+checks the payment on Horizon independently (memo, sender, destination,
+amount) before marking it paid.
+
 ## Known limits and next steps
 
-- Payments still go from the phone-held account. Next: send USDC from the
-  DFNS wallet (DFNS signs, KwanPay submits), then retire the phone key.
+- The phone-held account still exists as a second way to pay. Next: move
+  its balance to the recoverable wallet and retire the phone key.
+- Every payment and activation uses the sponsor's sequence number, so
+  simultaneous ones can fail with `tx_bad_seq` and need a retry. Before
+  scale: fee-bump transactions (if DFNS signs them) or channel accounts.
 - Wallets are organisation-managed by KwanPay's DFNS service account. Before
   mainnet, move to delegated wallets so each user controls their own key.
 - `setup-sponsor` can be called by any signed-in user but only ever creates
