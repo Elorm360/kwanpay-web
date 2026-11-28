@@ -51,6 +51,15 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
   bool _recoverableLoading = true;
   bool _creatingRecoverable = false;
   String? _recoverableError;
+  double _recoverableUsdc = 0;
+
+  /// Which account sends the payment: the recoverable DFNS wallet (signed
+  /// by DFNS on the server) or the account whose key is on this phone.
+  bool _payFromRecoverable = false;
+
+  bool get _canPayFromRecoverable => _recoverableWallet?.isActive ?? false;
+  bool get _usingRecoverable => _payFromRecoverable && _canPayFromRecoverable;
+  double get _availableUsdc => _usingRecoverable ? _recoverableUsdc : _usdc;
 
   // Businesses
   List<Map<String, String>> _businesses = const [];
@@ -145,11 +154,33 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
   Future<void> _loadRecoverable() async {
     try {
       final wallet = await _recoverable.current();
-      if (mounted) setState(() => _recoverableWallet = wallet);
+      if (mounted) setState(() => _setRecoverable(wallet));
+      await _refreshRecoverableBalance();
     } catch (_) {
       // Shown as "not created yet"; creating it reports any real problem.
     } finally {
       if (mounted) setState(() => _recoverableLoading = false);
+    }
+  }
+
+  /// Once the recoverable wallet is open on Stellar it becomes the default
+  /// way to pay, unless a payment is already under way.
+  void _setRecoverable(RecoverableWallet? wallet) {
+    final wasActive = _recoverableWallet?.isActive ?? false;
+    _recoverableWallet = wallet;
+    if (!wasActive && (wallet?.isActive ?? false) && !_locked) {
+      _payFromRecoverable = true;
+    }
+  }
+
+  Future<void> _refreshRecoverableBalance() async {
+    final wallet = _recoverableWallet;
+    if (wallet == null || !wallet.isActive) return;
+    try {
+      final balance = await _recoverable.usdcBalance(wallet);
+      if (mounted) setState(() => _recoverableUsdc = balance);
+    } catch (_) {
+      // Keep the last known balance; the server re-checks it before paying.
     }
   }
 
@@ -167,7 +198,8 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     });
     try {
       final wallet = await step();
-      if (mounted) setState(() => _recoverableWallet = wallet);
+      if (mounted) setState(() => _setRecoverable(wallet));
+      await _refreshRecoverableBalance();
     } catch (error) {
       if (mounted) setState(() => _recoverableError = moneyErrorMessage(error));
     } finally {
@@ -198,6 +230,7 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     try {
       final balance = await _wallet.usdcBalance();
       if (mounted) setState(() => _usdc = balance);
+      await _refreshRecoverableBalance();
     } catch (_) {
       // Keep the last known balance; the pay step re-checks it anyway.
     } finally {
@@ -249,8 +282,11 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     if (amount != double.parse(amount.toStringAsFixed(2))) {
       return 'Use at most two decimal places.';
     }
-    if (!_locked && amount > _usdc) {
-      return 'You have ${_usdc.toStringAsFixed(2)} Testnet USDC. Get more from the faucet first.';
+    if (!_locked && amount > _availableUsdc) {
+      final where = _usingRecoverable
+          ? 'Your recoverable wallet has'
+          : 'You have';
+      return '$where ${_availableUsdc.toStringAsFixed(2)} Testnet USDC. Get more from the faucet first.';
     }
     return null;
   }
@@ -279,17 +315,24 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
         );
 
         setState(() => _step = _Step.submitting);
-        // A retry after an unclear failure: the first send may have landed.
-        if (_submitAttempted) {
-          hash = await _wallet.findPaymentByReference(reference);
-        }
-        if (hash == null) {
+        if (_usingRecoverable) {
+          // DFNS signs on the server, which also finds an earlier send for
+          // this reference, so a retry never pays twice.
           _submitAttempted = true;
-          hash = await _wallet.payUsdc(
-            destination: business['stellar_public_key']!,
-            amount: amount,
-            reference: reference,
-          );
+          hash = await _recoverable.payUsdc(reference);
+        } else {
+          // A retry after an unclear failure: the first send may have landed.
+          if (_submitAttempted) {
+            hash = await _wallet.findPaymentByReference(reference);
+          }
+          if (hash == null) {
+            _submitAttempted = true;
+            hash = await _wallet.payUsdc(
+              destination: business['stellar_public_key']!,
+              amount: amount,
+              reference: reference,
+            );
+          }
         }
         _pendingHash = hash;
       }
@@ -376,6 +419,8 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
                     onActivate: _activateRecoverable,
                     onViewActivation: _openActivationTx,
                     onCopy: _copyRecoverableAddress,
+                    usdc: _recoverableUsdc,
+                    onFaucet: _openFaucet,
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   Text(
@@ -385,6 +430,19 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
+                  if (_canPayFromRecoverable) ...[
+                    _PayFromPicker(
+                      fromRecoverable: _usingRecoverable,
+                      recoverableUsdc: _recoverableUsdc,
+                      phoneUsdc: _usdc,
+                      enabled: !_busy && !_locked,
+                      onChanged: (value) => setState(() {
+                        _payFromRecoverable = value;
+                        _error = null;
+                      }),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
                   _BusinessPicker(
                     businesses: _businesses,
                     selected: _businessCode,
@@ -432,7 +490,9 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'The payment goes straight from your Stellar account to the business. KwanPay then checks it on Stellar before marking it paid.',
+                    _usingRecoverable
+                        ? 'DFNS signs the payment from your recoverable wallet and KwanPay pays the network fee. KwanPay then checks it on Stellar before marking it paid.'
+                        : 'The payment goes straight from your Stellar account to the business. KwanPay then checks it on Stellar before marking it paid.',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.textSecondary,
@@ -669,6 +729,8 @@ class _RecoverableWalletCard extends StatelessWidget {
   final VoidCallback onActivate;
   final VoidCallback onViewActivation;
   final VoidCallback onCopy;
+  final double usdc;
+  final VoidCallback onFaucet;
 
   const _RecoverableWalletCard({
     required this.wallet,
@@ -679,6 +741,8 @@ class _RecoverableWalletCard extends StatelessWidget {
     required this.onActivate,
     required this.onViewActivation,
     required this.onCopy,
+    required this.usdc,
+    required this.onFaucet,
   });
 
   @override
@@ -802,6 +866,28 @@ class _RecoverableWalletCard extends StatelessWidget {
                 ),
               ),
             ],
+            if (w.isActive) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                '${usdc.toStringAsFixed(2)} Testnet USDC',
+                style: AppTextStyles.title,
+              ),
+              if (usdc <= 0) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Copy this address, open the Circle faucet, choose Stellar Testnet and paste it. Then refresh at the top.',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: onFaucet,
+                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                  label: const Text('Open Circle faucet'),
+                ),
+              ],
+            ],
             if (w.activationTxHash != null) ...[
               const SizedBox(height: AppSpacing.sm),
               TextButton.icon(
@@ -819,6 +905,96 @@ class _RecoverableWalletCard extends StatelessWidget {
               style: AppTextStyles.caption.copyWith(color: AppColors.error),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Chooses which account sends the payment.
+class _PayFromPicker extends StatelessWidget {
+  final bool fromRecoverable;
+  final double recoverableUsdc;
+  final double phoneUsdc;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  const _PayFromPicker({
+    required this.fromRecoverable,
+    required this.recoverableUsdc,
+    required this.phoneUsdc,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(bool recoverable, IconData icon, String label, double usdc) {
+      final selected = fromRecoverable == recoverable;
+      return Expanded(
+        child: InkWell(
+          onTap: enabled ? () => onChanged(recoverable) : null,
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: selected
+                  ? AppColors.primary.withValues(alpha: 0.06)
+                  : AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.medium),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.border,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 20, color: AppColors.primary),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  label,
+                  style: AppTextStyles.body.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '${usdc.toStringAsFixed(2)} USDC',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Opacity(
+      opacity: enabled ? 1 : 0.6,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Pay from',
+            style: AppTextStyles.caption.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              option(
+                true,
+                Icons.shield_outlined,
+                'Recoverable wallet',
+                recoverableUsdc,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              option(false, Icons.smartphone_rounded, 'This phone', phoneUsdc),
+            ],
+          ),
         ],
       ),
     );

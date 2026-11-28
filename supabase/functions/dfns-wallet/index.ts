@@ -11,6 +11,9 @@
 //   Opens the user's wallet on Stellar with a USDC trustline, reserves
 //   paid by the sponsor (CAP-33), setting up the sponsor first if needed.
 //   See ../_shared/stellar-activation.ts.
+// POST { "action": "pay-usdc", "reference": "KWP-TXN-..." }
+//   Sends that pending KwanPay USDC payment from the user's DFNS wallet,
+//   fee paid by the sponsor. See ../_shared/stellar-payment.ts.
 
 import { createClient } from "jsr:@supabase/supabase-js@2.119.2";
 import {
@@ -28,6 +31,12 @@ import {
   HorizonError,
   sponsoredActivation,
 } from "../_shared/stellar-activation.ts";
+import {
+  findPaymentByMemo,
+  memoHashHex,
+  sponsoredUsdcPayment,
+  usdcBalance,
+} from "../_shared/stellar-payment.ts";
 
 const NETWORK = "StellarTestnet";
 
@@ -236,13 +245,79 @@ async function activateWallet(req: Request) {
   }
 }
 
+// Sends a recorded KwanPay USDC payment from the user's DFNS wallet. The
+// amount and destination come from the pending transaction, never from the
+// client. Returns the Stellar hash; the app then calls
+// verify-stellar-usdc-payment, which confirms it independently on Horizon.
+async function payUsdc(req: Request, body: Record<string, unknown>) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+
+  const reference = String(body.reference ?? "").trim().toUpperCase();
+  if (!reference) return json({ error: "Missing payment reference" }, 400);
+
+  const { data: txn } = await admin
+    .from("transactions")
+    .select("type, provider, status, amount, currency, provider_reference")
+    .eq("reference", reference)
+    .eq("wallet_id", user.id)
+    .maybeSingle();
+  if (!txn) return json({ error: "Payment not found" }, 404);
+  if (txn.type !== "Payment" || txn.provider !== "stellar_testnet") {
+    return json({ error: "Not a Stellar USDC payment" }, 400);
+  }
+  if (txn.status !== "Pending") return json({ error: "This payment is no longer pending" }, 409);
+  const destination = String(txn.provider_reference ?? "");
+  if (!/^G[A-Z2-7]{55}$/.test(destination)) {
+    return json({ error: "This payment has no Stellar destination" }, 400);
+  }
+  const amount = Number(txn.amount);
+  if (!(amount > 0)) return json({ error: "Invalid payment amount" }, 400);
+
+  const { data: wallet } = await admin
+    .from("user_stellar_wallets")
+    .select("provider_wallet_id, address, activated_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!wallet?.address || !wallet.activated_at) {
+    return json({ error: "Open your recoverable wallet on Stellar first" }, 409);
+  }
+
+  try {
+    // A retry after a lost answer: the first send may have landed.
+    const memo = await memoHashHex(reference);
+    const earlier = await findPaymentByMemo(wallet.address, memo);
+    if (earlier) return json({ txHash: earlier, alreadySent: true });
+
+    const account = await horizonAccount(wallet.address);
+    if (!account) return json({ error: "Your wallet is not on Stellar" }, 409);
+    if (usdcBalance(account) < amount) {
+      return json({ error: `Your recoverable wallet has ${usdcBalance(account).toFixed(2)} Testnet USDC` }, 409);
+    }
+
+    const sponsor = await ensureSponsor(admin);
+    const txHash = await sponsoredUsdcPayment(
+      { walletId: sponsor.provider_wallet_id, address: sponsor.address },
+      { walletId: wallet.provider_wallet_id, address: wallet.address },
+      destination,
+      amount.toFixed(2),
+      reference,
+    );
+    return json({ txHash, alreadySent: false });
+  } catch (error) {
+    return json(describeAny(error), 502);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   let action = "";
+  let body: Record<string, unknown> = {};
   try {
-    action = String((await req.json())?.action ?? "");
+    body = (await req.json()) ?? {};
+    action = String(body.action ?? "");
   } catch {
     return json({ error: "Invalid JSON body" }, 400);
   }
@@ -251,5 +326,6 @@ Deno.serve(async (req) => {
   if (action === "ensure-wallet") return ensureWallet(req);
   if (action === "setup-sponsor") return setupSponsor(req);
   if (action === "activate-wallet") return activateWallet(req);
+  if (action === "pay-usdc") return payUsdc(req, body);
   return json({ error: "Unknown action" }, 400);
 });
