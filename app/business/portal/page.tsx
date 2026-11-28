@@ -1,6 +1,6 @@
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
-import BusinessPortal from "@/components/business/BusinessPortal";
+import BusinessPortal from "@/components/business/BusinessPortalClient";
 import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata = {
