@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/providers/wallet_dashboard_provider.dart';
+import '../../../core/services/stellar/recoverable_wallet_service.dart';
 import '../../../core/services/stellar/stellar_assets.dart';
 import '../../../core/services/stellar/stellar_testnet_wallet_service.dart';
 import '../../../core/services/transaction_service.dart';
@@ -34,6 +35,7 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     with WidgetsBindingObserver {
   final _wallet = StellarTestnetWalletService();
   final _transactions = TransactionService();
+  final _recoverable = RecoverableWalletService();
   final _bookingController = TextEditingController();
   final _amountController = TextEditingController();
 
@@ -43,6 +45,12 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
   String? _publicKey;
   double _usdc = 0;
   bool _refreshingBalance = false;
+
+  // Recoverable (DFNS) wallet: optional, so its errors never block paying.
+  RecoverableWallet? _recoverableWallet;
+  bool _recoverableLoading = true;
+  bool _creatingRecoverable = false;
+  String? _recoverableError;
 
   // Businesses
   List<Map<String, String>> _businesses = const [];
@@ -69,6 +77,7 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _prepare();
+    _loadRecoverable();
     for (final c in [_bookingController, _amountController]) {
       c.addListener(_inputsChanged);
     }
@@ -131,6 +140,41 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
         _accountError = moneyErrorMessage(error);
       });
     }
+  }
+
+  Future<void> _loadRecoverable() async {
+    try {
+      final wallet = await _recoverable.current();
+      if (mounted) setState(() => _recoverableWallet = wallet);
+    } catch (_) {
+      // Shown as "not created yet"; creating it reports any real problem.
+    } finally {
+      if (mounted) setState(() => _recoverableLoading = false);
+    }
+  }
+
+  Future<void> _createRecoverable() async {
+    setState(() {
+      _creatingRecoverable = true;
+      _recoverableError = null;
+    });
+    try {
+      final wallet = await _recoverable.ensure();
+      if (mounted) setState(() => _recoverableWallet = wallet);
+    } catch (error) {
+      if (mounted) setState(() => _recoverableError = moneyErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _creatingRecoverable = false);
+    }
+  }
+
+  void _copyRecoverableAddress() {
+    final address = _recoverableWallet?.address;
+    if (address == null) return;
+    Clipboard.setData(ClipboardData(text: address));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Recoverable wallet address copied')),
+    );
   }
 
   Future<void> _refreshBalance() async {
@@ -305,6 +349,15 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
                     onCopy: _copyAddress,
                     onRefresh: _refreshBalance,
                     onFaucet: _openFaucet,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _RecoverableWalletCard(
+                    wallet: _recoverableWallet,
+                    loading: _recoverableLoading,
+                    creating: _creatingRecoverable,
+                    error: _recoverableError,
+                    onCreate: _createRecoverable,
+                    onCopy: _copyRecoverableAddress,
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   Text(
@@ -579,6 +632,144 @@ class _AccountCard extends StatelessWidget {
                 foregroundColor: Colors.white,
                 side: const BorderSide(color: Colors.white54),
               ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The DFNS-held wallet that will replace the key stored on this phone.
+/// Payments still go from the phone account until it is activated.
+class _RecoverableWalletCard extends StatelessWidget {
+  final RecoverableWallet? wallet;
+  final bool loading;
+  final bool creating;
+  final String? error;
+  final VoidCallback onCreate;
+  final VoidCallback onCopy;
+
+  const _RecoverableWalletCard({
+    required this.wallet,
+    required this.loading,
+    required this.creating,
+    required this.error,
+    required this.onCreate,
+    required this.onCopy,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final w = wallet;
+    final address = w?.address;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.shield_outlined,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text('Recoverable wallet', style: AppTextStyles.title),
+              ),
+              if (w != null)
+                Text(
+                  w.isActive ? 'Active' : 'Not on Stellar yet',
+                  style: AppTextStyles.caption.copyWith(
+                    color: w.isActive
+                        ? AppColors.success
+                        : AppColors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          if (loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: LinearProgressIndicator(),
+            )
+          else if (w == null) ...[
+            Text(
+              'A Stellar wallet whose keys are held by DFNS, not on this phone, so you keep it if you lose or reset your device.',
+              style: AppTextStyles.body.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            OutlinedButton.icon(
+              onPressed: creating ? null : onCreate,
+              icon: creating
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.add_rounded, size: 18),
+              label: Text(creating ? 'Creating…' : 'Create recoverable wallet'),
+            ),
+          ] else ...[
+            if (address != null)
+              InkWell(
+                onTap: onCopy,
+                borderRadius: BorderRadius.circular(AppRadius.small),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${address.substring(0, 6)}…${address.substring(address.length - 6)}',
+                          style: AppTextStyles.body.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      const Icon(
+                        Icons.copy_rounded,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Text(
+                'DFNS is still preparing the address. Check back shortly.',
+                style: AppTextStyles.body.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              w.isActive
+                  ? 'Held by DFNS on ${w.isTestnet ? 'Stellar Testnet' : 'Stellar'}.'
+                  : 'Created and held by DFNS. KwanPay will open it on Stellar for you; until then, payments use the account above.',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+          if (error != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              error!,
+              style: AppTextStyles.caption.copyWith(color: AppColors.error),
             ),
           ],
         ],
