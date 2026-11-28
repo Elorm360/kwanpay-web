@@ -72,10 +72,10 @@ export default function DemoPage() {
             title="Thanks, we've got your request."
             messageLines={[
               "We'll email you to arrange a time that suits you.",
-              "In the meantime, you can join early access for the app.",
+              "In the meantime, you can register your business in the portal.",
             ]}
-            primaryLabel="Join early access"
-            primaryHref="/waitlist"
+            primaryLabel="Open the business portal"
+            primaryHref="/business/portal"
           />
         ) : (
           <form onSubmit={handleSubmit} className="relative space-y-5">

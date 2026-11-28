@@ -1,60 +1,129 @@
-import { ArrowRight } from "lucide-react";
+import QRCode from "qrcode";
+import { ArrowRight, ArrowUpRight, Check, KeyRound, Timer, Wallet } from "lucide-react";
 
 import { ButtonLink } from "@/components/ui/Button";
-import { PhoneFrame } from "@/components/ui/PhoneFrame";
-import { WalletPreview } from "@/components/home/WalletPreview";
-import { PARTNER } from "@/lib/site";
+import { BUSINESS_PORTAL_PATH, FIRST_MERCHANT_PAYMENT as PAID } from "@/lib/proof";
 
-export default function HomeHero() {
+const facts = [
+  { icon: Timer, text: "Settles on Stellar in seconds" },
+  { icon: KeyRound, text: "Keys held by DFNS, never on the phone" },
+  { icon: Wallet, text: "No crypto to buy: KwanPay pays network fees" },
+];
+
+/**
+ * Dark hero: what KwanPay does, the one action, and the real product: a
+ * business's payment request and the traveler's confirmation, taken from the
+ * first payment made on Stellar Testnet.
+ */
+export default async function HomeHero() {
+  const qr = await QRCode.toString(PAID.sep7Uri, {
+    type: "svg",
+    margin: 0,
+    errorCorrectionLevel: "M",
+    color: { dark: "#13162b", light: "#ffffff" },
+  });
+
   return (
-    <section className="bg-paper px-6 pb-20 pt-32 md:pb-28 md:pt-40">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.15fr_0.85fr]">
+    <section className="relative isolate overflow-hidden bg-ink-deep px-6 pb-20 pt-32 text-white md:pb-28 md:pt-40">
+      {/* A fine grid: structure, not decoration. Fades out toward the bottom. */}
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:linear-gradient(to_bottom,black_40%,transparent)]"
+      />
+
+      <div className="mx-auto grid max-w-6xl items-center gap-16 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-medium text-charcoal">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber" />
-            Private beta · Starting in Ghana
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-sm font-medium text-white/85">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" />
+            Live on Stellar Testnet · Private beta
           </p>
 
-          <h1 className="mt-6 text-balance text-[2.6rem] font-extrabold leading-[1.04] tracking-tight text-ink sm:text-6xl lg:text-[4.25rem]">
-            Pay for your whole trip in Ghana from one wallet.
+          <h1 className="mt-6 text-balance text-[2.75rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.5rem]">
+            Cross-border payments for African travel.
           </h1>
 
-          <p className="mt-6 max-w-xl text-lg leading-8 text-charcoal/80">
-            Hold cedis and dollars, pay tour operators, hotels and drivers
-            directly, and send money to friends, without carrying cash or
-            juggling cards.
+          <p className="mt-6 max-w-xl text-lg leading-8 text-white/70">
+            Travelers pay tours, hotels and drivers in digital dollars from a
+            wallet they can&apos;t lose. Businesses get paid on Stellar in
+            seconds, matched to the booking.
           </p>
 
           <div className="mt-9 flex flex-wrap gap-3">
-            <ButtonLink href="/waitlist" variant="accent">
-              Join early access
-            </ButtonLink>
-            <ButtonLink href="/business" variant="secondary">
-              For tourism businesses
+            <ButtonLink href={BUSINESS_PORTAL_PATH} variant="accent">
+              Accept payments
               <ArrowRight size={16} aria-hidden />
+            </ButtonLink>
+            <ButtonLink href="/#how-it-works" variant="onDark">
+              See how it works
             </ButtonLink>
           </div>
 
-          <p className="mt-8 text-sm text-muted">
-            Built with{" "}
-            <a
-              href={PARTNER.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
-            >
-              {PARTNER.name}
-            </a>
-            , Ghana trip planners.
-          </p>
+          <ul className="mt-10 grid gap-3 text-sm text-white/70 sm:grid-cols-3 sm:gap-5">
+            {facts.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-start gap-2.5">
+                <Icon size={17} className="mt-0.5 shrink-0 text-amber" aria-hidden />
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <PhoneFrame
-          label="The KwanPay app home screen: a GHS balance, quick actions and recent payments"
-          caption="Illustrative example of the KwanPay app"
-        >
-          <WalletPreview />
-        </PhoneFrame>
+        {/* The product, as it happened: the request and the confirmation. */}
+        <figure className="relative mx-auto w-full max-w-[400px] pb-[8.5rem] sm:pb-[6.5rem]">
+          <div className="rounded-sheet bg-white p-7 text-ink shadow-raised">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-semibold">{PAID.business}</p>
+                <p className="text-xs text-muted">{PAID.city} · Payment request</p>
+              </div>
+              <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-bold text-success">
+                Paid
+              </span>
+            </div>
+            <p className="mt-5 text-4xl font-extrabold tabular-nums tracking-tight">
+              {PAID.asset} {PAID.amount}
+            </p>
+            <div
+              aria-hidden
+              className="mx-auto mt-6 w-44 [&_svg]:h-auto [&_svg]:w-full"
+              dangerouslySetInnerHTML={{ __html: qr }}
+            />
+            <p className="mt-5 text-center text-xs text-muted">
+              Scan with KwanPay or any Stellar wallet
+            </p>
+          </div>
+
+          <div className="absolute -left-3 bottom-0 w-[88%] rounded-card border border-white/10 bg-ink-soft p-5 shadow-raised sm:-left-10">
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success">
+                <Check size={18} aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  {PAID.asset} {PAID.amount} paid to {PAID.business}
+                </p>
+                <p className="mt-0.5 text-sm text-white/60">
+                  Settled on Stellar · ledger {PAID.ledger.toLocaleString("en-US")}
+                </p>
+                <a
+                  href={PAID.explorerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 font-mono text-xs text-amber hover:underline"
+                >
+                  {PAID.txHash.slice(0, 8)}…{PAID.txHash.slice(-4)}
+                  <ArrowUpRight size={13} aria-hidden />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <figcaption className="sr-only">
+            A KwanPay payment request for {PAID.asset} {PAID.amount} from {PAID.business},
+            shown as a QR code, and the traveler&apos;s confirmation that it settled on
+            Stellar. This was the first merchant payment on Stellar Testnet, on {PAID.date}.
+          </figcaption>
+        </figure>
       </div>
     </section>
   );

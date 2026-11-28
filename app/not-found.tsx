@@ -45,11 +45,11 @@ export default function NotFound() {
             Back to Home
           </Link>
           <Link
-            href="/waitlist"
+            href="/business/portal"
             className="rounded-full px-8 py-4 font-semibold border-2 border-slate-300 bg-white/60"
             style={{ color: BRAND.indigo }}
           >
-            Join Early Access
+            Business portal
           </Link>
         </div>
       </div>

@@ -1,38 +1,46 @@
+import { CheckCircle2, QrCode, ScanLine } from "lucide-react";
+
 import { Eyebrow, Heading, Lead, Section } from "@/components/ui/Section";
 
 const steps = [
   {
-    title: "You pay in the app",
-    body: "Pay for a tour, a stay or a ride from your KwanPay balance, in cedis or dollars. You see the exact amount before you confirm.",
+    icon: QrCode,
+    title: "The business shows a QR code",
+    body: "In the KwanPay business portal, the operator enters the amount and booking and shows a payment QR code. It's a standard Stellar payment request.",
   },
   {
-    title: "KwanPay records and settles it",
-    body: "Each payment is written to a double-entry ledger, so every balance always adds up, and settles over the Stellar network.",
+    icon: ScanLine,
+    title: "The traveler scans and pays",
+    body: "The traveler sees who is asking and how much, then pays in USDC from a KwanPay wallet held by DFNS. KwanPay covers the network fee.",
   },
   {
-    title: "The business gets paid",
-    body: "The operator sees the payment straight away, matched to the booking, with a clear record for their books.",
+    icon: CheckCircle2,
+    title: "Verified on Stellar, then marked paid",
+    body: "KwanPay checks the payment on the Stellar network (amount, asset, recipient and reference) before both sides see Paid, usually within seconds.",
   },
 ];
 
 export default function PaymentFlow() {
   return (
-    <Section id="how-it-works" tone="ink">
-      <Eyebrow onDark>How it works</Eyebrow>
-      <Heading onDark>How a payment moves.</Heading>
-      <Lead onDark>
+    <Section id="how-it-works" tone="paper">
+      <Eyebrow>How it works</Eyebrow>
+      <Heading>How a payment moves.</Heading>
+      <Lead>
         No cash hand-offs, no card that might be declined, no &ldquo;did it go
-        through?&rdquo;. Three steps, visible to both sides.
+        through?&rdquo;. Three steps, and both sides see the same record.
       </Lead>
 
-      <ol className="mt-14 grid gap-px overflow-hidden rounded-card bg-white/10 md:grid-cols-3">
-        {steps.map((step, index) => (
-          <li key={step.title} className="bg-ink p-8">
-            <span className="font-mono text-sm font-semibold text-amber">
-              0{index + 1}
-            </span>
-            <h3 className="mt-4 text-xl font-bold text-white">{step.title}</h3>
-            <p className="mt-3 leading-7 text-white/70">{step.body}</p>
+      <ol className="mt-14 grid gap-6 md:grid-cols-3">
+        {steps.map(({ icon: Icon, title, body }, index) => (
+          <li key={title} className="rounded-card border border-line bg-white p-8 shadow-card">
+            <div className="flex items-center justify-between">
+              <span className="flex h-11 w-11 items-center justify-center rounded-control bg-ink text-amber">
+                <Icon size={20} aria-hidden />
+              </span>
+              <span className="font-mono text-sm font-semibold text-muted">0{index + 1}</span>
+            </div>
+            <h3 className="mt-6 text-xl font-bold text-ink">{title}</h3>
+            <p className="mt-3 leading-7 text-charcoal/75">{body}</p>
           </li>
         ))}
       </ol>
