@@ -135,9 +135,20 @@ Deno.serve(async (req: Request) => {
     .eq("id", user.id)
     .maybeSingle();
 
-  const senderKey = String(wallet?.stellar_public_key ?? "");
+  // The user pays either from the account whose key is on their phone or
+  // from their recoverable DFNS wallet once it is open on Stellar.
+  const { data: recoverable } = await admin
+    .from("user_stellar_wallets")
+    .select("address, activated_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const senderKeys = [
+    String(wallet?.stellar_public_key ?? ""),
+    recoverable?.activated_at ? String(recoverable.address ?? "") : "",
+  ].filter((key) => key.startsWith("G"));
   const merchantKey = String(txn.provider_reference ?? "");
-  if (!senderKey || !merchantKey.startsWith("G")) {
+  if (senderKeys.length === 0 || !merchantKey.startsWith("G")) {
     return jsonResponse({ error: "Missing Stellar accounts for this payment" }, 400);
   }
 
@@ -182,7 +193,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Horizon did not show a Testnet USDC payment" }, 400);
   }
 
-  if (String(payment.from ?? "") !== senderKey) {
+  if (!senderKeys.includes(String(payment.from ?? ""))) {
     return jsonResponse({ error: "Payment sender does not match this wallet" }, 400);
   }
 

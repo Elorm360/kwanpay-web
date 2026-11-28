@@ -94,7 +94,7 @@ function signatureCandidates(request: Json, passphrase: string): Uint8Array[] {
   return out;
 }
 
-async function signWithDfns(tx: Transaction, walletId: string, address: string): Promise<void> {
+export async function signWithDfns(tx: Transaction, walletId: string, address: string): Promise<void> {
   const wallet = await dfnsGet(`/wallets/${walletId}`);
   const keyId = (wallet.signingKey as Json | undefined)?.id;
   if (typeof keyId !== "string") throw new DfnsError("DFNS wallet has no signing key id", 502);
@@ -116,7 +116,7 @@ async function signWithDfns(tx: Transaction, walletId: string, address: string):
   tx.addSignature(address, btoa(binary));
 }
 
-async function submit(tx: Transaction): Promise<string> {
+export async function submit(tx: Transaction): Promise<string> {
   const res = await fetch(`${TESTNET.horizon}/transactions`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -125,7 +125,7 @@ async function submit(tx: Transaction): Promise<string> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const codes = data?.extras?.result_codes;
-    throw new HorizonError(`Stellar rejected the activation: ${JSON.stringify(codes ?? data?.title ?? res.status)}`, codes);
+    throw new HorizonError(`Stellar rejected the transaction: ${JSON.stringify(codes ?? data?.title ?? res.status)}`, codes);
   }
   return String(data.hash);
 }

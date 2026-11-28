@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'stellar_balance_service.dart';
+
 /// A Stellar wallet held for the user by DFNS. Its keys never sit on the
 /// phone, so it survives a lost or reset device. KwanPay creates one per
 /// user through the `dfns-wallet` Edge Function, then opens it on Stellar
@@ -55,6 +57,7 @@ class RecoverableWallet {
 
 class RecoverableWalletService {
   final _supabase = Supabase.instance.client;
+  final _balances = StellarBalanceService();
 
   static const _columns =
       'provider_wallet_id, address, network, activated_at, activation_tx_hash, sponsored_by';
@@ -83,24 +86,56 @@ class RecoverableWalletService {
     'Could not open your wallet on Stellar. Try again.',
   );
 
+  /// Testnet USDC held by the wallet, read from Horizon.
+  Future<double> usdcBalance(RecoverableWallet wallet) async {
+    final address = wallet.address;
+    if (address == null || !wallet.isActive) return 0;
+    return _balances.getUsdcAmount(address);
+  }
+
+  /// Sends the recorded KwanPay payment [reference] from this wallet and
+  /// returns the Stellar transaction hash. The server takes the amount and
+  /// destination from the payment record, and returns the earlier hash if
+  /// this reference was already paid, so retrying is safe.
+  Future<String> payUsdc(String reference) async {
+    final data = await _invoke({
+      'action': 'pay-usdc',
+      'reference': reference.trim().toUpperCase(),
+    }, 'Could not send the payment. Try again.');
+    final hash = data['txHash'];
+    if (hash is String && RegExp(r'^[0-9a-f]{64}$').hasMatch(hash)) {
+      return hash;
+    }
+    throw Exception('Could not send the payment. Try again.');
+  }
+
   Future<RecoverableWallet> _call(String action, String fallback) async {
+    final data = await _invoke({'action': action}, fallback);
+    if (data['wallet'] is Map) {
+      return RecoverableWallet.fromJson(
+        Map<String, dynamic>.from(data['wallet'] as Map),
+      );
+    }
+    throw Exception(fallback);
+  }
+
+  Future<Map<String, dynamic>> _invoke(
+    Map<String, dynamic> body,
+    String fallback,
+  ) async {
     if (_supabase.auth.currentUser == null) {
       throw Exception('No authenticated user.');
     }
     try {
       final response = await _supabase.functions.invoke(
         'dfns-wallet',
-        body: {'action': action},
+        body: body,
       );
       final data = response.data;
-      if (data is Map && data['wallet'] is Map) {
-        return RecoverableWallet.fromJson(
-          Map<String, dynamic>.from(data['wallet'] as Map),
-        );
-      }
       if (data is Map && data['error'] != null) {
         throw Exception(data['error'].toString());
       }
+      if (data is Map) return Map<String, dynamic>.from(data);
       throw Exception(fallback);
     } on FunctionException catch (error) {
       final details = error.details;
