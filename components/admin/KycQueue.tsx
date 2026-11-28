@@ -190,6 +190,19 @@ export default function KycQueue({
   );
 }
 
+type PhotoResult = { photos: KycPhotoLinks } | { error: string };
+
+async function fetchPhotoLinks(submissionId: string): Promise<PhotoResult> {
+  const response = await fetch(`/api/admin/kyc/${submissionId}/photos`, {
+    cache: "no-store",
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    return { error: data.error ?? "Unable to load the photos." };
+  }
+  return { photos: data.photos };
+}
+
 function ReviewPanel({
   submission,
   onDecided,
@@ -205,24 +218,28 @@ function ReviewPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function applyPhotoResult(result: PhotoResult) {
+    if ("error" in result) setPhotoError(result.error);
+    else setPhotos(result.photos);
+  }
+
   async function loadPhotos() {
     setPhotoError(null);
-    const response = await fetch(`/api/admin/kyc/${submission.id}/photos`, {
-      cache: "no-store",
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      setPhotoError(data.error ?? "Unable to load the photos.");
-      return;
-    }
-    setPhotos(data.photos);
+    applyPhotoResult(await fetchPhotoLinks(submission.id));
   }
 
   useEffect(() => {
-    void loadPhotos();
     // Links are fetched once per submission; the panel remounts per id.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    let cancelled = false;
+    void fetchPhotoLinks(submission.id).then((result) => {
+      if (cancelled) return;
+      if ("error" in result) setPhotoError(result.error);
+      else setPhotos(result.photos);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [submission.id]);
 
   async function decide(approve: boolean) {
     setSaving(true);
