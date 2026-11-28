@@ -3,6 +3,9 @@
 How tourism businesses join KwanPay and ask travelers for payment on Stellar.
 Part of the Instawards follow-on sprint (Deliverable 2). Testnet only.
 
+Status: working end to end on Testnet since 28 Nov 2026. See
+[Built](#built) and [Evidence](#evidence-testnet) at the end.
+
 ## Goals
 
 - A business signs up on the KwanPay website, is approved by KwanPay, and
@@ -112,3 +115,53 @@ business receiving key, amount matches, and the payer is a KwanPay wallet.
 
 Document uploads for business verification (KYB), settlement to Mobile
 Money or bank accounts, refunds, and signed SEP-7 URIs.
+
+## Built
+
+| Piece | Where |
+|---|---|
+| Business sign-in, registration, status, receiving setup, payment requests with QR, live status, recent requests | Website `/business/portal` (`components/business/*`) |
+| Approve, reject (with reason), suspend, restore | Website `/admin/businesses` (operators and up) |
+| Receiving wallet: DFNS wallet opened on Stellar with a USDC trustline, reserves sponsored by KwanPay | `dfns-wallet` `ensure-business-wallet`, run by the owner's session once approved |
+| Scan a QR or type a `KWP-REQ-` code, see business and amount, pay | App: Pay tab, "Scan to pay a business" |
+| Pay from the traveler's DFNS wallet, verify on Horizon, mark paid | `dfns-wallet` `pay-request` and `mark_payment_request_paid` (service role only) |
+
+Decisions made while building:
+
+- The receiving wallet is created from the business owner's own session,
+  not by the admin site, so no service key is sent between servers. It runs
+  only once the database shows the business approved.
+- `pay-request` takes only the request code. Amount, destination and memo
+  come from the request record; the destination must still equal the
+  business's receiving key, and the request must be open and unexpired.
+  Before sending it looks for an earlier transaction with the request's memo,
+  so a retry never pays twice. It then verifies the payment on Horizon
+  (success, memo, Circle USDC, sender, destination, amount) before calling
+  `mark_payment_request_paid`.
+- The KwanPay app reads the request by the memo in the SEP-7 URI, so the QR
+  stays a standard Stellar payment URI any SEP-7 wallet can read.
+
+Known limits: payments made from another SEP-7 wallet are not yet detected
+(only KwanPay's `pay-request` marks requests paid; a Horizon watcher for the
+business's account is the next step); a business owner and a traveler can be
+the same KwanPay account; no KYB documents yet.
+
+## Evidence (Testnet)
+
+28 Nov 2026, using the website portal and the app on a phone:
+
+1. Business "Enono's Eatery" (food, Accra, GH) registered in the portal and
+   approved in `/admin/businesses`.
+2. Receiving wallet `GBINMOAXTZTREXCRIKKBHFW757Q5IDMEPDUDXK5BRECBJIHKFB2LB34B`:
+   USDC trustline, 3 reserves sponsored by KwanPay's sponsor
+   `GBFMYE…PNYZ`, 0 XLM.
+3. Request `KWP-REQ-44CEECAEDD93C4BE` for 5.00 USDC shown as a QR code.
+4. Paid from the app: transaction
+   `fdffd419ec8c52e849692019d81c5c149a7af18baf37b08f3aa596d8a74593de`,
+   ledger 5976943, 2026-11-28 23:26:00 UTC, 2 signatures (both from DFNS),
+   fee 100 stroops paid by the sponsor, 5 USDC from the traveler's DFNS
+   wallet `GA5EFP…HEFHOL` to the business. The memo on chain equals the
+   request's `memo_hash`.
+   https://stellar.expert/explorer/testnet/tx/fdffd419ec8c52e849692019d81c5c149a7af18baf37b08f3aa596d8a74593de
+5. The request moved to `paid` (paid_at 23:26:01 UTC) and the portal showed
+   "Paid, confirmed on the Stellar network".
