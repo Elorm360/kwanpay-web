@@ -98,10 +98,41 @@ never pays twice. The app then calls `verify-stellar-usdc-payment`, which
 checks the payment on Horizon independently (memo, sender, destination,
 amount) before marking it paid.
 
+## Retiring the phone key
+
+Earlier versions of the app created a Stellar account per user and kept its
+secret key on the phone. The app no longer creates these keys or funds new
+phone accounts; the recoverable wallet is the only way to pay.
+
+A phone that still holds an old key shows an "Old phone account" card with
+one action. It submits one transaction, signed by the phone key for the
+last time:
+
+| # | Operation | Effect |
+|---|---|---|
+| 1 | `Payment` (whole USDC balance, exact string) | USDC moves to the recoverable wallet |
+| 2 | `ChangeTrust(USDC, limit 0)` | removes the trustline so the account can close |
+| 3 | `AccountMerge` | closes the account; its XLM goes to the recoverable wallet |
+
+Stellar applies all three or none. Only after Stellar accepts it does the
+app delete the key from secure storage. `dfns-wallet`
+`record-phone-retirement` then checks on Horizon that the transaction merged
+the phone address on record into this user's DFNS address and that the
+phone account no longer exists, and stores the address, hash and time on
+`user_stellar_wallets`. If a phone still has a key for an account that no
+longer exists, the app deletes it on sight, since it controls nothing.
+
+Evidence (Testnet): transaction
+`16439db28c4cc018cb0f0262115104fb013dac28bdb60d3c0a354298ec108378`, ledger
+5976213, 2026-11-28 22:25:10 UTC, memo "KwanPay: retire phone key":
+https://stellar.expert/explorer/testnet/tx/16439db28c4cc018cb0f0262115104fb013dac28bdb60d3c0a354298ec108378
+Before: phone account `GAWULG…G6IOKV` 32.50 USDC and 9,999.99997 XLM;
+recoverable wallet 17.50 USDC, 0 XLM. After: the phone account returns 404
+on Horizon; the recoverable wallet holds 50.00 USDC and 9,999.99994 XLM,
+with its reserves still sponsored by KwanPay.
+
 ## Known limits and next steps
 
-- The phone-held account still exists as a second way to pay. Next: move
-  its balance to the recoverable wallet and retire the phone key.
 - Every payment and activation uses the sponsor's sequence number, so
   simultaneous ones can fail with `tx_bad_seq` and need a retry. Before
   scale: fee-bump transactions (if DFNS signs them) or channel accounts.
