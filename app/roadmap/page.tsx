@@ -45,20 +45,24 @@ const phases: Phase[] = [
     summary: "First users and first partner businesses.",
     items: [
       "Payments to tourism operators by booking reference",
-      "USDC payments over the Stellar network",
+      "USDC payments over the Stellar network, checked on-chain before they count",
+      "Recoverable wallets: keys held by DFNS, not on your phone",
+      "KwanPay pays Stellar account reserves and fees, so no XLM needed",
+      "ID verification with limits per level",
+      "Payment receipts with a link to the Stellar record",
       "First partner operators with TransVista Africa",
       "Early-access invitations",
     ],
   },
   {
-    title: "Mobile Money and identity",
+    title: "Mobile Money",
     status: "next",
     summary: "Getting money in and out, safely.",
     items: [
       "Top-ups with MTN MoMo, Telecel Cash and AirtelTigo Money",
       "Withdrawals to Mobile Money",
-      "ID verification with limits per level",
-      "Receipts and payment notifications",
+      "Phone number verification",
+      "Payment notifications",
     ],
   },
   {
