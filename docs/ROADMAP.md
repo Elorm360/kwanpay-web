@@ -109,8 +109,9 @@ Stellar the settlement rail rather than a side feature.
 
 - [~] Recoverable wallets from DFNS (SCF Integration List), replacing keys
       stored on the phone. Done: wallet created from the app and saved per
-      user (`docs/RECOVERABLE_WALLETS.md`). Next: pay USDC from the DFNS
-      wallet, then retire the phone key
+      user, and USDC payments from it signed by DFNS (first payment 28 Nov
+      2026, tx `1f86454e…`; `docs/RECOVERABLE_WALLETS.md`). Next: move
+      phone balances over and retire the phone key
 - [x] Sponsored user accounts (CAP-33): KwanPay's DFNS sponsor wallet opens
       each user's account with a USDC trustline, paying all reserves. First
       activation 28 Nov 2026 (tx `488b98f0…`)
