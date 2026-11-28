@@ -61,6 +61,18 @@ function pemToDer(pem: string): Uint8Array {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
+// Shape of the stored key, safe to show: the PEM label and decoded size.
+// An Ed25519 private key (PKCS#8) is 48 bytes; a public key (SPKI) is 44.
+export function privateKeyShape(): { label: string | null; bytes: number | null } {
+  const pem = Deno.env.get("DFNS_PRIVATE_KEY") ?? "";
+  const label = pem.match(/-----BEGIN ([A-Z ]+)-----/)?.[1] ?? null;
+  try {
+    return { label, bytes: pemToDer(pem).length };
+  } catch {
+    return { label, bytes: null };
+  }
+}
+
 let cachedKey: CryptoKey | null = null;
 async function signingKey(): Promise<CryptoKey> {
   if (cachedKey) return cachedKey;

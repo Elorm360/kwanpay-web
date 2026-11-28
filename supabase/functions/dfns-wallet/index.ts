@@ -7,7 +7,14 @@
 //   Returns the user's DFNS StellarTestnet wallet, creating it once.
 
 import { createClient } from "jsr:@supabase/supabase-js@2.119.2";
-import { dfnsConfigured, DfnsError, dfnsGet, dfnsPost, userActionToken } from "../_shared/dfns.ts";
+import {
+  dfnsConfigured,
+  DfnsError,
+  dfnsGet,
+  dfnsPost,
+  privateKeyShape,
+  userActionToken,
+} from "../_shared/dfns.ts";
 
 const NETWORK = "StellarTestnet";
 
@@ -53,7 +60,7 @@ async function health() {
     result.signingFormat = format;
     result.ok = true;
   } catch (error) {
-    return json({ ...result, signing: "failed", ...describe(error) }, 502);
+    return json({ ...result, signing: "failed", key: privateKeyShape(), ...describe(error) }, 502);
   }
   return json(result);
 }
