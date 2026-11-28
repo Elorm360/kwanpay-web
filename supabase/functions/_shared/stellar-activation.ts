@@ -18,6 +18,7 @@ import {
   TransactionBuilder,
 } from "npm:@stellar/stellar-base@13.1.0";
 import type { Transaction } from "npm:@stellar/stellar-base@13.1.0";
+import { Buffer } from "node:buffer";
 import { DfnsError, dfnsGet, dfnsSignStellarTransaction } from "./dfns.ts";
 
 type Json = Record<string, unknown>;
@@ -103,8 +104,9 @@ async function signWithDfns(tx: Transaction, walletId: string, address: string):
 
   const hash = tx.hash();
   const keypair = Keypair.fromPublicKey(address);
+  // stellar-base's verify calls Buffer#toJSON, so plain Uint8Arrays throw.
   const good = signatureCandidates(request, TESTNET.passphrase)
-    .find((sig) => keypair.verify(hash, sig));
+    .find((sig) => keypair.verify(hash, Buffer.from(sig)));
   if (!good) {
     const shape = Object.keys(request).filter((k) => request[k] != null).join(", ");
     throw new DfnsError(`No valid Stellar signature in the DFNS response (fields: ${shape})`, 502);
