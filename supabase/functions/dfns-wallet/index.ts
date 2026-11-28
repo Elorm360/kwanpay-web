@@ -22,6 +22,9 @@
 // POST { "action": "pay-request", "reference": "KWP-REQ-..." }
 //   Pays a business's QR payment request from the traveler's DFNS wallet,
 //   verifies it on Horizon and marks the request paid.
+// POST { "action": "check-request", "reference": "KWP-REQ-..." } (business owner)
+//   Finds a payment for the request on Stellar from any wallet and marks it
+//   paid once verified.
 
 import { createClient } from "jsr:@supabase/supabase-js@2.119.2";
 import {
@@ -41,6 +44,7 @@ import {
   TESTNET,
 } from "../_shared/stellar-activation.ts";
 import {
+  findIncomingByMemo,
   findPaymentByMemo,
   memoHashHex,
   sponsoredUsdcPayment,
@@ -509,6 +513,7 @@ async function payRequest(req: Request, body: Record<string, unknown>) {
       p_reference: reference,
       p_tx_hash: txHash,
       p_payer: user.id,
+      p_from: wallet.address,
     });
     if (error) return json({ error: `Paid on Stellar but not recorded: ${error.message}`, txHash }, 500);
     return json({
@@ -518,6 +523,68 @@ async function payRequest(req: Request, body: Record<string, unknown>) {
       businessName: business.display_name,
       status: "paid",
     });
+  } catch (error) {
+    return json(describeAny(error), 502);
+  }
+}
+
+// For a business owner's open request: looks on Stellar for a payment to
+// the business's account carrying the request's memo, sent from any wallet
+// (KwanPay or not). If one is there and checks out (Circle USDC, right
+// amount, before the request expired), marks the request paid. A payment
+// from a KwanPay user's wallet also lands in that user's activity.
+async function checkRequest(req: Request, body: Record<string, unknown>) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+
+  const reference = String(body.reference ?? "").trim().toUpperCase();
+  if (!/^KWP-REQ-[A-F0-9]{16}$/.test(reference)) return json({ error: "Invalid request code" }, 400);
+
+  const { data: request } = await admin
+    .from("payment_requests")
+    .select("reference, business_id, amount, destination, memo_hash, status, expires_at, paid_tx_hash")
+    .eq("reference", reference)
+    .maybeSingle();
+  if (!request) return json({ error: "Payment request not found" }, 404);
+  const { data: business } = await admin
+    .from("businesses")
+    .select("owner_id")
+    .eq("id", request.business_id)
+    .maybeSingle();
+  if (business?.owner_id !== user.id) return json({ error: "Payment request not found" }, 404);
+  if (request.status !== "open") {
+    return json({ status: request.status, txHash: request.paid_tx_hash ?? null });
+  }
+
+  const amount = Number(request.amount);
+  const memoHex = Buffer.from(String(request.memo_hash), "base64").toString("hex");
+  const expiresAt = new Date(request.expires_at).getTime();
+
+  try {
+    for (const tx of await findIncomingByMemo(request.destination, memoHex)) {
+      // Paid in time counts, even if we only notice it after expiry.
+      if (new Date(String(tx.created_at)).getTime() > expiresAt) continue;
+      let from: string;
+      try {
+        from = await verifyUsdcPayment(String(tx.hash), memoHex, null, request.destination, amount);
+      } catch {
+        continue; // Same memo but not the right payment: keep looking.
+      }
+      const { data: payer } = await admin
+        .from("user_stellar_wallets")
+        .select("user_id")
+        .eq("address", from)
+        .maybeSingle();
+      const { error } = await admin.rpc("mark_payment_request_paid", {
+        p_reference: reference,
+        p_tx_hash: String(tx.hash),
+        p_payer: payer?.user_id ?? null,
+        p_from: from,
+      });
+      if (error) return json({ error: `Paid on Stellar but not recorded: ${error.message}` }, 500);
+      return json({ status: "paid", txHash: String(tx.hash), from, kwanpayPayer: Boolean(payer) });
+    }
+    return json({ status: Date.now() > expiresAt ? "expired" : "open" });
   } catch (error) {
     return json(describeAny(error), 502);
   }
@@ -544,5 +611,6 @@ Deno.serve(async (req) => {
   if (action === "record-phone-retirement") return recordPhoneRetirement(req, body);
   if (action === "ensure-business-wallet") return ensureBusinessWallet(req);
   if (action === "pay-request") return payRequest(req, body);
+  if (action === "check-request") return checkRequest(req, body);
   return json({ error: "Unknown action" }, 400);
 });

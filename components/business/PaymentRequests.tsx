@@ -70,14 +70,30 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
 
   const active = requests.find((r) => r.id === activeId) ?? null;
 
-  // While a request is open on screen, check every few seconds whether the
-  // traveler has paid. The status only changes after KwanPay has verified
+  // While a request is open on screen, ask KwanPay every few seconds to look
+  // on Stellar for a payment with this request's memo, from any Stellar
+  // wallet, then reload. The status only changes after KwanPay has verified
   // the payment on Stellar.
+  const activeReference = active && shown(active) === "open" ? active.reference : null;
   useEffect(() => {
-    if (!active || shown(active) !== "open") return;
-    const timer = setInterval(load, 4000);
+    if (!activeReference) return;
+    let busy = false;
+    const timer = setInterval(async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        await supabase.functions.invoke("dfns-wallet", {
+          body: { action: "check-request", reference: activeReference },
+        });
+      } catch {
+        // Try again on the next tick.
+      } finally {
+        busy = false;
+        await load();
+      }
+    }, 5000);
     return () => clearInterval(timer);
-  }, [active, load]);
+  }, [activeReference, load, supabase]);
 
   return (
     <div className="space-y-6">
@@ -282,7 +298,8 @@ function ActiveRequest({
             <Loader2 size={14} className="animate-spin" aria-hidden /> Waiting for the traveler to pay
           </p>
           <p className="text-sm text-charcoal/70">
-            Scan with the KwanPay app, or enter the code <span className="font-mono font-semibold text-ink">{request.reference}</span>.
+            Scan with the KwanPay app or any Stellar wallet that reads payment QR codes, or enter the code{" "}
+            <span className="font-mono font-semibold text-ink">{request.reference}</span> in KwanPay.
             Valid until {new Date(request.expires_at).toLocaleTimeString("en-GB", { timeStyle: "short" })}.
           </p>
           <button
