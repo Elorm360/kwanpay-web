@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/providers/wallet_dashboard_provider.dart';
+import '../../../core/services/stellar/phone_account_service.dart';
 import '../../../core/services/stellar/recoverable_wallet_service.dart';
 import '../../../core/services/stellar/stellar_assets.dart';
-import '../../../core/services/stellar/stellar_testnet_wallet_service.dart';
 import '../../../core/services/transaction_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
@@ -22,8 +22,9 @@ import 'payment_success_screen.dart';
 /// exists only the verification is repeated, never the payment.
 enum _Step { idle, recording, submitting, verifying }
 
-/// Pay a tourism business in Testnet USDC from the user's own Stellar
-/// account, then have the server confirm it on Horizon.
+/// Pay a tourism business in Testnet USDC from the user's recoverable
+/// wallet (held by DFNS, opened on Stellar by KwanPay), then have the server
+/// confirm the payment on Horizon. No key is kept on the phone.
 class UsdcPayScreen extends ConsumerStatefulWidget {
   const UsdcPayScreen({super.key});
 
@@ -33,33 +34,29 @@ class UsdcPayScreen extends ConsumerStatefulWidget {
 
 class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     with WidgetsBindingObserver {
-  final _wallet = StellarTestnetWalletService();
   final _transactions = TransactionService();
   final _recoverable = RecoverableWalletService();
+  final _phone = PhoneAccountService();
   final _bookingController = TextEditingController();
   final _amountController = TextEditingController();
 
-  // Account
+  // Screen
   bool _preparing = true;
-  String? _accountError;
-  String? _publicKey;
-  double _usdc = 0;
+  String? _loadError;
   bool _refreshingBalance = false;
 
-  // Recoverable (DFNS) wallet: optional, so its errors never block paying.
+  // Recoverable (DFNS) wallet: the account payments come from.
   RecoverableWallet? _recoverableWallet;
-  bool _recoverableLoading = true;
   bool _creatingRecoverable = false;
   String? _recoverableError;
   double _recoverableUsdc = 0;
 
-  /// Which account sends the payment: the recoverable DFNS wallet (signed
-  /// by DFNS on the server) or the account whose key is on this phone.
-  bool _payFromRecoverable = false;
+  bool get _canPay => _recoverableWallet?.isActive ?? false;
 
-  bool get _canPayFromRecoverable => _recoverableWallet?.isActive ?? false;
-  bool get _usingRecoverable => _payFromRecoverable && _canPayFromRecoverable;
-  double get _availableUsdc => _usingRecoverable ? _recoverableUsdc : _usdc;
+  // Old account whose key is still on this phone, if any.
+  PhoneAccount? _phoneAccount;
+  bool _movingPhone = false;
+  String? _phoneError;
 
   // Businesses
   List<Map<String, String>> _businesses = const [];
@@ -70,9 +67,8 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
   String? _reference;
   String? _pendingHash;
 
-  /// Set before the payment is sent. If sending fails without a clear
-  /// answer, the payment may still have landed, so a retry looks it up on
-  /// Stellar by its memo before sending anything again.
+  /// Set before the payment is sent. The server looks up an earlier send
+  /// for the same reference, so a retry never pays twice.
   bool _submitAttempted = false;
   String? _error;
 
@@ -86,7 +82,6 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _prepare();
-    _loadRecoverable();
     for (final c in [_bookingController, _amountController]) {
       c.addListener(_inputsChanged);
     }
@@ -98,7 +93,7 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
         !_preparing &&
-        _accountError == null &&
+        _loadError == null &&
         !_busy &&
         !_refreshingBalance) {
       _refreshBalance();
@@ -122,54 +117,39 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
   Future<void> _prepare() async {
     setState(() {
       _preparing = true;
-      _accountError = null;
+      _loadError = null;
     });
     try {
-      // Creates and funds the Testnet account and opens the USDC trustline
-      // the first time; quick after that.
-      final key = await _wallet.publicKey();
       final results = await Future.wait([
-        _wallet.usdcBalance(),
         _transactions.getTourismStellarAccounts(),
+        _recoverable.current(),
       ]);
       if (!mounted) return;
       setState(() {
-        _publicKey = key;
-        _usdc = results[0] as double;
-        _businesses = results[1] as List<Map<String, String>>;
+        _businesses = results[0] as List<Map<String, String>>;
         _businessCode ??= _businesses.isEmpty
             ? null
             : _businesses.first['code'];
+        _recoverableWallet = results[1] as RecoverableWallet?;
         _preparing = false;
       });
+      await _refreshRecoverableBalance();
+      await _findPhoneAccount();
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _preparing = false;
-        _accountError = moneyErrorMessage(error);
+        _loadError = moneyErrorMessage(error);
       });
     }
   }
 
-  Future<void> _loadRecoverable() async {
+  Future<void> _findPhoneAccount() async {
     try {
-      final wallet = await _recoverable.current();
-      if (mounted) setState(() => _setRecoverable(wallet));
-      await _refreshRecoverableBalance();
+      final account = await _phone.find();
+      if (mounted) setState(() => _phoneAccount = account);
     } catch (_) {
-      // Shown as "not created yet"; creating it reports any real problem.
-    } finally {
-      if (mounted) setState(() => _recoverableLoading = false);
-    }
-  }
-
-  /// Once the recoverable wallet is open on Stellar it becomes the default
-  /// way to pay, unless a payment is already under way.
-  void _setRecoverable(RecoverableWallet? wallet) {
-    final wasActive = _recoverableWallet?.isActive ?? false;
-    _recoverableWallet = wallet;
-    if (!wasActive && (wallet?.isActive ?? false) && !_locked) {
-      _payFromRecoverable = true;
+      // Horizon unreachable: try again on the next refresh.
     }
   }
 
@@ -198,12 +178,43 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     });
     try {
       final wallet = await step();
-      if (mounted) setState(() => _setRecoverable(wallet));
+      if (mounted) setState(() => _recoverableWallet = wallet);
       await _refreshRecoverableBalance();
     } catch (error) {
       if (mounted) setState(() => _recoverableError = moneyErrorMessage(error));
     } finally {
       if (mounted) setState(() => _creatingRecoverable = false);
+    }
+  }
+
+  /// Closes the old phone account into the recoverable wallet, then has the
+  /// server check the merge on Horizon and record that the key is retired.
+  Future<void> _movePhoneAccount() async {
+    final destination = _recoverableWallet?.address;
+    if (destination == null || !_canPay) return;
+    setState(() {
+      _movingPhone = true;
+      _phoneError = null;
+    });
+    try {
+      final hash = await _phone.closeInto(destination);
+      if (mounted) setState(() => _phoneAccount = null);
+      String note = 'Moved to your recoverable wallet. The phone key is gone.';
+      try {
+        final wallet = await _recoverable.recordPhoneRetirement(hash);
+        if (mounted) setState(() => _recoverableWallet = wallet);
+      } catch (_) {
+        note =
+            'Moved to your recoverable wallet. KwanPay will record it on '
+            'your next visit.';
+      }
+      await _refreshRecoverableBalance();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(note)));
+    } catch (error) {
+      if (mounted) setState(() => _phoneError = moneyErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _movingPhone = false);
     }
   }
 
@@ -220,31 +231,19 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     final address = _recoverableWallet?.address;
     if (address == null) return;
     Clipboard.setData(ClipboardData(text: address));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Recoverable wallet address copied')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Stellar address copied')));
   }
 
   Future<void> _refreshBalance() async {
     setState(() => _refreshingBalance = true);
     try {
-      final balance = await _wallet.usdcBalance();
-      if (mounted) setState(() => _usdc = balance);
       await _refreshRecoverableBalance();
-    } catch (_) {
-      // Keep the last known balance; the pay step re-checks it anyway.
+      await _findPhoneAccount();
     } finally {
       if (mounted) setState(() => _refreshingBalance = false);
     }
-  }
-
-  void _copyAddress() {
-    final key = _publicKey;
-    if (key == null) return;
-    Clipboard.setData(ClipboardData(text: key));
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Stellar address copied')));
   }
 
   Future<void> _openFaucet() async {
@@ -267,6 +266,7 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
   }
 
   String? _problem() {
+    if (!_canPay) return 'Open your recoverable wallet on Stellar first.';
     if (_business == null) return 'Choose a business to pay.';
     final booking = _bookingController.text.replaceAll(
       RegExp(r'[^A-Za-z0-9]'),
@@ -282,11 +282,8 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
     if (amount != double.parse(amount.toStringAsFixed(2))) {
       return 'Use at most two decimal places.';
     }
-    if (!_locked && amount > _availableUsdc) {
-      final where = _usingRecoverable
-          ? 'Your recoverable wallet has'
-          : 'You have';
-      return '$where ${_availableUsdc.toStringAsFixed(2)} Testnet USDC. Get more from the faucet first.';
+    if (!_locked && amount > _recoverableUsdc) {
+      return 'Your wallet has ${_recoverableUsdc.toStringAsFixed(2)} Testnet USDC. Get more from the faucet first.';
     }
     return null;
   }
@@ -314,26 +311,11 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
           reference: reference,
         );
 
+        // DFNS signs on the server, which also finds an earlier send for
+        // this reference, so a retry never pays twice.
         setState(() => _step = _Step.submitting);
-        if (_usingRecoverable) {
-          // DFNS signs on the server, which also finds an earlier send for
-          // this reference, so a retry never pays twice.
-          _submitAttempted = true;
-          hash = await _recoverable.payUsdc(reference);
-        } else {
-          // A retry after an unclear failure: the first send may have landed.
-          if (_submitAttempted) {
-            hash = await _wallet.findPaymentByReference(reference);
-          }
-          if (hash == null) {
-            _submitAttempted = true;
-            hash = await _wallet.payUsdc(
-              destination: business['stellar_public_key']!,
-              amount: amount,
-              reference: reference,
-            );
-          }
-        }
+        _submitAttempted = true;
+        hash = await _recoverable.payUsdc(reference);
         _pendingHash = hash;
       }
 
@@ -383,14 +365,15 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
 
   @override
   Widget build(BuildContext context) {
+    final wallet = _recoverableWallet;
     return Scaffold(
       backgroundColor: AppColors.paper,
       appBar: AppBar(title: const Text('Pay with USDC')),
       body: SafeArea(
         child: _preparing
             ? const _Preparing()
-            : _accountError != null
-            ? _AccountError(message: _accountError!, onRetry: _prepare)
+            : _loadError != null
+            ? _AccountError(message: _loadError!, onRetry: _prepare)
             : ListView(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
@@ -401,27 +384,37 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
                 children: [
                   const _TestNetworkNote(),
                   const SizedBox(height: AppSpacing.md),
-                  _AccountCard(
-                    publicKey: _publicKey!,
-                    usdc: _usdc,
-                    refreshing: _refreshingBalance,
-                    onCopy: _copyAddress,
-                    onRefresh: _refreshBalance,
-                    onFaucet: _openFaucet,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
+                  if (_canPay && wallet?.address != null) ...[
+                    _AccountCard(
+                      publicKey: wallet!.address!,
+                      usdc: _recoverableUsdc,
+                      refreshing: _refreshingBalance,
+                      onCopy: _copyRecoverableAddress,
+                      onRefresh: _refreshBalance,
+                      onFaucet: _openFaucet,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
                   _RecoverableWalletCard(
-                    wallet: _recoverableWallet,
-                    loading: _recoverableLoading,
+                    wallet: wallet,
+                    loading: false,
                     creating: _creatingRecoverable,
                     error: _recoverableError,
                     onCreate: _createRecoverable,
                     onActivate: _activateRecoverable,
                     onViewActivation: _openActivationTx,
                     onCopy: _copyRecoverableAddress,
-                    usdc: _recoverableUsdc,
-                    onFaucet: _openFaucet,
                   ),
+                  if (_phoneAccount != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    _PhoneAccountCard(
+                      account: _phoneAccount!,
+                      canMove: _canPay,
+                      moving: _movingPhone,
+                      error: _phoneError,
+                      onMove: _movePhoneAccount,
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.xl),
                   Text(
                     'PAY',
@@ -430,19 +423,6 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  if (_canPayFromRecoverable) ...[
-                    _PayFromPicker(
-                      fromRecoverable: _usingRecoverable,
-                      recoverableUsdc: _recoverableUsdc,
-                      phoneUsdc: _usdc,
-                      enabled: !_busy && !_locked,
-                      onChanged: (value) => setState(() {
-                        _payFromRecoverable = value;
-                        _error = null;
-                      }),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
                   _BusinessPicker(
                     businesses: _businesses,
                     selected: _businessCode,
@@ -484,15 +464,13 @@ class _UsdcPayScreenState extends ConsumerState<UsdcPayScreen>
                   IgnorePointer(
                     ignoring: _busy,
                     child: Opacity(
-                      opacity: _busy ? 0.6 : 1,
+                      opacity: _busy || !_canPay ? 0.6 : 1,
                       child: PrimaryButton(text: _buttonLabel, onPressed: _pay),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    _usingRecoverable
-                        ? 'DFNS signs the payment from your recoverable wallet and KwanPay pays the network fee. KwanPay then checks it on Stellar before marking it paid.'
-                        : 'The payment goes straight from your Stellar account to the business. KwanPay then checks it on Stellar before marking it paid.',
+                    'DFNS signs the payment from your recoverable wallet and KwanPay pays the network fee. KwanPay then checks it on Stellar before marking it paid.',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.textSecondary,
@@ -519,13 +497,13 @@ class _Preparing extends StatelessWidget {
             const CircularProgressIndicator(),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              'Setting up your Stellar account',
+              'Loading your wallet',
               style: AppTextStyles.title,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'The first time takes a few seconds: we open a Testnet account and let it hold USDC.',
+              'Checking your recoverable wallet and the businesses that accept USDC.',
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(
                 color: AppColors.textSecondary,
@@ -553,7 +531,7 @@ class _AccountError extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              "We couldn't reach Stellar",
+              "We couldn't load your wallet",
               style: AppTextStyles.title,
               textAlign: TextAlign.center,
             ),
@@ -638,7 +616,7 @@ class _AccountCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Testnet USDC',
+                  'Recoverable wallet · Testnet USDC',
                   style: AppTextStyles.body.copyWith(color: Colors.white70),
                 ),
               ),
@@ -671,7 +649,7 @@ class _AccountCard extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    'Your Stellar address  ',
+                    'Stellar address  ',
                     style: AppTextStyles.caption.copyWith(
                       color: Colors.white70,
                     ),
@@ -718,8 +696,8 @@ class _AccountCard extends StatelessWidget {
   }
 }
 
-/// The DFNS-held wallet that will replace the key stored on this phone.
-/// Payments still go from the phone account until it is activated.
+/// The user's DFNS-held wallet: create it, open it on Stellar, and see how
+/// it is held. Its balance is on the card above once it is open.
 class _RecoverableWalletCard extends StatelessWidget {
   final RecoverableWallet? wallet;
   final bool loading;
@@ -729,8 +707,6 @@ class _RecoverableWalletCard extends StatelessWidget {
   final VoidCallback onActivate;
   final VoidCallback onViewActivation;
   final VoidCallback onCopy;
-  final double usdc;
-  final VoidCallback onFaucet;
 
   const _RecoverableWalletCard({
     required this.wallet,
@@ -741,8 +717,6 @@ class _RecoverableWalletCard extends StatelessWidget {
     required this.onActivate,
     required this.onViewActivation,
     required this.onCopy,
-    required this.usdc,
-    required this.onFaucet,
   });
 
   @override
@@ -845,7 +819,7 @@ class _RecoverableWalletCard extends StatelessWidget {
             Text(
               w.isActive
                   ? 'Held by DFNS on ${w.isTestnet ? 'Stellar Testnet' : 'Stellar'}, ready for USDC.${w.sponsoredBy != null ? ' KwanPay paid its opening reserves, so you needed no XLM.' : ''}'
-                  : 'Held by DFNS. Open it on Stellar to receive USDC: KwanPay pays the opening reserves and fee, so you need no XLM. Until then, payments use the account above.',
+                  : 'Held by DFNS. Open it on Stellar to receive and pay USDC: KwanPay pays the opening reserves and fee, so you need no XLM.',
               style: AppTextStyles.caption.copyWith(
                 color: AppColors.textSecondary,
               ),
@@ -865,28 +839,6 @@ class _RecoverableWalletCard extends StatelessWidget {
                   creating ? 'Opening on Stellar…' : 'Open on Stellar',
                 ),
               ),
-            ],
-            if (w.isActive) ...[
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                '${usdc.toStringAsFixed(2)} Testnet USDC',
-                style: AppTextStyles.title,
-              ),
-              if (usdc <= 0) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Copy this address, open the Circle faucet, choose Stellar Testnet and paste it. Then refresh at the top.',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                OutlinedButton.icon(
-                  onPressed: onFaucet,
-                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                  label: const Text('Open Circle faucet'),
-                ),
-              ],
             ],
             if (w.activationTxHash != null) ...[
               const SizedBox(height: AppSpacing.sm),
@@ -911,90 +863,85 @@ class _RecoverableWalletCard extends StatelessWidget {
   }
 }
 
-/// Chooses which account sends the payment.
-class _PayFromPicker extends StatelessWidget {
-  final bool fromRecoverable;
-  final double recoverableUsdc;
-  final double phoneUsdc;
-  final bool enabled;
-  final ValueChanged<bool> onChanged;
+/// The old account whose key is still on this phone, with the one action
+/// left for it: move everything into the recoverable wallet and close it.
+class _PhoneAccountCard extends StatelessWidget {
+  final PhoneAccount account;
+  final bool canMove;
+  final bool moving;
+  final String? error;
+  final VoidCallback onMove;
 
-  const _PayFromPicker({
-    required this.fromRecoverable,
-    required this.recoverableUsdc,
-    required this.phoneUsdc,
-    required this.enabled,
-    required this.onChanged,
+  const _PhoneAccountCard({
+    required this.account,
+    required this.canMove,
+    required this.moving,
+    required this.error,
+    required this.onMove,
   });
 
   @override
   Widget build(BuildContext context) {
-    Widget option(bool recoverable, IconData icon, String label, double usdc) {
-      final selected = fromRecoverable == recoverable;
-      return Expanded(
-        child: InkWell(
-          onTap: enabled ? () => onChanged(recoverable) : null,
-          borderRadius: BorderRadius.circular(AppRadius.medium),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: selected
-                  ? AppColors.primary.withValues(alpha: 0.06)
-                  : AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.medium),
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.border,
-                width: selected ? 1.5 : 1,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, size: 20, color: AppColors.primary),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  label,
-                  style: AppTextStyles.body.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  '${usdc.toStringAsFixed(2)} USDC',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Opacity(
-      opacity: enabled ? 1 : 0.6,
+    final a = account.address;
+    final short = '${a.substring(0, 6)}…${a.substring(a.length - 6)}';
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.accent.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.4)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.smartphone_rounded,
+                color: AppColors.accent,
+                size: 20,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text('Old phone account', style: AppTextStyles.title),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
           Text(
-            'Pay from',
+            '$short · ${account.usdc.toStringAsFixed(2)} USDC',
+            style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            canMove
+                ? 'Its key is stored on this phone, so it is lost if the phone is. Move everything into your recoverable wallet: one Stellar transaction sends the USDC and XLM over, closes this account and deletes the key.'
+                : 'Its key is stored on this phone, so it is lost if the phone is. Open your recoverable wallet first, then move everything into it.',
             style: AppTextStyles.caption.copyWith(
               color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            children: [
-              option(
-                true,
-                Icons.shield_outlined,
-                'Recoverable wallet',
-                recoverableUsdc,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              option(false, Icons.smartphone_rounded, 'This phone', phoneUsdc),
-            ],
-          ),
+          if (canMove) ...[
+            const SizedBox(height: AppSpacing.md),
+            OutlinedButton.icon(
+              onPressed: moving ? null : onMove,
+              icon: moving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.move_down_rounded, size: 18),
+              label: Text(moving ? 'Moving…' : 'Move to recoverable wallet'),
+            ),
+          ],
+          if (error != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              error!,
+              style: AppTextStyles.caption.copyWith(color: AppColors.error),
+            ),
+          ],
         ],
       ),
     );

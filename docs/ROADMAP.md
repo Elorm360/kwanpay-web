@@ -107,11 +107,12 @@ Built toward the SCF Build Award (Integration Track): each step below uses
 or prepares for a partner on the SCF Integration List, and makes USDC on
 Stellar the settlement rail rather than a side feature.
 
-- [~] Recoverable wallets from DFNS (SCF Integration List), replacing keys
-      stored on the phone. Done: wallet created from the app and saved per
-      user, and USDC payments from it signed by DFNS (first payment 28 Nov
-      2026, tx `1f86454e…`; `docs/RECOVERABLE_WALLETS.md`). Next: move
-      phone balances over and retire the phone key
+- [x] Recoverable wallets from DFNS (SCF Integration List), replacing keys
+      stored on the phone: wallet created from the app per user, USDC
+      payments signed by DFNS (first 28 Nov 2026, tx `1f86454e…`), and the
+      phone key retired: the app no longer creates one, and an old phone
+      account is closed into the recoverable wallet in one transaction
+      (tx `16439db2…`). See `docs/RECOVERABLE_WALLETS.md`
 - [x] Sponsored user accounts (CAP-33): KwanPay's DFNS sponsor wallet opens
       each user's account with a USDC trustline, paying all reserves. First
       activation 28 Nov 2026 (tx `488b98f0…`)

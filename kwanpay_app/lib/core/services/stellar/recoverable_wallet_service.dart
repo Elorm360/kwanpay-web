@@ -86,6 +86,21 @@ class RecoverableWalletService {
     'Could not open your wallet on Stellar. Try again.',
   );
 
+  /// Has the server check on Horizon that [txHash] merged the user's old
+  /// phone account into this wallet, and record the phone key as retired.
+  Future<RecoverableWallet> recordPhoneRetirement(String txHash) async {
+    final data = await _invoke({
+      'action': 'record-phone-retirement',
+      'txHash': txHash,
+    }, 'Could not record the move.');
+    if (data['wallet'] is Map) {
+      return RecoverableWallet.fromJson(
+        Map<String, dynamic>.from(data['wallet'] as Map),
+      );
+    }
+    throw Exception('Could not record the move.');
+  }
+
   /// Testnet USDC held by the wallet, read from Horizon.
   Future<double> usdcBalance(RecoverableWallet wallet) async {
     final address = wallet.address;
