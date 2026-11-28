@@ -103,17 +103,39 @@ Goal: cross-border value moves as USDC on Stellar.
       payment with reference memo, Horizon verification, receipts, no
       double pay on retry. First recorded payment 27 Nov 2026; see
       `docs/STELLAR_USDC.md` (Stellar Instawards deliverables)
-- [ ] Decide custody model (custodial, MPC or user-held keys)
-- [ ] Anchor integration (SEP-24/SEP-31) for fiat on/off-ramp
+Built toward the SCF Build Award (Integration Track): each step below uses
+or prepares for a partner on the SCF Integration List, and makes USDC on
+Stellar the settlement rail rather than a side feature.
+
+- [~] Recoverable wallets from DFNS (SCF Integration List), replacing keys
+      stored on the phone. Done: wallet created from the app and saved per
+      user (`docs/RECOVERABLE_WALLETS.md`). Next: pay USDC from the DFNS
+      wallet, then retire the phone key
+- [x] Sponsored user accounts (CAP-33): KwanPay's DFNS sponsor wallet opens
+      each user's account with a USDC trustline, paying all reserves. First
+      activation 28 Nov 2026 (tx `488b98f0…`)
+- [ ] Metrics page: users, merchants, payments and USDC volume from
+      Supabase and Horizon
+- [ ] On/off-ramp from the Integration List once Ghana coverage is
+      confirmed (MoneyGram, Mercuryo, BlindPay or Bridge); otherwise an
+      anchor partner (SEP-24/SEP-31)
+- [ ] Architecture outline, STRIDE threat model and monitoring plan
 - [ ] Live FX quotes with expiry, and transparent fees
 - [ ] Mainnet readiness review
 
 ## Phase 4 — Merchant payments
 
-Goal: tourism businesses get paid by travelers.
+Goal: tourism businesses get paid by travelers. Moved up to run alongside
+Phase 3: a live pilot merchant (TransVista Africa) is the traction the
+award review needs.
 
-- [ ] Merchant onboarding and KYB
-- [ ] QR payments and shareable payment links
+- [~] Merchant onboarding and KYB, with merchants registering their own
+      Stellar receiving accounts. Done: design (`docs/MERCHANT_PAYMENTS.md`)
+      and database layer (businesses, admin review, row-level security).
+      Next: sign-up page and admin review screen
+- [~] QR payments and shareable payment links. Done: SEP-7 payment
+      requests built and verified in the database. Next: QR display on the
+      web, scan and pay in the app, Horizon verification of requests
 - [ ] Merchant dashboard on the web (payments, payouts, exports)
 - [ ] Settlement to merchant Mobile Money or bank accounts
 
