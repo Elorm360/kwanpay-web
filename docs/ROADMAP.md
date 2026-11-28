@@ -107,11 +107,13 @@ Built toward the SCF Build Award (Integration Track): each step below uses
 or prepares for a partner on the SCF Integration List, and makes USDC on
 Stellar the settlement rail rather than a side feature.
 
-- [ ] **Next:** embedded wallets from an SCF Integration List provider
-      (evaluate Privy and DFNS: Flutter support, custody model, cost),
-      replacing keys stored on the phone
-- [ ] Sponsored user accounts (CAP-33) so onchain activity is
-      attributable to KwanPay for the award's onchain metric
+- [~] Recoverable wallets from DFNS (SCF Integration List), replacing keys
+      stored on the phone. Done: wallet created from the app and saved per
+      user (`docs/RECOVERABLE_WALLETS.md`). Next: pay USDC from the DFNS
+      wallet, then retire the phone key
+- [x] Sponsored user accounts (CAP-33): KwanPay's DFNS sponsor wallet opens
+      each user's account with a USDC trustline, paying all reserves. First
+      activation 28 Nov 2026 (tx `488b98f0…`)
 - [ ] Metrics page: users, merchants, payments and USDC volume from
       Supabase and Horizon
 - [ ] On/off-ramp from the Integration List once Ghana coverage is
