@@ -7,8 +7,8 @@ import '../../core/services/auth_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/kwanpay_lockup.dart';
 import '../auth/presentation/email_verification_screen.dart';
-import '../navigation/main_navigation_screen.dart';
 import '../onboarding/onboarding_screen.dart';
+import '../onboarding/setup/after_sign_in.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -36,6 +36,13 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
 
       final user = Supabase.instance.client.auth.currentUser;
+      if (user != null && AuthService().isEmailVerified(user)) {
+        final next = await screenAfterSignIn();
+        if (!mounted || _navigated) return;
+        _navigated = true;
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => next));
+        return;
+      }
 
       _navigate(user);
     } catch (e) {
@@ -58,9 +65,6 @@ class _SplashScreenState extends State<SplashScreen> {
         builder: (_) {
           if (user != null && !AuthService().isEmailVerified(user)) {
             return EmailVerificationScreen(email: user.email ?? '');
-          }
-          if (user != null) {
-            return const MainNavigationScreen();
           }
           return const OnboardingScreen();
         },
