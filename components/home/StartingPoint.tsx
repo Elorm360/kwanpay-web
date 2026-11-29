@@ -13,15 +13,15 @@ const places = [
 const timeline = [
   {
     when: "Now",
-    what: "Private beta: wallet, cedi, dollar and naira balances, transfers and merchant payments.",
+    what: "Private beta on Stellar Testnet: recoverable wallets, USDC payments, business QR payments, ID verification and receipts.",
   },
   {
     when: "Next",
-    what: "Mobile Money top-ups and withdrawals, ID verification and spending limits.",
+    what: "Mobile Money top-ups and payouts with a licensed partner, and the move to Stellar mainnet.",
   },
   {
     when: "Later",
-    what: "More countries across West Africa, and payment links for every business.",
+    what: "More African countries, one market at a time, on the same rails.",
   },
 ];
 
@@ -29,15 +29,16 @@ export default function StartingPoint() {
   return (
     <Section id="ghana" tone="white">
       <Eyebrow>Where we&apos;re starting</Eyebrow>
-      <Heading>Ghana first, done properly.</Heading>
+      <Heading>Starting in Ghana, built for Africa.</Heading>
       <Lead>
-        We&apos;re starting with the places travelers already go, and the
-        operators who host them.
+        We&apos;re starting with the places travelers already go and the
+        operators who host them. Countries, currencies and assets are
+        configuration, not code, so each new market builds on the last.
       </Lead>
 
       <ul className="mt-12 grid gap-4 md:grid-cols-3">
         {places.map((place) => (
-          <li key={place.name} className="rounded-card border border-line p-6">
+          <li key={place.name} className="rounded-card border border-line p-6 transition duration-300 hover:-translate-y-0.5 hover:shadow-card">
             <h3 className="text-lg font-bold text-ink">{place.name}</h3>
             <p className="mt-1.5 text-charcoal/75">{place.note}</p>
           </li>
