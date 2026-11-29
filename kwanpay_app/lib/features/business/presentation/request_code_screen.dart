@@ -267,25 +267,45 @@ class _FullScreenCode extends StatelessWidget {
 
   const _FullScreenCode({required this.request, required this.businessName});
 
+  /// Room for the name, amount, description and caption around the code.
+  static const _textSpace = 200.0;
+
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final qrSize = (size.shortestSide - 64).clamp(180.0, 520.0);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(backgroundColor: Colors.white, elevation: 0),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(businessName, style: AppTextStyles.title),
-            Text('USD ${request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
-            if (request.description != null) Text(request.description!, style: AppTextStyles.body),
-            const SizedBox(height: AppSpacing.lg),
-            QrImageView(data: request.paymentUri, size: qrSize),
-            const SizedBox(height: AppSpacing.lg),
-            const Text('Scan with the KwanPay app to pay', style: AppTextStyles.body),
-          ],
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // As big as the space left after the text allows, on any
+            // screen shape, never so small it's hard to scan.
+            final qrSize = [
+              constraints.maxWidth - 48,
+              constraints.maxHeight - _textSpace,
+              520.0,
+            ].reduce((a, b) => a < b ? a : b).clamp(160.0, 520.0);
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(businessName, style: AppTextStyles.title),
+                      Text('USD ${request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
+                      if (request.description != null)
+                        Text(request.description!, style: AppTextStyles.body),
+                      const SizedBox(height: AppSpacing.md),
+                      QrImageView(data: request.paymentUri, size: qrSize),
+                      const SizedBox(height: AppSpacing.md),
+                      const Text('Scan with the KwanPay app to pay', style: AppTextStyles.body),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
