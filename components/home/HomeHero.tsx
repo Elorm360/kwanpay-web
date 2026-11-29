@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Link from "next/link";
 import { ArrowRight, Banknote, ScanLine, ShieldCheck } from "lucide-react";
 
 import HeroDemo from "@/components/home/HeroDemo";
@@ -50,18 +51,27 @@ export default function HomeHero() {
           </p>
 
           <div className="kp-rise mt-9 flex flex-wrap gap-3" style={delay(240)}>
-            <ButtonLink href="/#how-it-works" variant="accent" className="group">
-              See how it works
+            <ButtonLink href="/travelers#app" variant="accent" className="group">
+              Get the app
               <ArrowRight
                 size={16}
                 aria-hidden
                 className="transition-transform duration-200 group-hover:translate-x-0.5"
               />
             </ButtonLink>
-            <ButtonLink href={BUSINESS_PORTAL_PATH} variant="onDark">
-              Accept payments
+            <ButtonLink href="/#how-it-works" variant="onDark">
+              See how it works
             </ButtonLink>
           </div>
+          <p className="kp-rise mt-5 text-sm text-white/65" style={delay(280)}>
+            Run a tourism business?{" "}
+            <Link
+              href={BUSINESS_PORTAL_PATH}
+              className="inline-flex items-center gap-1 font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-amber"
+            >
+              Accept payments <ArrowRight size={14} aria-hidden />
+            </Link>
+          </p>
 
           <ul
             className="kp-rise mt-10 grid gap-3 text-sm text-white/75 sm:grid-cols-3 sm:gap-5"

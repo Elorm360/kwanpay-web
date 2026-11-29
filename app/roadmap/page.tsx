@@ -197,7 +197,7 @@ export default function RoadmapPage() {
                 what would make paying easier. It changes what we build first.
               </p>
             </div>
-            <ButtonLink href="/demo" variant="primary">
+            <ButtonLink href="/contact" variant="primary">
               Share an idea
               <ArrowRight size={16} aria-hidden />
             </ButtonLink>

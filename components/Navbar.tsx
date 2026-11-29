@@ -9,13 +9,20 @@ import { Logo } from "@/components/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { BUSINESS_PORTAL_PATH } from "@/lib/paths";
 
-// Absolute "/#..." hrefs so the links also work from /roadmap, /demo, etc.
+// Absolute "/#..." hrefs so the links also work from other pages.
 const navLinks = [
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#travelers", label: "Travelers" },
+  { href: "/travelers", label: "Travelers" },
   { href: "/business", label: "Businesses" },
-  { href: "/demo", label: "Contact" },
+  { href: "/contact", label: "Contact" },
 ];
+
+/** The main action for whoever is reading: businesses on business pages, travelers elsewhere. */
+function mainAction(pathname: string) {
+  return pathname.startsWith("/business")
+    ? { href: BUSINESS_PORTAL_PATH, label: "Accept payments" }
+    : { href: "/travelers#app", label: "Get the app" };
+}
 // Roadmap and FAQ live in the footer.
 
 /** Dark bar on every page, matching the dark home hero. */
@@ -42,6 +49,7 @@ export default function Navbar() {
 
   const isCurrent = (href: string) => !href.includes("#") && pathname === href;
   const solid = scrolled || menuOpen || pathname !== "/";
+  const action = mainAction(pathname);
 
   return (
     <header
@@ -73,11 +81,11 @@ export default function Navbar() {
             aria-current={isCurrent(BUSINESS_PORTAL_PATH) ? "page" : undefined}
             className="hidden px-3 text-[15px] font-medium text-white/80 hover:text-white md:block"
           >
-            Sign in
+            Business sign in
           </Link>
           <span className="hidden sm:block">
-            <ButtonLink href={BUSINESS_PORTAL_PATH} variant="accent" className="!px-5 !py-2.5">
-              Accept payments
+            <ButtonLink href={action.href} variant="accent" className="!px-5 !py-2.5">
+              {action.label}
             </ButtonLink>
           </span>
           <button
@@ -111,10 +119,10 @@ export default function Navbar() {
           </ul>
           <div className="mt-6 flex flex-col gap-3">
             <ButtonLink href={BUSINESS_PORTAL_PATH} variant="onDark" className="w-full md:hidden">
-              Sign in
+              Business sign in
             </ButtonLink>
-            <ButtonLink href={BUSINESS_PORTAL_PATH} variant="accent" className="w-full sm:hidden">
-              Accept payments
+            <ButtonLink href={action.href} variant="accent" className="w-full sm:hidden">
+              {action.label}
               <ArrowRight size={16} aria-hidden />
             </ButtonLink>
           </div>
