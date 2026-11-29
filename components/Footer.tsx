@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import { ArrowUpRight, Mail } from "lucide-react";
 
 import { Logo } from "@/components/Logo";

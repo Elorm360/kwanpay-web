@@ -104,6 +104,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      // Next.js 16 keeps CSS smooth scrolling during page changes unless told
+      // otherwise; this makes a new page start at the top instantly, while
+      // in-page anchors still scroll smoothly.
+      data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
