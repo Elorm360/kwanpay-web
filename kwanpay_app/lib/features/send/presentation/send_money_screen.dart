@@ -11,7 +11,11 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/kwan_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/nothing_yet_note.dart';
 import 'review_transfer_screen.dart';
+
+/// Currencies a transfer can be in (the server accepts these three).
+const _sendable = [AppCurrencies.ghs, AppCurrencies.usd, AppCurrencies.ngn];
 
 class SendMoneyScreen extends ConsumerStatefulWidget {
   const SendMoneyScreen({super.key});
@@ -110,10 +114,18 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
       );
       return;
     }
-    final balance = ref.read(walletDashboardProvider).canonicalBalance;
+    if (amount != double.parse(amount.toStringAsFixed(2))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Use at most two decimal places.')),
+      );
+      return;
+    }
+    final balance = ref.read(walletDashboardProvider).balanceFor(_sendCurrency);
     if (amount > balance) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You do not have enough available balance.')),
+        SnackBar(
+          content: Text('You have $_sendCurrency ${balance.toStringAsFixed(2)} available.'),
+        ),
       );
       return;
     }
@@ -147,7 +159,9 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
   @override
   Widget build(BuildContext context) {
     final dashboard = ref.watch(walletDashboardProvider);
-    final balance = dashboard.canonicalBalance;
+    final balance = dashboard.balanceFor(_sendCurrency);
+    final nothingToSend = !dashboard.loading &&
+        _sendable.every((c) => dashboard.balanceFor(c.code) <= 0);
 
     return Scaffold(
       backgroundColor: AppColors.paper,
@@ -157,9 +171,15 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
           padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxl),
           children: [
             Text(
-              'Send funds to another KwanPay wallet. Review the recipient and amount before you confirm.',
+              'Send money to another KwanPay wallet. Check who it is and the amount before you confirm.',
               style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
             ),
+            if (nothingToSend) ...[
+              const SizedBox(height: AppSpacing.md),
+              const NothingYetNote(
+                text: "You'll be able to send once you have cedis, dollars or naira in your wallet. Mobile Money top-ups are coming soon.",
+              ),
+            ],
             const SizedBox(height: AppSpacing.xl),
             Text('RECIPIENT', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: AppSpacing.sm),
@@ -244,6 +264,19 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
             if (recipient != null) ...[
               const SizedBox(height: AppSpacing.xl),
               Text('AMOUNT', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  for (final currency in _sendable)
+                    ChoiceChip(
+                      label: Text(currency.code),
+                      tooltip: currency.name,
+                      selected: _sendCurrency == currency.code,
+                      onSelected: (_) => setState(() => _sendCurrency = currency.code),
+                    ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.sm),
               KwanTextField(
                 label: 'Amount in $_sendCurrency',

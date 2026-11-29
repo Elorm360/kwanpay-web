@@ -5,8 +5,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../auth/widgets/dashboard_header.dart';
-import '../../auth/widgets/wallet_card.dart';
-import '../../pay/presentation/pay_screen.dart';
+import '../../../core/providers/test_dollars_provider.dart';
+import '../../pay/presentation/pay_request_screen.dart';
+import '../widgets/balance_card.dart';
 import '../widgets/quick_actions.dart';
 import '../widgets/recent_activity.dart';
 import 'add_funds_screen.dart';
@@ -48,7 +49,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
     );
 
+    await _refresh();
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(testDollarsProvider);
     await ref.read(walletDashboardProvider.notifier).refresh();
+  }
+
+  Future<void> _scanToPay() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PayRequestScreen()),
+    );
+    await _refresh();
   }
 
   Widget _buildAnimatedSection({
@@ -88,15 +102,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget build(BuildContext context) {
     final dashboard = ref.watch(walletDashboardProvider);
     final userName = dashboard.profile?.fullName ?? '';
+    final testDollars = ref.watch(testDollarsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.paper,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.accent,
-          onRefresh: () {
-            return ref.read(walletDashboardProvider.notifier).refresh();
-          },
+          onRefresh: _refresh,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(
@@ -110,38 +123,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   endInterval: 0.20,
                   child: DashboardHeader(
                     userName: userName,
+                    loading: dashboard.loading,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _buildAnimatedSection(
                   beginInterval: 0.15,
                   endInterval: 0.40,
-                  child: WalletCard(
-                    balance: dashboard.availableBalance,
-                    walletId: dashboard.wallet?.walletId ?? "Loading...",
-                    status: dashboard.wallet?.status ?? "Active",
-                    currency: dashboard.selectedCurrency,
-                    pendingAmount: dashboard.pendingAmountFor(),
-                    balanceMatched: dashboard.isBalanceMatched(),
-                    hasDisplayRate: dashboard.hasDisplayRate,
-                    homeBalanceLabel: dashboard.selectedCurrency ==
-                            dashboard.homeCurrency
-                        ? null
-                        : "Held as ${dashboard.homeCurrency} ${dashboard.canonicalBalance.toStringAsFixed(2)}",
-                    onCurrencySelected: (code) {
-                      ref
-                          .read(walletDashboardProvider.notifier)
-                          .selectCurrency(code);
+                  child: BalanceCard(
+                    testDollars: testDollars.valueOrNull,
+                    testDollarsLoading: testDollars.isLoading,
+                    walletBalances: {
+                      for (final code in const ['GHS', 'USD', 'NGN'])
+                        code: dashboard.balanceFor(code),
                     },
-                    onPay: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PayScreen(),
-                        ),
-                      );
-                    },
-                    onAddMoney: _openAddFunds,
+                    pendingCedis: dashboard.pendingAmountFor('GHS'),
+                    walletId: dashboard.wallet?.walletId,
+                    onScanToPay: _scanToPay,
+                    onAddFunds: _openAddFunds,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
