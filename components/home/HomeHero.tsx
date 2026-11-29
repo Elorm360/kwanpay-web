@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import QRCode from "qrcode";
 import { ArrowRight, ArrowUpRight, Check, KeyRound, Timer, Wallet } from "lucide-react";
 
@@ -10,10 +11,15 @@ const facts = [
   { icon: Wallet, text: "No crypto to buy: KwanPay pays network fees" },
 ];
 
+/** Start delay for a one-off entrance animation (see globals.css). */
+const delay = (ms: number, extra: Record<string, string> = {}) =>
+  ({ "--d": `${ms}ms`, ...extra }) as CSSProperties;
+
 /**
  * Dark hero: what KwanPay does, the one action, and the real product: a
  * business's payment request and the traveler's confirmation, taken from the
- * first payment made on Stellar Testnet.
+ * first payment made on Stellar Testnet. On load it plays the payment once:
+ * the request appears, is scanned, flips to Paid, and the confirmation lands.
  */
 export default async function HomeHero() {
   const qr = await QRCode.toString(PAID.sep7Uri, {
@@ -33,32 +39,41 @@ export default async function HomeHero() {
 
       <div className="mx-auto grid max-w-6xl items-center gap-16 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-sm font-medium text-white/85">
+          <p
+            className="kp-rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-sm font-medium text-white/85"
+            style={delay(0)}
+          >
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" />
             Live on Stellar Testnet · Private beta
           </p>
 
-          <h1 className="mt-6 text-balance text-[2.75rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.5rem]">
+          <h1
+            className="kp-rise mt-6 text-balance text-[2.75rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[4.5rem]"
+            style={delay(80)}
+          >
             Cross-border payments for African travel.
           </h1>
 
-          <p className="mt-6 max-w-xl text-lg leading-8 text-white/70">
+          <p className="kp-rise mt-6 max-w-xl text-lg leading-8 text-white/70" style={delay(160)}>
             Travelers pay tours, hotels and drivers in digital dollars from a
             wallet they can&apos;t lose. Businesses get paid on Stellar in
             seconds, matched to the booking.
           </p>
 
-          <div className="mt-9 flex flex-wrap gap-3">
-            <ButtonLink href={BUSINESS_PORTAL_PATH} variant="accent">
+          <div className="kp-rise mt-9 flex flex-wrap gap-3" style={delay(240)}>
+            <ButtonLink href={BUSINESS_PORTAL_PATH} variant="accent" className="group">
               Accept payments
-              <ArrowRight size={16} aria-hidden />
+              <ArrowRight size={16} aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
             </ButtonLink>
             <ButtonLink href="/#how-it-works" variant="onDark">
               See how it works
             </ButtonLink>
           </div>
 
-          <ul className="mt-10 grid gap-3 text-sm text-white/70 sm:grid-cols-3 sm:gap-5">
+          <ul
+            className="kp-rise mt-10 grid gap-3 text-sm text-white/70 sm:grid-cols-3 sm:gap-5"
+            style={delay(320)}
+          >
             {facts.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-start gap-2.5">
                 <Icon size={17} className="mt-0.5 shrink-0 text-amber" aria-hidden />
@@ -70,30 +85,53 @@ export default async function HomeHero() {
 
         {/* The product, as it happened: the request and the confirmation. */}
         <figure className="relative mx-auto w-full max-w-[400px] pb-[8.5rem] sm:pb-[6.5rem]">
-          <div className="rounded-sheet bg-white p-7 text-ink shadow-raised">
+          <div className="kp-pop rounded-sheet bg-white p-7 text-ink shadow-raised" style={delay(300)}>
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold">{PAID.business}</p>
                 <p className="text-xs text-muted">{PAID.city} · Payment request</p>
               </div>
-              <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-bold text-success">
-                Paid
+              {/* Waiting, then Paid once the scan has gone through. */}
+              <span className="inline-grid text-xs font-bold">
+                <span
+                  aria-hidden
+                  className="kp-fade-out col-start-1 row-start-1 rounded-full bg-amber-tint px-2.5 py-1 text-amber-deep"
+                  style={delay(1750)}
+                >
+                  Waiting
+                </span>
+                <span
+                  className="kp-fade-in col-start-1 row-start-1 rounded-full bg-success/10 px-2.5 py-1 text-center text-success"
+                  style={delay(1900)}
+                >
+                  Paid
+                </span>
               </span>
             </div>
             <p className="mt-5 text-4xl font-extrabold tabular-nums tracking-tight">
               {PAID.asset} {PAID.amount}
             </p>
-            <div
-              aria-hidden
-              className="mx-auto mt-6 w-44 [&_svg]:h-auto [&_svg]:w-full"
-              dangerouslySetInnerHTML={{ __html: qr }}
-            />
+            <div className="relative mx-auto mt-6 w-44">
+              <div
+                aria-hidden
+                className="[&_svg]:h-auto [&_svg]:w-full"
+                dangerouslySetInnerHTML={{ __html: qr }}
+              />
+              <span
+                aria-hidden
+                className="kp-scan pointer-events-none absolute inset-x-[-8px] top-0 h-0.5 rounded-full bg-amber shadow-[0_0_12px_2px_rgb(217_142_59/0.55)]"
+                style={delay(800, { "--scan-distance": "176px" })}
+              />
+            </div>
             <p className="mt-5 text-center text-xs text-muted">
               Scan with KwanPay or any Stellar wallet
             </p>
           </div>
 
-          <div className="absolute -left-3 bottom-0 w-[88%] rounded-card border border-white/10 bg-ink-soft p-5 shadow-raised sm:-left-10">
+          <div
+            className="kp-pop absolute -left-3 bottom-0 w-[88%] rounded-card border border-white/10 bg-ink-soft p-5 shadow-raised sm:-left-10"
+            style={delay(2100)}
+          >
             <div className="flex items-start gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success">
                 <Check size={18} aria-hidden />
