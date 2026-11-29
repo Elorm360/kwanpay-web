@@ -25,12 +25,13 @@
   --color-ink-soft: #2a3154;   /* raised tiles on dark */
   --color-amber: #d98e3b;      /* Amber Route: the one accent */
   --color-amber-deep: #b56f28; /* pressed / gradient end */
+  --color-amber-ink: #8f5718;  /* amber text at small sizes (5.4:1 on amber-tint) */
   --color-amber-tint: #fbf3ea; /* accent backgrounds */
   --color-paper: #edeff0;      /* page background */
   --color-charcoal: #24262b;   /* body text on light */
-  --color-muted: #6b7280;      /* secondary text */
+  --color-muted: #5e6573;      /* secondary text (4.5:1+ on paper and white) */
   --color-line: #e5e7eb;       /* borders */
-  --color-success: #1e8e5a;
+  --color-success: #18794e;    /* readable as small text on its 10% tint */
   --color-danger: #d14343;
 
   --radius-control: 0.875rem;  /* inputs, small buttons (14px) */

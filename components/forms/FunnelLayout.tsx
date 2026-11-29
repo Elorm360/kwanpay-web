@@ -23,7 +23,7 @@ export default function FunnelLayout({
     <>
       <Navbar />
       <main id="main" className="bg-paper px-6 pb-20 pt-28 md:pb-28 md:pt-36">
-        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+        <div className="mx-auto grid grid-cols-1 max-w-6xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <div className="lg:pt-6">
             <Eyebrow>{eyebrow}</Eyebrow>
             <h1 className="mt-5 text-balance text-[2.4rem] font-extrabold leading-[1.06] tracking-tight text-ink md:text-5xl">

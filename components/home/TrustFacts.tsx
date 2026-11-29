@@ -28,7 +28,7 @@ const facts = [
 export default function TrustFacts() {
   return (
     <Section id="trust" tone="paper">
-      <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
           <Eyebrow>Security</Eyebrow>
           <Heading>Your money, kept safe.</Heading>
@@ -38,13 +38,13 @@ export default function TrustFacts() {
           </Lead>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {facts.map(({ icon: Icon, title, body }) => (
             <article
               key={title}
               className="rounded-card bg-white p-6 shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-raised"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-amber-tint text-amber-deep">
+              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-amber-tint text-amber-ink">
                 <Icon size={20} aria-hidden />
               </span>
               <h3 className="mt-5 text-lg font-bold text-ink">{title}</h3>

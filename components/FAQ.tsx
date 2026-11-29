@@ -65,7 +65,7 @@ export default function FAQ() {
     <Section id="faq" tone="paper">
       <JsonLd data={jsonLd} />
 
-      <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
           <Eyebrow>FAQ</Eyebrow>
           <Heading>Questions, answered.</Heading>
@@ -94,7 +94,7 @@ export default function FAQ() {
                 <h3 className="text-lg font-bold leading-7 text-ink">{faq.question}</h3>
                 <span
                   aria-hidden
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-tint text-amber-deep transition-transform duration-300 group-open:rotate-45"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-tint text-amber-ink transition-transform duration-300 group-open:rotate-45"
                 >
                   <Plus size={16} />
                 </span>

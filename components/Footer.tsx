@@ -93,7 +93,7 @@ export default function Footer() {
   return (
     <footer id="footer" className="bg-ink-deep px-6 pb-10 pt-16 text-white md:pt-20">
       <div className="mx-auto max-w-6xl">
-        <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1.2fr_2fr]">
           <div>
             <Link href="/" aria-label="KwanPay home">
               <Logo onDark size={38} />

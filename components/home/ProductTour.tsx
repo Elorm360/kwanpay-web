@@ -81,7 +81,7 @@ export default function ProductTour({ qrSvg }: { qrSvg: string }) {
 
   return (
     <div
-      className="mt-14 grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16"
+      className="mt-14 grid grid-cols-1 items-center gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}

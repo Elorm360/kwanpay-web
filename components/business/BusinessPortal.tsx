@@ -37,7 +37,7 @@ export const buttonClass =
 
 const STATUS_CHIP: Record<PortalBusiness["status"], { label: string; className: string }> = {
   approved: { label: "Approved", className: "bg-success/10 text-success" },
-  pending: { label: "In review", className: "bg-amber-tint text-amber-deep" },
+  pending: { label: "In review", className: "bg-amber-tint text-amber-ink" },
   rejected: { label: "Not approved", className: "bg-red-50 text-red-700" },
   suspended: { label: "Paused", className: "bg-red-50 text-red-700" },
 };
@@ -170,7 +170,7 @@ function SignIn() {
   }
 
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+    <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
       <div className="lg:pt-6">
         <p className="text-sm font-semibold text-muted">Business portal</p>
         <h1 className="mt-2 text-balance text-4xl font-extrabold tracking-tight text-ink md:text-5xl">
@@ -247,7 +247,7 @@ function ReviewTracker({ onCheck }: { onCheck: () => Promise<void> }) {
                 step.state === "done"
                   ? "bg-success text-white"
                   : step.state === "current"
-                    ? "bg-amber-tint text-amber-deep ring-2 ring-amber"
+                    ? "bg-amber-tint text-amber-ink ring-2 ring-amber"
                     : "bg-paper text-muted"
               }`}
             >
@@ -327,7 +327,7 @@ function ReceivingSetup({ onReady }: { onReady: () => void }) {
 export function Loading({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 rounded-card border border-line bg-white p-6 text-charcoal shadow-card">
-      <Loader2 size={18} className="shrink-0 animate-spin text-amber-deep" aria-hidden />
+      <Loader2 size={18} className="shrink-0 animate-spin text-amber-ink" aria-hidden />
       <p>{label}</p>
     </div>
   );
@@ -351,7 +351,7 @@ export function Notice({
       }`}
     >
       <div className="flex gap-3">
-        <Icon size={20} className={tone === "error" ? "text-red-700" : "text-amber-deep"} aria-hidden />
+        <Icon size={20} className={tone === "error" ? "text-red-700" : "text-amber-ink"} aria-hidden />
         <div>
           <h2 className="font-bold text-ink">{title}</h2>
           <p className="mt-1 leading-7 text-charcoal/80">{body}</p>

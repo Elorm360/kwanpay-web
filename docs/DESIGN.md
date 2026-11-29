@@ -27,16 +27,17 @@ it in both places.
 | `ink-soft` | `#2A3154` | Raised tiles on dark |
 | `amber` | `#D98E3B` | The one accent: key action, key figure |
 | `amber-deep` | `#B56F28` | Pressed state, gradient end |
+| `amber-ink` | `#8F5718` | Amber text at small sizes (badges, links) |
 | `amber-tint` | `#FBF3EA` | Accent backgrounds (badges, highlights) |
 | `paper` | `#EDEFF0` | Page / app background |
 | `charcoal` | `#24262B` | Body text on light |
-| `muted` | `#6B7280` | Secondary text (meets 4.5:1 on white) |
+| `muted` | `#5E6573` | Secondary text (meets 4.5:1 on white and on paper) |
 | `line` | `#E5E7EB` | Borders, dividers |
-| `success` | `#1E8E5A` | Completed, money in |
+| `success` | `#18794E` | Completed, money in (readable as small text on its tint) |
 | `danger` | `#D14343` | Failed, errors |
 
 Amber text on white is below 4.5:1 contrast: use it for large text and icons,
-never for body copy.
+never for body copy. For small amber text (badges, links) use `amber-ink`.
 
 ## Type
 

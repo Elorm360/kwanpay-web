@@ -84,7 +84,7 @@ export default function RegisterBusinessForm({
         Tell us about your business. We check every business before it can take payments, and we
         set up your account to receive them once you&apos;re approved.
       </p>
-      <form onSubmit={submit} className="mt-6 grid gap-5 sm:grid-cols-2">
+      <form onSubmit={submit} className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <p className="text-sm font-bold text-ink sm:col-span-2">About your business</p>
         <div className="sm:col-span-2">
           <TextInput label="Business name travelers see" icon={Store} value={name} onChange={setName} required maxLength={80} />
