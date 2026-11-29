@@ -14,9 +14,9 @@ const navLinks = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#travelers", label: "Travelers" },
   { href: "/business", label: "Businesses" },
-  { href: "/roadmap", label: "Roadmap" },
-  { href: "/#faq", label: "FAQ" },
+  { href: "/demo", label: "Contact" },
 ];
+// Roadmap and FAQ live in the footer.
 
 /** Dark bar on every page, matching the dark home hero. */
 export default function Navbar() {
@@ -70,9 +70,10 @@ export default function Navbar() {
         <div className="flex items-center gap-2">
           <Link
             href={BUSINESS_PORTAL_PATH}
+            aria-current={isCurrent(BUSINESS_PORTAL_PATH) ? "page" : undefined}
             className="hidden px-3 text-[15px] font-medium text-white/80 hover:text-white md:block"
           >
-            Business portal
+            Sign in
           </Link>
           <span className="hidden sm:block">
             <ButtonLink href={BUSINESS_PORTAL_PATH} variant="accent" className="!px-5 !py-2.5">
@@ -108,8 +109,11 @@ export default function Navbar() {
               </li>
             ))}
           </ul>
-          <div className="mt-6 sm:hidden">
-            <ButtonLink href={BUSINESS_PORTAL_PATH} variant="accent" className="w-full">
+          <div className="mt-6 flex flex-col gap-3">
+            <ButtonLink href={BUSINESS_PORTAL_PATH} variant="onDark" className="w-full md:hidden">
+              Sign in
+            </ButtonLink>
+            <ButtonLink href={BUSINESS_PORTAL_PATH} variant="accent" className="w-full sm:hidden">
               Accept payments
               <ArrowRight size={16} aria-hidden />
             </ButtonLink>

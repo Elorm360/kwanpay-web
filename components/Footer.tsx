@@ -42,8 +42,8 @@ const columns: { title: string; links: FooterLinkItem[] }[] = [
     links: [
       { label: "Starting in Ghana", href: "/#ghana" },
       { label: PARTNER.name, href: PARTNER.url, external: true },
-      { label: "Talk to us", href: "/demo" },
-      { label: "Business portal", href: "/business/portal" },
+      { label: "Contact", href: "/demo" },
+      { label: "Business sign in", href: "/business/portal" },
     ],
   },
   {
