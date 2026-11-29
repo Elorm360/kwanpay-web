@@ -85,10 +85,14 @@ export default function ContactPage() {
   const [error, setError] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState("");
 
-  // Links like /contact?topic=business open with that topic picked.
+  // Links like /contact?topic=business open with that topic picked. The URL
+  // is only known in the browser; started from a callback so state is set
+  // after the first render.
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("topic");
-    if (wanted && topics.some((t) => t.key === wanted)) setTopicKey(wanted);
+    if (wanted && topics.some((t) => t.key === wanted)) {
+      Promise.resolve().then(() => setTopicKey(wanted));
+    }
   }, []);
 
   const topic = topics.find((t) => t.key === topicKey) ?? topics[0];
