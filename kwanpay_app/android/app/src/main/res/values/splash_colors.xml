@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Route Indigo and the mark tile, as in lib/core/theme/app_colors.dart. -->
+    <color name="splash_background">#1E2340</color>
+    <color name="splash_icon_background">#2A3154</color>
+</resources>
