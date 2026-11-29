@@ -157,7 +157,7 @@ export default function RoadmapPage() {
               const style = STATE_STYLE[stage.state];
               const mark = stage.state === "live";
               return (
-                <li key={stage.key} id={stage.key} className="relative scroll-mt-28 md:pl-16">
+                <li key={stage.key} id={stage.key} className="relative md:pl-16">
                   <span
                     aria-hidden
                     className={`absolute left-0 top-8 hidden h-10 w-10 items-center justify-center rounded-full md:flex ${style.dot}`}
