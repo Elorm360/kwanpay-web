@@ -6,18 +6,18 @@ import { Eyebrow, Heading, Section, SoonTag } from "@/components/ui/Section";
 type Item = { text: string; soon?: boolean };
 
 const travelers: Item[] = [
-  { text: "Keep cedis, dollars and naira in one wallet" },
-  { text: "Convert at a rate you see before you confirm" },
-  { text: "Pay vetted tour operators with your booking reference" },
-  { text: "Send money to other KwanPay users by wallet ID" },
+  { text: "Scan a business's QR code and pay in USDC in seconds" },
+  { text: "A wallet held by DFNS: lose your phone, keep your money" },
+  { text: "No crypto to buy: KwanPay pays the Stellar network fees" },
+  { text: "Hold cedis, dollars and naira, and convert at a rate you see first" },
   { text: "Top up and withdraw with Mobile Money", soon: true },
 ];
 
 const businesses: Item[] = [
-  { text: "Get paid by travelers from anywhere, into your KwanPay account" },
-  { text: "Every payment tied to a booking reference" },
+  { text: "Register online; KwanPay opens your Stellar account for you" },
+  { text: "Show a payment QR code and see it flip to Paid within seconds" },
+  { text: "Accept KwanPay or any Stellar wallet, each payment matched to a booking" },
   { text: "A clean payment history for reconciliation" },
-  { text: "Payment links and QR codes", soon: true },
   { text: "Payouts to Mobile Money or bank", soon: true },
 ];
 
@@ -41,13 +41,13 @@ export default function Audiences() {
   return (
     <Section id="travelers" tone="white">
       <Eyebrow>Who it&apos;s for</Eyebrow>
-      <Heading>One wallet, two sides of every trip.</Heading>
+      <Heading>Built for both sides of every trip.</Heading>
 
       <div className="mt-12 grid gap-6 md:grid-cols-2">
-        <article className="rounded-card border border-line bg-paper p-8">
+        <article className="rounded-card border border-line bg-paper p-8 transition-shadow duration-300 hover:shadow-raised">
           <h3 className="text-2xl font-bold text-ink">For travelers</h3>
           <p className="mt-2 text-charcoal/75">
-            Visiting Ghana or travelling within it.
+            Visiting Africa or travelling within it.
           </p>
           <List items={travelers} />
           <ButtonLink href="/#how-it-works" variant="primary" className="mt-8">
@@ -55,10 +55,10 @@ export default function Audiences() {
           </ButtonLink>
         </article>
 
-        <article className="rounded-card border border-line bg-paper p-8">
+        <article className="rounded-card border border-line bg-paper p-8 transition-shadow duration-300 hover:shadow-raised">
           <h3 className="text-2xl font-bold text-ink">For tourism businesses</h3>
           <p className="mt-2 text-charcoal/75">
-            Tour operators, hotels, guesthouses and transport.
+            Tour operators, hotels, guesthouses, transport and restaurants.
           </p>
           <List items={businesses} />
           <ButtonLink href="/business" variant="secondary" className="mt-8">

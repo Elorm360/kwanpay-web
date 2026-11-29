@@ -21,7 +21,7 @@ export function Section({
 }) {
   return (
     <section id={id} className={`px-6 py-20 md:py-28 ${tones[tone]} ${className}`}>
-      <div className="mx-auto max-w-6xl">{children}</div>
+      <div className="kp-reveal mx-auto max-w-6xl">{children}</div>
     </section>
   );
 }

@@ -1,22 +1,22 @@
-import { BookCheck, Clock, Lock, ShieldCheck } from "lucide-react";
+import { BookCheck, KeyRound, SearchCheck, ShieldCheck } from "lucide-react";
 
 import { Eyebrow, Heading, Lead, Section } from "@/components/ui/Section";
 
 const facts = [
   {
+    icon: KeyRound,
+    title: "No keys on your phone",
+    body: "Wallet keys are held by DFNS, a wallet infrastructure provider, not stored on the device. Lose or reset your phone, sign in again, and your wallet is still there.",
+  },
+  {
+    icon: SearchCheck,
+    title: "Checked on Stellar before it counts",
+    body: "A payment is marked paid only after KwanPay finds it on the Stellar network with the right amount, asset, recipient and reference. Anyone can look it up.",
+  },
+  {
     icon: BookCheck,
     title: "A ledger that always balances",
-    body: "Every movement is recorded as matching entries that must net to zero. Any balance can be recomputed from its history, and we check that automatically.",
-  },
-  {
-    icon: Clock,
-    title: "Nothing credited until it's confirmed",
-    body: "Top-ups reach your balance only after the payment partner confirms them. Pending means pending, never money you might lose later.",
-  },
-  {
-    icon: Lock,
-    title: "Balances can't be edited",
-    body: "Money only moves through audited server functions. The app itself has no way to change a balance, and records can't be rewritten.",
+    body: "Every movement is recorded as matching entries that must net to zero, through audited server functions. The app can't change a balance, and records can't be rewritten.",
   },
   {
     icon: ShieldCheck,
@@ -40,7 +40,10 @@ export default function TrustFacts() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           {facts.map(({ icon: Icon, title, body }) => (
-            <article key={title} className="rounded-card bg-white p-6 shadow-card">
+            <article
+              key={title}
+              className="rounded-card bg-white p-6 shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-raised"
+            >
               <span className="flex h-10 w-10 items-center justify-center rounded-control bg-amber-tint text-amber-deep">
                 <Icon size={20} aria-hidden />
               </span>
