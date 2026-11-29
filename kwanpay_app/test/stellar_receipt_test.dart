@@ -27,8 +27,8 @@ void main() {
     expect(d.amount, '- USDC 12.50');
     expect(value(d, 'Business'), 'Cape Coast Tours');
     expect(value(d, 'Booking reference'), 'BK2026TEST');
-    expect(value(d, 'Stellar transaction'), 'abc123hash');
-    expect(value(d, 'Network'), contains('test network'));
+    expect(value(d, 'Payment record'), 'abc123hash');
+    expect(value(d, 'Money'), contains('Test dollars'));
   });
 
   test('pending Stellar payment does not show the merchant key as a hash', () {
@@ -36,7 +36,7 @@ void main() {
       usdc(status: 'Pending', providerRef: 'GDVBOPN3QGTH4ASDHPOW2WF2D3E55AREL7UCYBFMNNBBPEFD2DUFACX2'),
     );
     expect(d.title, 'Payment to Cape Coast Tours');
-    expect(value(d, 'Stellar transaction'), isNull);
+    expect(value(d, 'Payment record'), isNull);
   });
 
   test('explorer link points at the Testnet transaction', () {

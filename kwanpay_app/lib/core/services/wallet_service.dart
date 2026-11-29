@@ -127,27 +127,6 @@ class WalletService {
     });
   }
 
-  Future<void> updateStellarPublicKey(String publicKey) async {
-    final user = currentUser;
-
-    if (user == null) {
-      throw Exception("No authenticated user.");
-    }
-
-    final normalizedPublicKey = publicKey.trim().toUpperCase();
-
-    if (!RegExp(r'^G[A-Z2-7]{55}$').hasMatch(normalizedPublicKey)) {
-      throw Exception("Invalid Stellar public key.");
-    }
-
-    await _supabase.rpc(
-      'set_stellar_public_key',
-      params: {
-        'p_public_key': normalizedPublicKey,
-      },
-    );
-  }
-
   Future<Map<String, dynamic>?> findWalletById(String walletId) async {
     final user = currentUser;
 

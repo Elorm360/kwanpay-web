@@ -98,12 +98,12 @@ class _ReviewPaymentScreenState extends ConsumerState<ReviewPaymentScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Review Payment',
+                'Review payment',
                 style: AppTextStyles.headline,
               ),
               const SizedBox(height: 8),
               Text(
-                'Pays ${widget.operator.name} in Ghana cedis. Your wallet is debited and TransVista is credited. No simulated success.',
+                'Pays ${widget.operator.name} in Ghana cedis from your wallet. Nothing moves until you confirm.',
                 style: AppTextStyles.body,
               ),
               const SizedBox(height: 32),

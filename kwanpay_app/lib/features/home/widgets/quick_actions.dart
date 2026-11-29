@@ -21,7 +21,7 @@ class QuickActions extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            "Quick Actions",
+            "Quick actions",
             style: AppTextStyles.title,
           ),
           const SizedBox(height: AppSpacing.xs),

@@ -12,11 +12,22 @@ class RecentActivity extends StatelessWidget {
   final String title;
   final int? limit;
 
+  /// While true and there is nothing to show yet, a loading state is shown
+  /// instead of "No transactions yet".
+  final bool loading;
+
+  /// Shown, with [onRetry], when loading failed and there is nothing to show.
+  final String? error;
+  final VoidCallback? onRetry;
+
   const RecentActivity({
     super.key,
     required this.transactions,
-    this.title = 'Recent Activity',
+    this.title = 'Recent activity',
     this.limit,
+    this.loading = false,
+    this.error,
+    this.onRetry,
   });
 
   IconData getTransactionIcon(String type) {
@@ -80,6 +91,56 @@ class RecentActivity extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (transactions.isEmpty && loading) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: const Column(
+          children: [
+            SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+            SizedBox(height: 14),
+            Text('Loading your activity…', style: AppTextStyles.body),
+          ],
+        ),
+      );
+    }
+
+    if (transactions.isEmpty && error != null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Column(
+          children: [
+            const Icon(Icons.cloud_off_rounded, size: 44, color: AppColors.textSecondary),
+            const SizedBox(height: 12),
+            const Text("Couldn't load your activity", style: AppTextStyles.title),
+            const SizedBox(height: 6),
+            Text(
+              'Check your connection and try again.',
+              style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+            ],
+          ],
+        ),
+      );
+    }
+
     if (transactions.isEmpty) {
       return Container(
         width: double.infinity,
@@ -99,7 +160,7 @@ class RecentActivity extends StatelessWidget {
             const Text("No transactions yet", style: AppTextStyles.title),
             const SizedBox(height: 8),
             Text(
-              "Transfers, top-ups, and payments will appear here.",
+              "Payments, transfers and conversions will appear here.",
               style: AppTextStyles.body.copyWith(
                 color: AppColors.textSecondary,
               ),

@@ -16,6 +16,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../profile/presentation/payment_methods_screen.dart';
+import '../widgets/test_money_card.dart';
 
 class AddFundsScreen extends ConsumerStatefulWidget {
   const AddFundsScreen({super.key});
@@ -196,15 +197,40 @@ class _AddFundsScreenState extends ConsumerState<AddFundsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
-        title: const Text('Add Funds'),
+        title: const Text('Add funds'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          Text('Mobile Money', style: AppTextStyles.title),
+          const TestMoneyCard(),
+          const SizedBox(height: AppSpacing.xl),
+          Row(
+            children: [
+              Text('Mobile Money', style: AppTextStyles.title),
+              if (gateway == null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.accent.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Coming soon',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.accentInk,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Add Ghana cedis using MTN, Telecel, or AirtelTigo. Your wallet is credited only after the payment is confirmed.',
+            gateway == null
+                ? "Soon you'll add Ghana cedis with MTN MoMo, Telecel Cash or AirtelTigo Money. Your wallet is credited only after the payment is confirmed."
+                : 'Add Ghana cedis using MTN, Telecel, or AirtelTigo. Your wallet is credited only after the payment is confirmed.',
             style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.xl),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/app_links.dart';
 import '../../../core/models/profile_model.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/services/auth_service.dart';
@@ -11,7 +13,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/theme_colors.dart';
-import '../../../core/theme/theme_provider.dart';
+import '../../auth/presentation/forgot_password_screen.dart';
 import '../../auth/presentation/welcome_screen.dart';
 import '../widgets/logout_button.dart';
 import '../widgets/profile_header.dart';
@@ -39,7 +41,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> loadProfile() async {
-    final result = await ProfileService().getProfile();
+    ProfileModel? result;
+    try {
+      result = await ProfileService().getProfile();
+    } catch (_) {
+      // Show what we have; the header falls back to the account email.
+    }
 
     if (!mounted) return;
 
@@ -47,6 +54,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       profile = result;
       isLoading = false;
     });
+  }
+
+  Future<void> _open(String url) async {
+    final opened = await AppLinks.open(url);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the page. Try again.')),
+      );
+    }
+  }
+
+  void _copyWalletId(String walletId) {
+    Clipboard.setData(ClipboardData(text: walletId));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Wallet ID copied. Share it to receive money.')),
+    );
   }
 
   Future<void> _navigateToEditProfile() async {
@@ -65,98 +88,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  String _themeModeLabel(ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.light:
-        return "Light";
-      case ThemeMode.dark:
-        return "Dark";
-      case ThemeMode.system:
-        return "System";
-    }
-  }
-
-  IconData _themeModeIcon(ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.light:
-        return Icons.light_mode_outlined;
-      case ThemeMode.dark:
-        return Icons.dark_mode_outlined;
-      case ThemeMode.system:
-        return Icons.settings_brightness_outlined;
-    }
-  }
-
-  void _showThemePicker() {
-    final currentMode = ref.read(themeModeProvider);
-
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppRadius.large),
-        ),
-      ),
-      builder: (sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Handle ───────────────────────────────
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.textSecondary.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const Text(
-                "Appearance",
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                "Choose your preferred theme.",
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              // ── Options ──────────────────────────────
-              for (final mode in ThemeMode.values)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: _ThemeOption(
-                    icon: _themeModeIcon(mode),
-                    label: _themeModeLabel(mode),
-                    isSelected: currentMode == mode,
-                    onTap: () {
-                      ref.read(themeModeProvider.notifier).state = mode;
-                      Navigator.pop(sheetContext);
-                    },
-                  ),
-                ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final themeMode = ref.watch(themeModeProvider);
     final dashboard = ref.watch(walletDashboardProvider);
     final kyc = ref.watch(kycStatusProvider).valueOrNull;
     final wallet = dashboard.wallet;
@@ -239,11 +172,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   ProfileTile(
                     icon: Icons.account_balance_wallet_outlined,
-                    title: "Wallet Status",
+                    title: "Your wallet ID",
                     subtitle: wallet == null
-                        ? "Not created"
-                        : "${wallet.status} · ${wallet.walletId}",
-                    onTap: () {},
+                        ? "Not created yet"
+                        : "${wallet.walletId} · tap to copy",
+                    onTap: wallet == null
+                        ? null
+                        : () => _copyWalletId(wallet.walletId),
                   ),
                   ProfileTile(
                     icon: Icons.link_outlined,
@@ -272,53 +207,34 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 children: [
                   ProfileTile(
                     icon: Icons.lock_outline_rounded,
-                    title: "Change Password",
-                    onTap: () {},
-                  ),
-                  ProfileTile(
-                    icon: Icons.fingerprint,
-                    title: "Biometric Login",
-                    onTap: () {},
-                  ),
-                ],
-              ),
-
-              // ── Preferences ─────────────────────────────
-              ProfileSection(
-                title: "PREFERENCES",
-                children: [
-                  ProfileTile(
-                    icon: Icons.notifications_outlined,
-                    title: "Notifications",
-                    onTap: () {},
-                  ),
-                  ProfileTile(
-                    icon: _themeModeIcon(themeMode),
-                    title: "Appearance",
-                    subtitle: _themeModeLabel(themeMode),
-                    onTap: _showThemePicker,
+                    title: "Change password",
+                    subtitle: "We'll email you a code to set a new one",
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ForgotPasswordScreen(
+                          initialEmail: profile?.email,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
 
-              // ── Support ─────────────────────────────────
+              // ── Help ────────────────────────────────────
               ProfileSection(
-                title: "SUPPORT",
+                title: "HELP",
                 children: [
                   ProfileTile(
                     icon: Icons.help_outline_rounded,
-                    title: "Help Center",
-                    onTap: () {},
+                    title: "Questions and answers",
+                    onTap: () => _open(AppLinks.faq),
                   ),
                   ProfileTile(
                     icon: Icons.chat_outlined,
-                    title: "Contact Support",
-                    onTap: () {},
-                  ),
-                  ProfileTile(
-                    icon: Icons.privacy_tip_outlined,
-                    title: "Privacy Policy",
-                    onTap: () {},
+                    title: "Contact us",
+                    subtitle: "A real person reads every message",
+                    onTap: () => _open(AppLinks.contact),
                   ),
                 ],
               ),
@@ -328,15 +244,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 title: "ABOUT",
                 children: [
                   ProfileTile(
-                    icon: Icons.info_outline_rounded,
-                    title: "Version",
-                    subtitle: "1.0",
-                    onTap: () {},
+                    icon: Icons.privacy_tip_outlined,
+                    title: "Privacy policy",
+                    onTap: () => _open(AppLinks.privacy),
                   ),
                   ProfileTile(
                     icon: Icons.description_outlined,
-                    title: "Terms of Service",
-                    onTap: () {},
+                    title: "Terms of use",
+                    onTap: () => _open(AppLinks.terms),
+                  ),
+                  const ProfileTile(
+                    icon: Icons.info_outline_rounded,
+                    title: "Version",
+                    subtitle: "${AppLinks.appVersion} · private beta",
                   ),
                 ],
               ),
@@ -357,71 +277,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   );
                 },
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A single selectable option row in the theme picker bottom sheet.
-class _ThemeOption extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _ThemeOption({
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: isSelected
-          ? AppColors.accent.withValues(alpha: 0.1)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.medium),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 22,
-                color: isSelected
-                    ? AppColors.accent
-                    : AppColors.textSecondary,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight:
-                      isSelected ? FontWeight.w600 : FontWeight.w400,
-                  color: isSelected
-                      ? AppColors.accent
-                      : AppColors.textPrimary,
-                ),
-              ),
-              const Spacer(),
-              if (isSelected)
-                const Icon(
-                  Icons.check_circle_rounded,
-                  size: 22,
-                  color: AppColors.accent,
-                ),
             ],
           ),
         ),

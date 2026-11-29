@@ -54,22 +54,16 @@ class PaymentSuccessScreen extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: AppTextStyles.body,
               ),
-              // The test-network note belongs only to the Stellar USDC flow;
-              // a cedi payment does come out of the GHS balance.
+              // The test-money note belongs only to payments to a business's
+              // code; a cedi payment does come out of the GHS balance.
               if (txHash != null && txHash!.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Paid in test USDC on the Stellar test network. Your GHS balance was not used.',
+                  "Paid with test dollars during the private beta. Your cedi balance wasn't used.",
                   textAlign: TextAlign.center,
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.textSecondary,
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  txHash!,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.caption,
                 ),
                 TextButton.icon(
                   onPressed: () => launchUrl(
@@ -77,7 +71,7 @@ class PaymentSuccessScreen extends ConsumerWidget {
                     mode: LaunchMode.externalApplication,
                   ),
                   icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                  label: const Text('View on Stellar Expert'),
+                  label: const Text('View payment record'),
                 ),
               ],
               const Spacer(),

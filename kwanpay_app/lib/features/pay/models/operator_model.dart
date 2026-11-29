@@ -18,18 +18,6 @@ class TourismOperator {
     required this.icon,
     this.stellarPublicKey,
   });
-
-  TourismOperator withStellarPublicKey(String publicKey) {
-    return TourismOperator(
-      code: code,
-      name: name,
-      category: category,
-      location: location,
-      accountLabel: accountLabel,
-      icon: icon,
-      stellarPublicKey: publicKey,
-    );
-  }
 }
 
 class TourismOperators {

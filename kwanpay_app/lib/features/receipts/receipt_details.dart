@@ -83,7 +83,7 @@ class ReceiptDetails {
         if (stellar && done && (tx.providerReference ?? '').isNotEmpty) {
           lines.add(
             ReceiptLine(
-              'Stellar transaction',
+              'Payment record',
               tx.providerReference!,
               copyable: true,
             ),
@@ -123,7 +123,7 @@ class ReceiptDetails {
     }
     if (TransactionProviders.isDevelopmentNetwork(tx.provider)) {
       lines.add(
-        const ReceiptLine('Network', 'Stellar test network (not real money)'),
+        const ReceiptLine('Money', 'Test dollars (private beta, no real value)'),
       );
     }
 
