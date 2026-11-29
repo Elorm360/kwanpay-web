@@ -6,6 +6,7 @@ import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/kwan_text_field.dart';
+import '../../../core/widgets/nothing_yet_note.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../models/operator_model.dart';
 import 'review_payment_screen.dart';
@@ -129,6 +130,12 @@ class _PayBillScreenState extends ConsumerState<PayBillScreen> {
                 'Available ${AppCurrencies.home.code} ${available.toStringAsFixed(2)}',
                 style: AppTextStyles.body,
               ),
+              if (!dashboard.loading && available <= 0) ...[
+                const SizedBox(height: AppSpacing.md),
+                const NothingYetNote(
+                  text: "Paying in cedis needs a cedi balance, which you'll be able to add once Mobile Money top-ups open. To pay a business now, scan its payment code instead.",
+                ),
+              ],
               const SizedBox(height: 24),
               KwanTextField(
                 label: widget.operator.accountLabel,

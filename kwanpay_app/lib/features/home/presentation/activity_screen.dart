@@ -178,7 +178,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               else
                 RecentActivity(
                   transactions: transactions,
-                  title: 'Recent activity',
+                  title: 'All activity',
+                  groupByDay: true,
                 ),
             ],
           ),

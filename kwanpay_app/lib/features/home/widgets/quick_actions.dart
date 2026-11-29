@@ -5,7 +5,7 @@ import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../convert/presentation/convert_screen.dart';
-import '../../pay/presentation/pay_screen.dart';
+import '../../pay/presentation/pay_request_screen.dart';
 import '../../send/presentation/send_money_screen.dart';
 import '../presentation/add_funds_screen.dart';
 import 'action_card.dart';
@@ -36,12 +36,12 @@ class QuickActions extends ConsumerWidget {
               Expanded(
                 child: ActionCard(
                   icon: Icons.qr_code_scanner_rounded,
-                  title: "Pay",
+                  title: "Scan to pay",
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const PayScreen(),
+                        builder: (_) => const PayRequestScreen(),
                       ),
                     );
                   },
