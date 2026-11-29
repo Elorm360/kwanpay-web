@@ -19,20 +19,9 @@ class OnboardingIllustration extends StatelessWidget {
       OnboardingArt.accounted => const _Accounted(),
     };
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      padding: const EdgeInsets.all(20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 320),
-          child: child,
-        ),
-      ),
-    );
+    // Drawn straight onto the dark welcome screen; the white cards lift off
+    // it with a soft shadow.
+    return child;
   }
 }
 
@@ -45,10 +34,17 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x59000000),
+            blurRadius: 40,
+            offset: Offset(0, 18),
+          ),
+        ],
       ),
       child: child,
     );
@@ -101,7 +97,10 @@ class _Row extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   meta,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -171,20 +170,22 @@ class _Currencies extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget chip(String code, bool selected) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.accent : Colors.white.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Text(
-            code,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: selected ? AppColors.primary : Colors.white,
-            ),
-          ),
-        );
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: selected
+            ? AppColors.accent
+            : Colors.white.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        code,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: selected ? AppColors.primary : Colors.white,
+        ),
+      ),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -205,7 +206,15 @@ class _Currencies extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Row(children: [chip('GHS', true), const SizedBox(width: 8), chip('USD', false), const SizedBox(width: 8), chip('NGN', false)]),
+        Row(
+          children: [
+            chip('GHS', true),
+            const SizedBox(width: 8),
+            chip('USD', false),
+            const SizedBox(width: 8),
+            chip('NGN', false),
+          ],
+        ),
         const SizedBox(height: 20),
         _Card(
           child: Column(
@@ -216,15 +225,37 @@ class _Currencies extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 10),
-              Row(
-                children: const [
-                  Text('GHS 152.00', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary)),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Icon(Icons.arrow_forward, size: 18, color: AppColors.accent),
-                  ),
-                  Text('USD 10.00', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary)),
-                ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: const [
+                    Text(
+                      'GHS 152.00',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Icon(
+                        Icons.arrow_forward,
+                        size: 18,
+                        color: AppColors.accent,
+                      ),
+                    ),
+                    Text(
+                      'USD 10.00',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 6),
               const Text(
@@ -254,7 +285,11 @@ class _Accounted extends StatelessWidget {
             color: AppColors.success.withValues(alpha: 0.18),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.check_rounded, size: 34, color: Color(0xFF4ADE80)),
+          child: const Icon(
+            Icons.check_rounded,
+            size: 34,
+            color: Color(0xFF4ADE80),
+          ),
         ),
         const SizedBox(height: 14),
         const Text(
@@ -264,7 +299,11 @@ class _Accounted extends StatelessWidget {
         const SizedBox(height: 4),
         const Text(
           'GHS 350.00',
-          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white),
+          style: TextStyle(
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
         ),
         const SizedBox(height: 18),
         _Card(
@@ -294,13 +333,23 @@ class _Detail extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
+          ),
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.end,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
             ),
           ),
         ],
