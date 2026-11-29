@@ -82,11 +82,15 @@ class BusinessService {
 
   /// Asks KwanPay to look for a payment to [reference] (from any wallet)
   /// and mark it paid once verified. The caller reloads the request.
-  Future<void> checkForPayment(String reference) async {
-    await _invoke(
+  /// Returns how many payments arrived after the code was cancelled or had
+  /// expired: money in the business's account that matches no open code.
+  Future<int> checkForPayment(String reference) async {
+    final data = await _invoke(
       {'action': 'check-request', 'reference': reference},
       "We couldn't check for the payment.",
     );
+    final unmatched = data['unmatched'];
+    return unmatched is List ? unmatched.length : 0;
   }
 
   static String? _orNull(String? s) {

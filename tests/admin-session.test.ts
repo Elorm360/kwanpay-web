@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ADMIN_SESSION_MAX_AGE_SECONDS,
   createAdminSessionToken,
+  sessionStillValid,
   verifyAdminSessionToken,
 } from "../lib/admin-session";
 
@@ -42,5 +43,40 @@ describe("admin session tokens", () => {
     await expect(
       verifyAdminSessionToken(token, SECRET, afterExpiry)
     ).resolves.toBeNull();
+  });
+});
+
+describe("admin session revocation", () => {
+  it("keeps sessions when nothing was revoked", async () => {
+    const token = await createAdminSessionToken(SECRET, ADMIN, NOW);
+    const session = (await verifyAdminSessionToken(token, SECRET, NOW))!;
+    expect(sessionStillValid(session, null)).toBe(true);
+    expect(sessionStillValid(session, "-infinity")).toBe(true);
+  });
+
+  it("rejects sessions issued before sign-out, keeps later ones", async () => {
+    const before = (await verifyAdminSessionToken(
+      await createAdminSessionToken(SECRET, ADMIN, NOW),
+      SECRET,
+      NOW
+    ))!;
+    const revokedAt = new Date(NOW + 60_000).toISOString();
+    const after = (await verifyAdminSessionToken(
+      await createAdminSessionToken(SECRET, ADMIN, NOW + 120_000),
+      SECRET,
+      NOW + 120_000
+    ))!;
+    expect(before.issuedAt).toBe(NOW);
+    expect(sessionStillValid(before, revokedAt)).toBe(false);
+    expect(sessionStillValid(after, revokedAt)).toBe(true);
+  });
+
+  it("works out issue time for older tokens from their expiry", () => {
+    const legacy = {
+      ...ADMIN,
+      expiresAt: NOW + ADMIN_SESSION_MAX_AGE_SECONDS * 1000,
+    };
+    expect(sessionStillValid(legacy, new Date(NOW + 1).toISOString())).toBe(false);
+    expect(sessionStillValid(legacy, new Date(NOW - 1).toISOString())).toBe(true);
   });
 });

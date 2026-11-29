@@ -33,6 +33,7 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
   bool _checking = false;
   bool _cancelling = false;
   String? _error;
+  int _strayPayments = 0;
 
   @override
   void initState() {
@@ -50,9 +51,10 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
     _poll?.cancel();
     if (_request.state == RequestState.waiting) {
       _poll = Timer.periodic(const Duration(seconds: 5), (_) => _check());
-    } else if (_request.status == 'open') {
+    } else if (_request.status != 'paid') {
       // Expired here but not settled on the server: a payment made just
       // before expiry may not have been noticed yet, so look once more.
+      // For a cancelled or expired code this also finds money sent anyway.
       _check();
     }
   }
@@ -62,7 +64,8 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
     if (_checking || !mounted) return;
     _checking = true;
     try {
-      await _service.checkForPayment(_request.reference);
+      final stray = await _service.checkForPayment(_request.reference);
+      if (mounted && stray != _strayPayments) setState(() => _strayPayments = stray);
     } catch (_) {
       // Try again on the next tick; the reload below still runs.
     }
@@ -208,6 +211,22 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
                 ],
               ),
             ),
+          if (_strayPayments > 0) ...[
+            const SizedBox(height: AppSpacing.md),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                _strayPayments == 1
+                    ? "A payment arrived after this code was no longer open. The money is in your account but this code is not paid. Contact us and we'll help you return it."
+                    : "$_strayPayments payments arrived after this code was no longer open. The money is in your account but this code is not paid. Contact us and we'll help you return it.",
+                style: AppTextStyles.body,
+              ),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.md),
             Text(_error!, style: AppTextStyles.body.copyWith(color: AppColors.error)),
