@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 export const metadata: Metadata = pageMetadata({
   title: "Product Roadmap",
   description:
-    "Follow KwanPay's public roadmap: from the travel wallet and Stellar settlement to merchant payments and public launch across Africa.",
+    "What you can use in KwanPay today, what we're building next, and the road to public launch in Ghana and across Africa.",
   path: "/roadmap",
 });
 
