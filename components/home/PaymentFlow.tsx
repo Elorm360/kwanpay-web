@@ -2,10 +2,11 @@ import QRCode from "qrcode";
 
 import ProductTour from "@/components/home/ProductTour";
 import { Eyebrow, Heading, Lead, Section } from "@/components/ui/Section";
-import { FIRST_MERCHANT_PAYMENT as PAID } from "@/lib/proof";
+import { SITE_URL } from "@/lib/site";
 
 export default async function PaymentFlow() {
-  const qr = await QRCode.toString(PAID.sep7Uri, {
+  // A decorative code for the example screen; scanning it opens this site.
+  const qr = await QRCode.toString(SITE_URL, {
     type: "svg",
     margin: 0,
     errorCorrectionLevel: "M",
@@ -15,10 +16,11 @@ export default async function PaymentFlow() {
   return (
     <Section id="how-it-works" tone="paper">
       <Eyebrow>How it works</Eyebrow>
-      <Heading>How a payment moves.</Heading>
+      <Heading>Three taps from scan to paid.</Heading>
       <Lead>
         No cash hand-offs, no card that might be declined, no &ldquo;did it go
-        through?&rdquo;. Three steps, and both sides see the same record.
+        through?&rdquo;. You and the business see the same result at the same
+        time.
       </Lead>
       <ProductTour qrSvg={qr} />
     </Section>

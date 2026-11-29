@@ -1,6 +1,5 @@
 import Navbar from "@/components/Navbar";
 import HomeHero from "@/components/home/HomeHero";
-import BuiltWith from "@/components/home/BuiltWith";
 import PaymentFlow from "@/components/home/PaymentFlow";
 import Audiences from "@/components/home/Audiences";
 import TrustFacts from "@/components/home/TrustFacts";
@@ -15,7 +14,6 @@ export default function Home() {
       <Navbar />
       <main id="main">
         <HomeHero />
-        <BuiltWith />
         <PaymentFlow />
         <Audiences />
         <TrustFacts />

@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 export const metadata = {
   ...pageMetadata({
     title: "Business portal",
-    description: "Register your tourism business and ask travelers for USDC payments with a QR code.",
+    description: "Sign in to register your tourism business and take payments from travelers with a payment code.",
     path: "/business/portal",
   }),
   robots: { index: false, follow: false },

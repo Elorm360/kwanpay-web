@@ -13,15 +13,15 @@ const places = [
 const timeline = [
   {
     when: "Now",
-    what: "Private beta on Stellar Testnet: recoverable wallets, USDC payments, business QR payments, ID verification and receipts.",
+    what: "Private beta: your wallet, paying businesses by scanning a code, ID verification and receipts.",
   },
   {
     when: "Next",
-    what: "Mobile Money top-ups and payouts with a licensed partner, and the move to Stellar mainnet.",
+    what: "Top up and withdraw with Mobile Money, and our public launch in Ghana.",
   },
   {
     when: "Later",
-    what: "More African countries, one market at a time, on the same rails.",
+    what: "More African countries, one at a time.",
   },
 ];
 
@@ -32,8 +32,7 @@ export default function StartingPoint() {
       <Heading>Starting in Ghana, built for Africa.</Heading>
       <Lead>
         We&apos;re starting with the places travelers already go and the
-        operators who host them. Countries, currencies and assets are
-        configuration, not code, so each new market builds on the last.
+        operators who host them, then growing across the continent.
       </Lead>
 
       <ul className="mt-12 grid gap-4 md:grid-cols-3">

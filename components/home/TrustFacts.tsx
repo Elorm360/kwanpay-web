@@ -1,22 +1,22 @@
-import { BookCheck, KeyRound, SearchCheck, ShieldCheck } from "lucide-react";
+import { BadgeCheck, Eye, ShieldCheck, Smartphone } from "lucide-react";
 
 import { Eyebrow, Heading, Lead, Section } from "@/components/ui/Section";
 
 const facts = [
   {
-    icon: KeyRound,
-    title: "No keys on your phone",
-    body: "Wallet keys are held by DFNS, a wallet infrastructure provider, not stored on the device. Lose or reset your phone, sign in again, and your wallet is still there.",
+    icon: Smartphone,
+    title: "Lose your phone, not your money",
+    body: "Your wallet isn't stored on your phone. Get a new one, sign in, and your balance and history are right where you left them.",
   },
   {
-    icon: SearchCheck,
-    title: "Checked on Stellar before it counts",
-    body: "A payment is marked paid only after KwanPay finds it on the Stellar network with the right amount, asset, recipient and reference. Anyone can look it up.",
+    icon: BadgeCheck,
+    title: "Every payment confirmed before it counts",
+    body: "A payment shows as Paid only once it has actually gone through, for the right amount, to the right business. No guessing, no screenshots as proof.",
   },
   {
-    icon: BookCheck,
-    title: "A ledger that always balances",
-    body: "Every movement is recorded as matching entries that must net to zero, through audited server functions. The app can't change a balance, and records can't be rewritten.",
+    icon: Eye,
+    title: "You see the exact amount first",
+    body: "Every payment shows who is asking, what it's for and how much before you confirm. Nothing leaves your wallet until you tap Pay.",
   },
   {
     icon: ShieldCheck,
@@ -31,7 +31,7 @@ export default function TrustFacts() {
       <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
           <Eyebrow>Security</Eyebrow>
-          <Heading>Built so the money always adds up.</Heading>
+          <Heading>Your money, kept safe.</Heading>
           <Lead>
             Trust in a wallet comes from how it&apos;s built, not from badges.
             Here is what happens behind every payment.

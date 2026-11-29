@@ -6,17 +6,17 @@ import { Eyebrow, Heading, Section, SoonTag } from "@/components/ui/Section";
 type Item = { text: string; soon?: boolean };
 
 const travelers: Item[] = [
-  { text: "Scan a business's QR code and pay in USDC in seconds" },
-  { text: "A wallet held by DFNS: lose your phone, keep your money" },
-  { text: "No crypto to buy: KwanPay pays the Stellar network fees" },
-  { text: "Hold cedis, dollars and naira, and convert at a rate you see first" },
+  { text: "Scan a business's code and pay in seconds" },
+  { text: "Lose your phone, keep your money: sign in on a new one" },
+  { text: "Pay in dollars, with no cash or exchange counters" },
+  { text: "A receipt for every payment, saved in your activity" },
   { text: "Top up and withdraw with Mobile Money", soon: true },
 ];
 
 const businesses: Item[] = [
-  { text: "Register online; KwanPay opens your Stellar account for you" },
-  { text: "Show a payment QR code and see it flip to Paid within seconds" },
-  { text: "Accept KwanPay or any Stellar wallet, each payment matched to a booking" },
+  { text: "Sign up online and start taking payments the same day" },
+  { text: "Show a payment code and see it marked Paid within seconds" },
+  { text: "Every payment matched to the booking it's for" },
   { text: "A clean payment history for reconciliation" },
   { text: "Payouts to Mobile Money or bank", soon: true },
 ];
