@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/wallet_model.dart';
@@ -179,11 +180,18 @@ class WalletService {
     return null;
   }
 
-  String generateWalletId() {
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
+  /// A new wallet ID: "KWP-" and 10 random characters. Random, not time
+  /// based, so nobody can guess other people's IDs (a lookup shows the
+  /// owner's name). Skips I, L, O and U so IDs are easy to read out.
+  String generateWalletId() => newWalletId();
+}
 
-    final suffix = timestamp.toRadixString(36).toUpperCase();
+const _walletIdAlphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-    return "KWP-$suffix";
-  }
+/// "KWP-" and 10 characters from a cryptographically secure source
+/// (32^10, about 10^15 possibilities).
+String newWalletId([Random? random]) {
+  final source = random ?? Random.secure();
+  final chars = List.generate(10, (_) => _walletIdAlphabet[source.nextInt(_walletIdAlphabet.length)]);
+  return 'KWP-${chars.join()}';
 }

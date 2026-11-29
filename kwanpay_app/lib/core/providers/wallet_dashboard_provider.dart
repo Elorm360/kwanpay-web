@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/app_currency.dart';
 import '../models/payment_method.dart';
@@ -120,7 +123,27 @@ class WalletDashboardState {
 
 class WalletDashboardNotifier extends StateNotifier<WalletDashboardState> {
   WalletDashboardNotifier() : super(const WalletDashboardState()) {
+    _userId = Supabase.instance.client.auth.currentUser?.id;
+    // Sign-out, or a different person signing in on this phone, must never
+    // show the previous account's money: start again from empty.
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      final userId = data.session?.user.id;
+      if (userId == _userId) return;
+      _userId = userId;
+      _refreshEpoch++; // Ignore any refresh still running for the old user.
+      state = const WalletDashboardState();
+      if (userId != null) Future.microtask(refresh);
+    });
     Future.microtask(refresh);
+  }
+
+  String? _userId;
+  StreamSubscription<AuthState>? _authSubscription;
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 
   final _profileService = ProfileService();

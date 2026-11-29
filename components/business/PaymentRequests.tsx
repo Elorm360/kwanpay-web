@@ -114,6 +114,29 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
     return () => clearInterval(timer);
   }, [activeReference, load, supabase]);
 
+  // Expired on screen but still open on the server: a payment made just
+  // before expiry may not have been noticed yet (the server accepts payments
+  // made in time), so look once more when such a request is shown.
+  const lateCheckReference =
+    active && active.status === "open" && shownStatus(active) === "expired" ? active.reference : null;
+  useEffect(() => {
+    if (!lateCheckReference) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        await supabase.functions.invoke("dfns-wallet", {
+          body: { action: "check-request", reference: lateCheckReference },
+        });
+      } catch {
+        // Nothing more to do; the request stays expired.
+      }
+      if (!cancelled) await load();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [lateCheckReference, load, supabase]);
+
   const today = summarizeToday(requests);
   const visible = requests.filter((r) => filter === "all" || shownStatus(r) === filter);
 

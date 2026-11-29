@@ -114,10 +114,24 @@ class PaymentRequestService {
       throw Exception('Could not complete the payment. Try again.');
     } on FunctionException catch (error) {
       final details = error.details;
+      // A retry after a lost answer: the server says this person's payment
+      // already went through (or was sent and is being confirmed). That's a
+      // success, not an error. Someone else's payment never counts here.
+      final hash = paidByThisUser(details);
+      if (hash != null) return hash;
       if (details is Map && details['error'] != null) {
         throw Exception(details['error'].toString());
       }
       throw Exception('Could not complete the payment. Try again.');
     }
   }
+}
+
+/// The transaction hash when a pay-request error response says the payment
+/// is this user's own (paid earlier, or sent and still confirming).
+String? paidByThisUser(Object? details) {
+  if (details is! Map) return null;
+  final hash = details['txHash'];
+  if (hash is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(hash)) return null;
+  return details['paidByYou'] == true || details['sent'] == true ? hash : null;
 }

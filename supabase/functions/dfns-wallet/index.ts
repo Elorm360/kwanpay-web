@@ -69,12 +69,23 @@ function json(body: Record<string, unknown>, status = 200) {
 }
 
 // Never echo provider responses: they can carry identifiers we don't expose.
+// Provider and database errors are logged here and replaced with calm
+// text: their messages can carry hosts, paths and internal details.
 function describe(error: unknown) {
-  if (error instanceof DfnsError) return { error: error.message, status: error.status ?? null };
-  return { error: error instanceof Error ? error.message : "Unexpected error", status: null };
+  console.error("dfns-wallet error:", error);
+  if (error instanceof DfnsError) {
+    return { error: "The wallet service didn't respond as expected. Try again in a moment.", status: error.status ?? null };
+  }
+  return { error: "Something went wrong. Try again in a moment.", status: null };
 }
 
-async function health() {
+// Configuration check for KwanPay operators. Needs the service role key:
+// it reveals which provider host and key format are configured.
+async function health(req: Request) {
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!serviceKey || req.headers.get("Authorization") !== `Bearer ${serviceKey}`) {
+    return json({ error: "Unknown action" }, 400);
+  }
   const missing = dfnsConfigured();
   if (missing.length) return json({ ok: false, missing }, 503);
 
@@ -169,7 +180,10 @@ async function signedInUser(req: Request) {
 }
 
 function describeAny(error: unknown) {
-  if (error instanceof HorizonError) return { error: error.message, status: null };
+  if (error instanceof HorizonError) {
+    console.error("dfns-wallet Stellar error:", error);
+    return { error: "The Stellar network didn't accept that. Try again in a moment.", status: null };
+  }
   return describe(error);
 }
 
@@ -458,11 +472,20 @@ async function payRequest(req: Request, body: Record<string, unknown>) {
 
   const { data: request } = await admin
     .from("payment_requests")
-    .select("reference, business_id, amount, destination, memo_hash, status, expires_at, paid_tx_hash")
+    .select("reference, business_id, amount, destination, memo_hash, status, expires_at, paid_tx_hash, paid_by")
     .eq("reference", reference)
     .maybeSingle();
   if (!request) return json({ error: "Payment request not found" }, 404);
-  if (request.status === "paid") return json({ error: "This request has already been paid", txHash: request.paid_tx_hash }, 409);
+  if (request.status === "paid") {
+    // paidByYou lets the app show a retry after a lost answer as success,
+    // without claiming someone else's payment.
+    const paidByYou = request.paid_by === user.id;
+    return json({
+      error: "This request has already been paid",
+      txHash: paidByYou ? request.paid_tx_hash : null,
+      paidByYou,
+    }, 409);
+  }
   if (request.status !== "open") return json({ error: "This request was cancelled" }, 409);
   if (new Date(request.expires_at).getTime() <= Date.now()) return json({ error: "This request has expired" }, 409);
 
@@ -490,13 +513,39 @@ async function payRequest(req: Request, body: Record<string, unknown>) {
   const memoHex = Buffer.from(String(request.memo_hash), "base64").toString("hex");
   if (memoHex !== await memoHashHex(reference)) return json({ error: "Request memo is inconsistent" }, 500);
 
+  // Reserve the request for this payer before any money moves, so two
+  // people (or two devices) can't both pay it. The same payer may retry.
+  const { error: claimError } = await admin.rpc("claim_payment_request", {
+    p_reference: reference,
+    p_payer: user.id,
+    p_lease_seconds: 120,
+  });
+  if (claimError) {
+    const known = [
+      "Someone is already paying this request. Try again in a moment.",
+      "This request has already been paid",
+      "This request was cancelled",
+      "This request has expired",
+    ];
+    const message = known.find((m) => claimError.message.includes(m));
+    if (!message) console.error("pay-request claim failed:", claimError);
+    return json({ error: message ?? "We couldn't start this payment. Try again in a moment." }, 409);
+  }
+  // Only for when the payment certainly did not start; otherwise the
+  // reservation simply lapses, so nobody can pay while a payment may land.
+  const release = () => admin.rpc("release_payment_request_claim", { p_reference: reference, p_payer: user.id });
+
   try {
     let txHash = await findPaymentByMemo(wallet.address, memoHex);
     if (!txHash) {
       const account = await horizonAccount(wallet.address);
-      if (!account) return json({ error: "Your wallet is not on Stellar" }, 409);
+      if (!account) {
+        await release();
+        return json({ error: "Your wallet is not on Stellar" }, 409);
+      }
       if (usdcBalance(account) < amount) {
-        return json({ error: `Your wallet has ${usdcBalance(account).toFixed(2)} Testnet USDC` }, 409);
+        await release();
+        return json({ error: `Your wallet has ${usdcBalance(account).toFixed(2)} test dollars, not enough for this payment` }, 409);
       }
       const sponsor = await ensureSponsor(admin);
       txHash = await sponsoredUsdcPaymentWithMemo(
@@ -515,7 +564,10 @@ async function payRequest(req: Request, body: Record<string, unknown>) {
       p_payer: user.id,
       p_from: wallet.address,
     });
-    if (error) return json({ error: `Paid on Stellar but not recorded: ${error.message}`, txHash }, 500);
+    if (error) {
+      console.error("pay-request paid but not recorded:", reference, txHash, error);
+      return json({ error: "Your payment was sent. We're still confirming it; check Activity shortly.", txHash, sent: true }, 500);
+    }
     return json({
       txHash,
       reference,
@@ -581,7 +633,10 @@ async function checkRequest(req: Request, body: Record<string, unknown>) {
         p_payer: payer?.user_id ?? null,
         p_from: from,
       });
-      if (error) return json({ error: `Paid on Stellar but not recorded: ${error.message}` }, 500);
+      if (error) {
+        console.error("check-request paid but not recorded:", reference, tx.hash, error);
+        return json({ error: "A payment arrived but couldn't be recorded yet. Try again in a moment." }, 500);
+      }
       return json({ status: "paid", txHash: String(tx.hash), from, kwanpayPayer: Boolean(payer) });
     }
     return json({ status: Date.now() > expiresAt ? "expired" : "open" });
@@ -603,7 +658,7 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid JSON body" }, 400);
   }
 
-  if (action === "health") return health();
+  if (action === "health") return health(req);
   if (action === "ensure-wallet") return ensureWallet(req);
   if (action === "setup-sponsor") return setupSponsor(req);
   if (action === "activate-wallet") return activateWallet(req);

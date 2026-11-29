@@ -48,8 +48,13 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
 
   void _startPolling() {
     _poll?.cancel();
-    if (_request.state != RequestState.waiting) return;
-    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _check());
+    if (_request.state == RequestState.waiting) {
+      _poll = Timer.periodic(const Duration(seconds: 5), (_) => _check());
+    } else if (_request.status == 'open') {
+      // Expired here but not settled on the server: a payment made just
+      // before expiry may not have been noticed yet, so look once more.
+      _check();
+    }
   }
 
   /// Asks KwanPay to look for the payment, then reloads this request.
