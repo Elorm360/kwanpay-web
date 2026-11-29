@@ -194,7 +194,7 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
               const SizedBox(height: 12),
               const Text(
-                "We'll email you a 6-digit code to confirm it's you.",
+                "We'll email you an 8-digit code to confirm it's you.",
                 style: AppTextStyles.body,
               ),
               const SizedBox(height: 32),

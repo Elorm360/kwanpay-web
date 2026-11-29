@@ -83,22 +83,16 @@ class RecoverableWalletService {
   /// reserves and fee. Safe to repeat.
   Future<RecoverableWallet> activate() => _call(
     'activate-wallet',
-    'Could not open your wallet on Stellar. Try again.',
+    'Could not set up your wallet. Try again.',
   );
 
-  /// Has the server check on Horizon that [txHash] merged the user's old
-  /// phone account into this wallet, and record the phone key as retired.
-  Future<RecoverableWallet> recordPhoneRetirement(String txHash) async {
-    final data = await _invoke({
-      'action': 'record-phone-retirement',
-      'txHash': txHash,
-    }, 'Could not record the move.');
-    if (data['wallet'] is Map) {
-      return RecoverableWallet.fromJson(
-        Map<String, dynamic>.from(data['wallet'] as Map),
-      );
-    }
-    throw Exception('Could not record the move.');
+  /// The wallet, created and opened if needed, so it can pay. Safe to
+  /// repeat: each step is a no-op once done.
+  Future<RecoverableWallet> ready() async {
+    final existing = await current();
+    if (existing != null && existing.isActive) return existing;
+    await ensure();
+    return activate();
   }
 
   /// Testnet USDC held by the wallet, read from Horizon.
@@ -106,22 +100,6 @@ class RecoverableWalletService {
     final address = wallet.address;
     if (address == null || !wallet.isActive) return 0;
     return _balances.getUsdcAmount(address);
-  }
-
-  /// Sends the recorded KwanPay payment [reference] from this wallet and
-  /// returns the Stellar transaction hash. The server takes the amount and
-  /// destination from the payment record, and returns the earlier hash if
-  /// this reference was already paid, so retrying is safe.
-  Future<String> payUsdc(String reference) async {
-    final data = await _invoke({
-      'action': 'pay-usdc',
-      'reference': reference.trim().toUpperCase(),
-    }, 'Could not send the payment. Try again.');
-    final hash = data['txHash'];
-    if (hash is String && RegExp(r'^[0-9a-f]{64}$').hasMatch(hash)) {
-      return hash;
-    }
-    throw Exception('Could not send the payment. Try again.');
   }
 
   Future<RecoverableWallet> _call(String action, String fallback) async {

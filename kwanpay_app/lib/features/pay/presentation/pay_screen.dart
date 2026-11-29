@@ -12,7 +12,6 @@ import '../widgets/operator_card.dart';
 import '../widgets/search_section.dart';
 import 'pay_bill_screen.dart';
 import 'pay_request_screen.dart';
-import 'usdc_pay_screen.dart';
 
 class PayScreen extends StatefulWidget {
   const PayScreen({super.key});
@@ -122,7 +121,7 @@ class _PayScreenState extends State<PayScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Pay a KwanPay QR code in USDC',
+                                'Scan their code, check the amount, pay',
                                 style: AppTextStyles.caption.copyWith(
                                   color: AppColors.primary,
                                 ),
@@ -133,57 +132,6 @@ class _PayScreenState extends State<PayScreen> {
                         const Icon(
                           Icons.chevron_right_rounded,
                           color: AppColors.primary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Material(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(AppRadius.large),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.large),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const UsdcPayScreen()),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.currency_exchange_rounded,
-                          color: AppColors.accent,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Pay with USDC',
-                                style: AppTextStyles.title.copyWith(
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'On the Stellar test network',
-                                style: AppTextStyles.caption.copyWith(
-                                  color: Colors.white70,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: Colors.white70,
                         ),
                       ],
                     ),

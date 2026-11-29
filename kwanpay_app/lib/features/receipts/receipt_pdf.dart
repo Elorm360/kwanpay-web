@@ -10,9 +10,9 @@ import 'receipt_details.dart';
 const _indigo = PdfColor.fromInt(0xFF1E2340);
 const _amber = PdfColor.fromInt(0xFFD98E3B);
 const _ink = PdfColor.fromInt(0xFF24262B);
-const _muted = PdfColor.fromInt(0xFF6B7280);
+const _muted = PdfColor.fromInt(0xFF5E6573);
 const _line = PdfColor.fromInt(0xFFE5E7EB);
-const _success = PdfColor.fromInt(0xFF1E8E5A);
+const _success = PdfColor.fromInt(0xFF18794E);
 const _error = PdfColor.fromInt(0xFFD14343);
 
 Future<pw.Font> _font(String file) async =>

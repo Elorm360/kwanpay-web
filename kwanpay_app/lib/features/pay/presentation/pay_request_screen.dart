@@ -4,18 +4,22 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/services/stellar/payment_request_service.dart';
+import '../../../core/services/stellar/recoverable_wallet_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/display_currency.dart';
 import '../../../core/utils/money_error.dart';
 import '../../../core/widgets/kwan_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../home/presentation/add_funds_screen.dart';
 import 'payment_success_screen.dart';
 
 /// Pay a business's KwanPay payment request: scan its QR code or type the
-/// request code, check who is asking and for how much, then pay in USDC
-/// from the recoverable wallet. The server verifies it on Stellar.
+/// request code, check who is asking and for how much, then pay from the
+/// recoverable wallet (set up on first use). The server verifies the
+/// payment on Stellar before it counts.
 class PayRequestScreen extends ConsumerStatefulWidget {
   const PayRequestScreen({super.key});
 
@@ -25,12 +29,32 @@ class PayRequestScreen extends ConsumerStatefulWidget {
 
 class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
   final _service = PaymentRequestService();
+  final _wallets = RecoverableWalletService();
   final _codeController = TextEditingController();
 
   PaymentRequest? _request;
   bool _looking = false;
   bool _paying = false;
+  String _payingLabel = 'Paying…';
+  double? _available;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAvailable();
+  }
+
+  /// Test dollars in the wallet, shown under the request. Quietly skipped if
+  /// the wallet isn't set up yet or the balance can't be read.
+  Future<void> _loadAvailable() async {
+    try {
+      final wallet = await _wallets.current();
+      if (wallet == null || !wallet.isActive) return;
+      final balance = await _wallets.usdcBalance(wallet);
+      if (mounted) setState(() => _available = balance);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -52,7 +76,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
       setState(() {
         _request = null;
         _error =
-            "That isn't a KwanPay payment code. Scan the business's QR code or enter a code that starts with KWP-REQ-.";
+            "That isn't a KwanPay payment code. Scan the business's code, or type the code shown under it (it starts with KWP-REQ-).";
       });
       return;
     }
@@ -76,9 +100,17 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
     if (request == null || !request.canPay) return;
     setState(() {
       _paying = true;
+      _payingLabel = 'Paying…';
       _error = null;
     });
     try {
+      // First payment: create and open the wallet, then pay.
+      final wallet = await _wallets.current();
+      if (wallet == null || !wallet.isActive) {
+        if (mounted) setState(() => _payingLabel = 'Setting up your wallet…');
+        await _wallets.ready();
+        if (mounted) setState(() => _payingLabel = 'Paying…');
+      }
       final hash = await _service.pay(request.reference);
       await ref.read(walletDashboardProvider.notifier).refresh();
       if (!mounted) return;
@@ -88,7 +120,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
           builder: (_) => PaymentSuccessScreen(
             operatorName: request.businessName,
             amount: request.amount,
-            currency: request.assetCode,
+            currency: displayCurrency(request.assetCode),
             txHash: hash,
           ),
         ),
@@ -133,7 +165,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
             ),
             const SizedBox(height: AppSpacing.sm),
             KwanTextField(
-              label: 'Request code (KWP-REQ-…)',
+              label: 'Payment code (KWP-REQ-…)',
               icon: Icons.qr_code_2_rounded,
               controller: _codeController,
             ),
@@ -144,7 +176,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
                 onPressed: _looking || _paying
                     ? null
                     : () => _lookUp(_codeController.text),
-                child: Text(_looking ? 'Looking up…' : 'Find request'),
+                child: Text(_looking ? 'Looking up…' : 'Find payment'),
               ),
             ),
             if (request != null) ...[
@@ -158,8 +190,8 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
                     opacity: _paying ? 0.6 : 1,
                     child: PrimaryButton(
                       text: _paying
-                          ? 'Paying and confirming on Stellar…'
-                          : 'Pay ${request.amount.toStringAsFixed(2)} ${request.assetCode}',
+                          ? _payingLabel
+                          : 'Pay ${displayAmount(request.amount, request.assetCode)}',
                       onPressed: _pay,
                     ),
                   ),
@@ -170,17 +202,28 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
                       ? 'This request has already been paid.'
                       : !request.businessActive
                       ? 'This business is not taking payments right now.'
-                      : 'This request is ${request.status}. Ask the business for a new QR code.',
+                      : 'This payment request is ${request.status}. Ask the business for a new code.',
                   style: AppTextStyles.body.copyWith(
                     color: AppColors.textSecondary,
                   ),
                 ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Paid in Testnet USDC from your recoverable wallet. DFNS signs, KwanPay pays the network fee and checks the payment on Stellar.',
+                _available == null
+                    ? 'Paid in test dollars during the private beta. KwanPay covers the fee and confirms the payment before it shows as paid.'
+                    : 'Test dollars available: USD ${_available!.toStringAsFixed(2)}. KwanPay covers the fee and confirms the payment before it shows as paid.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textSecondary,
+                ),
+              ),
+              Align(
+                child: TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AddFundsScreen()),
+                  ).then((_) => _loadAvailable()),
+                  child: const Text('Get test dollars'),
                 ),
               ),
             ],
@@ -229,7 +272,7 @@ class _RequestCard extends StatelessWidget {
             ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            '${request.amount.toStringAsFixed(2)} ${request.assetCode}',
+            displayAmount(request.amount, request.assetCode),
             style: AppTextStyles.headline.copyWith(color: Colors.white),
           ),
           if (request.description != null) ...[

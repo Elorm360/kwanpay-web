@@ -161,6 +161,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     child: RecentActivity(
                       transactions: dashboard.transactions,
                       limit: 5,
+                      loading: dashboard.loading,
+                      error: dashboard.error,
+                      onRetry: () => ref
+                          .read(walletDashboardProvider.notifier)
+                          .refresh(),
                     ),
                   ),
                 ),

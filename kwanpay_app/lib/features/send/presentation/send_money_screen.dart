@@ -230,9 +230,9 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
                           const SizedBox(height: 6),
                           const Row(
                             children: [
-                              Icon(Icons.verified_rounded, color: AppColors.success, size: 17),
+                              Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 17),
                               SizedBox(width: 5),
-                              Text('Verified KwanPay wallet', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                              Text('KwanPay wallet found', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                             ],
                           ),
                         ],

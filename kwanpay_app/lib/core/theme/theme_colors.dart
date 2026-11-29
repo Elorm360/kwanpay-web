@@ -26,7 +26,7 @@ extension ThemeColors on BuildContext {
   /// Secondary / caption text colour.
   Color get colorTextSecondary {
     final isDark = Theme.of(this).brightness == Brightness.dark;
-    return isDark ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280);
+    return isDark ? const Color(0xFF9CA3AF) : const Color(0xFF5E6573);
   }
 
   /// Divider / border colour.

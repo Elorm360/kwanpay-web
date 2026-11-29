@@ -110,7 +110,7 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            'Save the Ghana MoMo number you will use to add funds and, later, withdraw. KwanPay does not credit your wallet until a payment is confirmed.',
+            "Save the Ghana MoMo number you'll use once Mobile Money top-ups and withdrawals open. They're coming soon.",
             style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.xl),

@@ -6,6 +6,7 @@ class AppColors {
   // Brand
   static const Color primary = Color(0xFF1E2340);      // Route Indigo
   static const Color accent = Color(0xFFD98E3B);       // Amber Route
+  static const Color accentInk = Color(0xFF8F5718);    // Amber text at small sizes (docs/DESIGN.md)
   static const Color markTile = Color(0xFF2A3154);     // Slightly lighter indigo tile
 
   // Backgrounds
@@ -14,10 +15,10 @@ class AppColors {
 
   // Text
   static const Color textPrimary = Color(0xFF24262B);
-  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color textSecondary = Color(0xFF5E6573); // 4.5:1+ on paper and white
 
   // States
-  static const Color success = Color(0xFF1E8E5A);
+  static const Color success = Color(0xFF18794E);
   static const Color error = Color(0xFFD14343);
 
   // Border

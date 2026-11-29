@@ -77,36 +77,6 @@ class TransactionService {
     return _transactionFromRpc(data, 'Could not complete the payment.');
   }
 
-  Future<List<Map<String, String>>> getTourismStellarAccounts() async {
-    final user = currentUser;
-    if (user == null) throw Exception('No authenticated user.');
-    final data = await _supabase.from('tourism_stellar_accounts').select('code, name, stellar_public_key').order('name', ascending: true);
-    return (data as List).whereType<Map>().map((row) => {'code': (row['code'] ?? '').toString(), 'name': (row['name'] ?? '').toString(), 'stellar_public_key': (row['stellar_public_key'] ?? '').toString()}).where((row) => row['code']!.isNotEmpty && row['stellar_public_key']!.isNotEmpty).toList();
-  }
-
-  Future<TransactionModel> initiateStellarUsdcPayment({required String operatorCode, required String bookingReference, required double amount, required String reference}) async {
-    final user = currentUser;
-    if (user == null) throw Exception('No authenticated user.');
-    final data = await _supabase.rpc('initiate_stellar_usdc_payment', params: {'p_operator_code': operatorCode.trim(), 'p_booking_reference': bookingReference.trim(), 'p_amount': amount, 'p_reference': reference.trim()});
-    return _transactionFromRpc(data, 'Could not start the Stellar payment.');
-  }
-
-  Future<TransactionModel> verifyStellarUsdcPayment({required String reference, required String txHash}) async {
-    final user = currentUser;
-    if (user == null) throw Exception('No authenticated user.');
-    try {
-      final response = await _supabase.functions.invoke('verify-stellar-usdc-payment', body: {'reference': reference.trim(), 'tx_hash': txHash.trim()});
-      final data = response.data;
-      if (data is Map && data['transaction'] != null) return TransactionModel.fromJson(Map<String, dynamic>.from(data['transaction'] as Map));
-      if (data is Map && data['error'] != null) throw Exception(data['error'].toString());
-      throw Exception('Horizon did not confirm the USDC payment.');
-    } on FunctionException catch (error) {
-      final details = error.details;
-      if (details is Map && details['error'] != null) throw Exception(details['error'].toString());
-      throw Exception(error.reasonPhrase ?? 'Horizon did not confirm the USDC payment.');
-    }
-  }
-
   TransactionModel _transactionFromRpc(dynamic data, String fallbackMessage) {
     if (data is List && data.isNotEmpty) return TransactionModel.fromJson(Map<String, dynamic>.from(data.first as Map));
     if (data is Map) return TransactionModel.fromJson(Map<String, dynamic>.from(data));

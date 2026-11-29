@@ -322,7 +322,7 @@ class _WalletCardState extends State<WalletCard> {
                       ),
                     ),
                     child: const Text(
-                      "Add Funds",
+                      "Add funds",
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
