@@ -2,9 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Clock, Loader2, Lock, LogOut, Mail, ShieldAlert } from "lucide-react";
+import {
+  BadgeCheck,
+  Check,
+  Clock,
+  FlaskConical,
+  History,
+  Loader2,
+  Lock,
+  LogOut,
+  Mail,
+  QrCode,
+  ShieldAlert,
+} from "lucide-react";
 
-import FormCard from "@/components/forms/FormCard";
 import TextInput from "@/components/forms/TextInput";
 import PaymentRequests from "@/components/business/PaymentRequests";
 import RegisterBusinessForm from "@/components/business/RegisterBusinessForm";
@@ -21,12 +32,19 @@ export type PortalBusiness = {
   country: string;
 };
 
-const buttonClass =
+export const buttonClass =
   "inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-ink-deep disabled:opacity-60";
+
+const STATUS_CHIP: Record<PortalBusiness["status"], { label: string; className: string }> = {
+  approved: { label: "Approved", className: "bg-success/10 text-success" },
+  pending: { label: "In review", className: "bg-amber-tint text-amber-deep" },
+  rejected: { label: "Not approved", className: "bg-red-50 text-red-700" },
+  suspended: { label: "Paused", className: "bg-red-50 text-red-700" },
+};
 
 /**
  * The business portal: sign in with a KwanPay account, register the
- * business, wait for approval, then ask travelers for USDC payments.
+ * business, wait for approval, then ask travelers for payments with a code.
  */
 export default function BusinessPortal() {
   const supabase = getBrowserSupabase();
@@ -67,16 +85,27 @@ export default function BusinessPortal() {
   if (session === undefined) return <Loading label="Loading" />;
   if (!session) return <SignIn />;
 
+  const chip = business ? STATUS_CHIP[business.status] : null;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-deep">
-            Business portal · Stellar Testnet
-          </p>
-          <h1 className="mt-2 text-3xl font-bold text-ink md:text-4xl">
-            {business?.display_name ?? "Your business"}
-          </h1>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-muted">Business portal</p>
+            <span className="inline-flex items-center gap-1 rounded-full bg-ink/5 px-2.5 py-0.5 text-xs font-semibold text-ink">
+              <FlaskConical size={12} aria-hidden /> Test mode
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <h1 className="truncate text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+              {business?.display_name ?? "Your business"}
+            </h1>
+            {chip ? (
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${chip.className}`}>{chip.label}</span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-sm text-muted">{session.user.email}</p>
         </div>
         <button
           onClick={signOut}
@@ -84,7 +113,7 @@ export default function BusinessPortal() {
         >
           <LogOut size={15} aria-hidden /> Sign out
         </button>
-      </div>
+      </header>
 
       {loadError ? (
         <Notice tone="error" title="Something went wrong" body={loadError} />
@@ -93,11 +122,7 @@ export default function BusinessPortal() {
       ) : business === null ? (
         <RegisterBusinessForm onRegistered={loadBusiness} defaultEmail={session.user.email ?? ""} />
       ) : business.status === "pending" ? (
-        <Notice
-          icon={Clock}
-          title="We're reviewing your business"
-          body="KwanPay checks every business before it can take payments. Once you're approved, this page sets up your receiving account on Stellar and you can start asking for payments."
-        />
+        <ReviewTracker onCheck={loadBusiness} />
       ) : business.status === "rejected" ? (
         <Notice
           tone="error"
@@ -119,6 +144,12 @@ export default function BusinessPortal() {
   );
 }
 
+const signInPoints = [
+  { icon: QrCode, text: "Show a payment code for any amount" },
+  { icon: BadgeCheck, text: "See it marked Paid within seconds" },
+  { icon: History, text: "Keep every payment matched to its booking" },
+];
+
 function SignIn() {
   const supabase = getBrowserSupabase();
   const [email, setEmail] = useState("");
@@ -139,35 +170,123 @@ function SignIn() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-deep">Business portal</p>
-        <h1 className="mt-2 text-3xl font-bold text-ink md:text-4xl">Get paid by travelers in USDC</h1>
-        <p className="mt-3 leading-7 text-charcoal/75">
-          Sign in with your KwanPay account to register your business, then show travelers a QR
-          code to pay. Payments settle on the Stellar network, straight to your business account.
+    <div className="grid items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+      <div className="lg:pt-6">
+        <p className="text-sm font-semibold text-muted">Business portal</p>
+        <h1 className="mt-2 text-balance text-4xl font-extrabold tracking-tight text-ink md:text-5xl">
+          Sign in to your business
+        </h1>
+        <p className="mt-4 leading-7 text-charcoal/75">
+          Take payments from travelers from the phone, tablet or laptop you already have.
         </p>
+        <ul className="mt-8 space-y-4">
+          {signInPoints.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-3 text-charcoal">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-ink text-amber">
+                <Icon size={17} aria-hidden />
+              </span>
+              {text}
+            </li>
+          ))}
+        </ul>
       </div>
-      <FormCard>
+
+      <div className="rounded-sheet border border-line bg-white p-6 shadow-raised sm:p-8">
         <form onSubmit={submit} className="space-y-5">
           <TextInput label="Email" icon={Mail} type="email" value={email} onChange={setEmail} required autoComplete="email" />
           <TextInput label="Password" icon={Lock} type="password" value={password} onChange={setPassword} required autoComplete="current-password" />
-          {error ? <p className="text-sm font-semibold text-red-700">{error}</p> : null}
-          <button type="submit" disabled={busy} className={buttonClass}>
+          {error ? (
+            <p role="alert" className="rounded-control bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+              {error}
+            </p>
+          ) : null}
+          <button type="submit" disabled={busy} className={`${buttonClass} w-full`}>
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
             {busy ? "Signing in…" : "Sign in"}
           </button>
-          <p className="text-sm text-charcoal/70">
-            No account yet? Create one in the KwanPay app, then sign in here with the same email.
-            Forgot your password? Reset it from the app&apos;s sign-in screen.
-          </p>
         </form>
-      </FormCard>
+        <div className="mt-6 space-y-2 border-t border-line pt-5 text-sm text-charcoal/70">
+          <p>
+            <span className="font-semibold text-ink">New here?</span> Create an account in the KwanPay
+            app, then sign in with the same email to register your business.
+          </p>
+          <p>
+            <span className="font-semibold text-ink">Forgot your password?</span> Reset it from the
+            app&apos;s sign-in screen.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
 
-/** First visit after approval: KwanPay opens the business's DFNS wallet. */
+/** Waiting for KwanPay to check the business: where they are in the process. */
+function ReviewTracker({ onCheck }: { onCheck: () => Promise<void> }) {
+  const [checking, setChecking] = useState(false);
+  const steps = [
+    { title: "Business registered", body: "We have your details.", state: "done" },
+    {
+      title: "We're checking your business",
+      body: "KwanPay reviews every business before it can take payments, so travelers can trust the name they see. Come back to this page; it opens your payments as soon as you're approved.",
+      state: "current",
+    },
+    { title: "Start taking payments", body: "Show your first payment code.", state: "next" },
+  ] as const;
+
+  return (
+    <section className="rounded-sheet border border-line bg-white p-6 shadow-card sm:p-8">
+      <h2 className="text-xl font-bold text-ink">You&apos;re almost ready</h2>
+      <ol className="mt-6 space-y-0">
+        {steps.map((step, index) => (
+          <li key={step.title} className="relative flex gap-4 pb-6 last:pb-0">
+            {index < steps.length - 1 ? (
+              <span aria-hidden className="absolute left-[15px] top-8 h-[calc(100%-2rem)] w-0.5 bg-line" />
+            ) : null}
+            <span
+              className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                step.state === "done"
+                  ? "bg-success text-white"
+                  : step.state === "current"
+                    ? "bg-amber-tint text-amber-deep ring-2 ring-amber"
+                    : "bg-paper text-muted"
+              }`}
+            >
+              {step.state === "done" ? (
+                <Check size={16} strokeWidth={3} aria-hidden />
+              ) : step.state === "current" ? (
+                <Clock size={16} aria-hidden />
+              ) : (
+                <span className="text-sm font-bold">{index + 1}</span>
+              )}
+            </span>
+            <div>
+              <p className={`font-semibold ${step.state === "next" ? "text-muted" : "text-ink"}`}>
+                {step.title}
+                {step.state === "current" ? <span className="sr-only"> (in progress)</span> : null}
+              </p>
+              <p className="mt-0.5 leading-7 text-charcoal/75">{step.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        disabled={checking}
+        onClick={async () => {
+          setChecking(true);
+          await onCheck();
+          setChecking(false);
+        }}
+        className="mt-6 inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-semibold text-ink hover:border-ink/40 disabled:opacity-60"
+      >
+        {checking ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
+        {checking ? "Checking…" : "Check again"}
+      </button>
+    </section>
+  );
+}
+
+/** First visit after approval: KwanPay opens the business's receiving account. */
 function ReceivingSetup({ onReady }: { onReady: () => void }) {
   const supabase = getBrowserSupabase();
   const [error, setError] = useState<string | null>(null);
@@ -178,7 +297,7 @@ function ReceivingSetup({ onReady }: { onReady: () => void }) {
       body: { action: "ensure-business-wallet" },
     });
     if (invokeError || !data?.address) {
-      let message = "We couldn't set up your receiving account. Try again in a moment.";
+      let message = "We couldn't get your account ready. Try again in a moment.";
       const context = (invokeError as { context?: Response } | null)?.context;
       if (context && typeof context.json === "function") {
         const body = await context.json().catch(() => null);
@@ -197,14 +316,12 @@ function ReceivingSetup({ onReady }: { onReady: () => void }) {
   if (error) {
     return (
       <div className="space-y-4">
-        <Notice tone="error" title="Receiving account not ready" body={error} />
+        <Notice tone="error" title="Your account isn't ready yet" body={error} />
         <button onClick={run} className={buttonClass}>Try again</button>
       </div>
     );
   }
-  return (
-    <Loading label="You're approved. Opening your receiving account on Stellar; KwanPay pays the network reserves. This takes a few seconds." />
-  );
+  return <Loading label="You're approved! Getting your account ready to receive payments. This takes a few seconds." />;
 }
 
 export function Loading({ label }: { label: string }) {

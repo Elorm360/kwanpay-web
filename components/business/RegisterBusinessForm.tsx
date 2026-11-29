@@ -81,10 +81,11 @@ export default function RegisterBusinessForm({
     <FormCard>
       <h2 className="text-xl font-bold text-ink">Register your business</h2>
       <p className="mt-2 leading-7 text-charcoal/75">
-        KwanPay reviews every business before it can take payments. Once approved, we open a Stellar
-        account for you to receive USDC, and pay its network reserves.
+        Tell us about your business. We check every business before it can take payments, and we
+        set up your account to receive them once you&apos;re approved.
       </p>
       <form onSubmit={submit} className="mt-6 grid gap-5 sm:grid-cols-2">
+        <p className="text-sm font-bold text-ink sm:col-span-2">About your business</p>
         <div className="sm:col-span-2">
           <TextInput label="Business name travelers see" icon={Store} value={name} onChange={setName} required maxLength={80} />
         </div>
@@ -92,6 +93,7 @@ export default function RegisterBusinessForm({
         <SelectInput label="Category" icon={Tag} options={CATEGORIES.map(([l]) => l)} value={category} onChange={setCategory} />
         <SelectInput label="Country" icon={Globe} options={COUNTRIES.map(([l]) => l)} value={country} onChange={setCountry} />
         <TextInput label="City" icon={MapPin} value={city} onChange={setCity} optional maxLength={80} />
+        <p className="mt-2 border-t border-line pt-5 text-sm font-bold text-ink sm:col-span-2">How we reach you</p>
         <TextInput label="Contact email" icon={Mail} type="email" value={email} onChange={setEmail} required />
         <TextInput label="Phone" icon={Phone} type="tel" value={phone} onChange={setPhone} optional maxLength={30} />
         <div className="sm:col-span-2">
