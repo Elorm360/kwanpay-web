@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/SiteLink";
 import type { ReactNode } from "react";
 
 type Variant = "primary" | "accent" | "secondary" | "onDark";

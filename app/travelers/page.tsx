@@ -212,7 +212,7 @@ export default function TravelersPage() {
         </Section>
 
         {/* Get the app */}
-        <section id="app" className="scroll-mt-24 bg-ink-deep px-6 py-20 text-white md:py-28">
+        <section id="app" className="bg-ink-deep px-6 py-20 text-white md:py-28">
           <div className="kp-reveal mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
             <div>
               <p className="inline-flex items-center gap-2 text-sm font-semibold text-white/70">

@@ -54,7 +54,7 @@ export default function LegalPage({
               <div className="leading-8 text-charcoal/80">{intro}</div>
 
               {sections.map((section) => (
-                <section key={section.heading} id={slug(section.heading)} className="mt-10 scroll-mt-28">
+                <section key={section.heading} id={slug(section.heading)} className="mt-10">
                   <h2 className="text-xl font-bold text-ink">{section.heading}</h2>
                   <div className="mt-3 space-y-3 leading-8 text-charcoal/80 [&_a]:font-semibold [&_a]:text-amber-ink [&_a]:underline [&_ul]:list-disc [&_ul]:pl-6">
                     {section.body}
