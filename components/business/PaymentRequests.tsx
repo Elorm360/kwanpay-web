@@ -361,7 +361,13 @@ function ActiveRequest({
       if (event.key === "Escape") setFullScreen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Keep the page behind still while the code fills the screen.
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
   }, [showFull]);
 
   async function cancel() {
@@ -428,7 +434,7 @@ function ActiveRequest({
           </p>
           <p className="max-w-md text-sm text-charcoal/70">
             The traveler scans this code with the KwanPay app, or enters{" "}
-            <span className="font-mono font-semibold text-ink">{request.reference}</span> in the app.
+            <span className="whitespace-nowrap font-mono font-semibold text-ink">{request.reference}</span> in the app.
             Valid until {validUntil}.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
