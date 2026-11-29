@@ -1,5 +1,6 @@
 import '../../core/models/transaction_model.dart';
 import '../../core/models/transaction_status.dart';
+import '../../core/utils/display_currency.dart';
 
 /// One labelled line on a receipt.
 class ReceiptLine {
@@ -182,7 +183,7 @@ String formatMoney(double amount, String currency) {
       .split('.')
       .first
       .replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-  return '$currency $whole.${fixed.split('.').last}';
+  return '${displayCurrency(currency)} $whole.${fixed.split('.').last}';
 }
 
 const _months = [
