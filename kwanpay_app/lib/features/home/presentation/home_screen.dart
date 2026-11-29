@@ -6,9 +6,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../auth/widgets/dashboard_header.dart';
 import '../../../core/providers/test_dollars_provider.dart';
-import '../../pay/presentation/pay_request_screen.dart';
+import '../../pay/widgets/pay_options_sheet.dart';
 import '../widgets/balance_card.dart';
-import '../widgets/quick_actions.dart';
 import '../widgets/recent_activity.dart';
 import 'add_funds_screen.dart';
 
@@ -57,11 +56,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     await ref.read(walletDashboardProvider.notifier).refresh();
   }
 
-  Future<void> _scanToPay() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const PayRequestScreen()),
-    );
+  Future<void> _pay() async {
+    await showPayOptions(context);
     await _refresh();
   }
 
@@ -139,19 +135,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     },
                     pendingCedis: dashboard.pendingAmountFor('GHS'),
                     walletId: dashboard.wallet?.walletId,
-                    onScanToPay: _scanToPay,
-                    onAddFunds: _openAddFunds,
+                    onPay: _pay,
+                    onAddMoney: _openAddFunds,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 _buildAnimatedSection(
                   beginInterval: 0.30,
-                  endInterval: 0.60,
-                  child: const QuickActions(),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                _buildAnimatedSection(
-                  beginInterval: 0.50,
                   endInterval: 1.00,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
