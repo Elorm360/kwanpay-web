@@ -282,6 +282,7 @@ class RecentActivity extends StatelessWidget {
                             ],
                           ),
                         ),
+                        const SizedBox(width: 12),
                         Text(
                           "$sign${formatMoney(tx.amount, tx.currency)}",
                           style: AppTextStyles.body.copyWith(

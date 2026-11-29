@@ -21,7 +21,10 @@ import 'payment_success_screen.dart';
 /// recoverable wallet (set up on first use). The server verifies the
 /// payment on Stellar before it counts.
 class PayRequestScreen extends ConsumerStatefulWidget {
-  const PayRequestScreen({super.key});
+  /// Open the camera straight away (chosen "Scan a code" from Pay).
+  final bool startWithScan;
+
+  const PayRequestScreen({super.key, this.startWithScan = false});
 
   @override
   ConsumerState<PayRequestScreen> createState() => _PayRequestScreenState();
@@ -43,6 +46,11 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
   void initState() {
     super.initState();
     _loadAvailable();
+    if (widget.startWithScan) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scan();
+      });
+    }
   }
 
   /// Test dollars in the wallet, shown under the request. Quietly skipped if

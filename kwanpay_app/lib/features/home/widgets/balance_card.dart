@@ -7,8 +7,8 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 
-/// Home's money card: the balance people can use first, the others below,
-/// and the two actions that matter (scan to pay, add funds).
+/// Home's money card, kept to what matters: one balance and two actions.
+/// Every balance, and the wallet ID for receiving, are one tap away.
 class BalanceCard extends StatefulWidget {
   /// Test dollars in the wallet; null while loading or not set up.
   final double? testDollars;
@@ -18,8 +18,8 @@ class BalanceCard extends StatefulWidget {
   final Map<String, double> walletBalances;
   final double pendingCedis;
   final String? walletId;
-  final VoidCallback onScanToPay;
-  final VoidCallback onAddFunds;
+  final VoidCallback onPay;
+  final VoidCallback onAddMoney;
 
   const BalanceCard({
     super.key,
@@ -28,8 +28,8 @@ class BalanceCard extends StatefulWidget {
     required this.walletBalances,
     required this.pendingCedis,
     required this.walletId,
-    required this.onScanToPay,
-    required this.onAddFunds,
+    required this.onPay,
+    required this.onAddMoney,
   });
 
   @override
@@ -39,15 +39,20 @@ class BalanceCard extends StatefulWidget {
 class _BalanceCardState extends State<BalanceCard> {
   bool _hidden = false;
 
-  String _money(String code, double amount) =>
-      _hidden ? '$code ••••' : '$code ${amount.toStringAsFixed(2)}';
-
-  void _copyWalletId() {
-    final id = widget.walletId;
-    if (id == null) return;
-    Clipboard.setData(ClipboardData(text: id));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Wallet ID copied. Share it to receive money.')),
+  void _showBalances() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.large)),
+      ),
+      builder: (_) => _BalancesSheet(
+        testDollars: widget.testDollars,
+        walletBalances: widget.walletBalances,
+        pendingCedis: widget.pendingCedis,
+        walletId: widget.walletId,
+      ),
     );
   }
 
@@ -57,25 +62,17 @@ class _BalanceCardState extends State<BalanceCard> {
       walletBalances: widget.walletBalances,
       testDollars: widget.testDollars,
     );
-    final cedis = widget.walletBalances['GHS'] ?? 0;
-    final dollars = widget.walletBalances['USD'] ?? 0;
-    final naira = widget.walletBalances['NGN'] ?? 0;
-    final anyWalletMoney = widget.walletBalances.values.any((a) => a > 0);
-
-    final String label;
-    final String amount;
-    if (headline == HomeHeadline.testDollars) {
-      label = 'Test dollars to pay with';
-      amount = _money('USD', widget.testDollars ?? 0);
-    } else {
-      label = 'Cedi balance';
-      amount = _money('GHS', cedis);
-    }
+    final testLeads = headline == HomeHeadline.testDollars;
+    final code = testLeads ? 'USD' : 'GHS';
+    final amount = testLeads ? (widget.testDollars ?? 0) : (widget.walletBalances['GHS'] ?? 0);
+    final loading = widget.testDollarsLoading &&
+        widget.testDollars == null &&
+        !widget.walletBalances.values.any((a) => a > 0);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
         decoration: BoxDecoration(
           color: AppColors.primary,
           borderRadius: BorderRadius.circular(AppRadius.large),
@@ -85,11 +82,13 @@ class _BalanceCardState extends State<BalanceCard> {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(label, style: AppTextStyles.body.copyWith(color: Colors.white70)),
+                Text(
+                  testLeads ? 'Your balance · test money' : 'Your balance',
+                  style: AppTextStyles.body.copyWith(color: Colors.white70),
                 ),
+                const Spacer(),
                 IconButton(
-                  tooltip: _hidden ? 'Show amounts' : 'Hide amounts',
+                  tooltip: _hidden ? 'Show balance' : 'Hide balance',
                   onPressed: () => setState(() => _hidden = !_hidden),
                   icon: Icon(
                     _hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -99,109 +98,68 @@ class _BalanceCardState extends State<BalanceCard> {
                 ),
               ],
             ),
-            if (widget.testDollarsLoading && widget.testDollars == null && !anyWalletMoney)
-              const _Placeholder(width: 160, height: 34)
-            else
-              Text(amount, style: AppTextStyles.headline.copyWith(color: Colors.white, fontSize: 32)),
-            if (headline == HomeHeadline.testDollars) ...[
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  'Test money · no real value',
-                  style: AppTextStyles.caption.copyWith(color: AppColors.accent, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(AppRadius.medium),
-              ),
-              child: Column(
-                children: [
-                  if (headline == HomeHeadline.cedis && widget.testDollars != null)
-                    _Line(label: 'Test dollars', value: _money('USD', widget.testDollars!)),
-                  if (headline == HomeHeadline.testDollars)
-                    _Line(
-                      label: 'Cedis',
-                      value: _money('GHS', cedis),
-                      note: cedis > 0 ? null : 'top-ups soon',
-                    ),
-                  _Line(label: 'Dollars', value: _money('USD', dollars)),
-                  _Line(label: 'Naira', value: _money('NGN', naira)),
-                  if (widget.pendingCedis > 0)
-                    _Line(label: 'On the way', value: _money('GHS', widget.pendingCedis), note: 'Waiting for confirmation'),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            InkWell(
-              onTap: widget.walletId == null ? null : _copyWalletId,
-              borderRadius: BorderRadius.circular(AppRadius.small),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: Row(
-                  children: [
-                    const Icon(Icons.account_balance_wallet_outlined, color: Colors.white70, size: 18),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text('Wallet ID', style: AppTextStyles.caption.copyWith(color: Colors.white70)),
-                    const SizedBox(width: AppSpacing.sm),
-                    if (widget.walletId == null) ...[
-                      const Spacer(),
-                      const _Placeholder(width: 110, height: 14),
-                    ] else ...[
-                      Expanded(
-                        child: Text(
-                          widget.walletId!,
-                          textAlign: TextAlign.end,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+            // Tap the balance for every balance and the wallet ID.
+            Semantics(
+              button: true,
+              hint: 'Shows all balances',
+              child: InkWell(
+                onTap: _showBalances,
+                borderRadius: BorderRadius.circular(AppRadius.small),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Row(
+                    children: [
+                      if (loading)
+                        Container(
+                          width: 160,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        )
+                      else
+                        Flexible(
+                          child: Text(
+                            _hidden ? '$code ••••' : '$code ${amount.toStringAsFixed(2)}',
+                            style: AppTextStyles.headline.copyWith(color: Colors.white, fontSize: 34),
+                          ),
                         ),
-                      ),
                       const SizedBox(width: AppSpacing.xs),
-                      const Icon(Icons.copy_rounded, color: Colors.white70, size: 16),
+                      const Icon(Icons.chevron_right_rounded, color: Colors.white54),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
             Row(
               children: [
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: widget.onScanToPay,
-                    icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-                    label: const Text('Scan to pay'),
+                  child: FilledButton(
+                    onPressed: widget.onPay,
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.accent,
                       foregroundColor: AppColors.primary,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      minimumSize: const Size.fromHeight(50),
+                      minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.medium)),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                     ),
+                    child: const Text('Pay'),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: widget.onAddFunds,
+                    onPressed: widget.onAddMoney,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
                       side: const BorderSide(color: Colors.white54),
-                      minimumSize: const Size.fromHeight(50),
+                      minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.medium)),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                     ),
-                    child: const Text('Add funds'),
+                    child: const Text('Add money'),
                   ),
                 ),
               ],
@@ -213,53 +171,99 @@ class _BalanceCardState extends State<BalanceCard> {
   }
 }
 
-class _Line extends StatelessWidget {
-  final String label;
-  final String value;
-  final String? note;
+/// Every balance that has money in it, money on the way, and the wallet ID
+/// people share to receive money.
+class _BalancesSheet extends StatelessWidget {
+  final double? testDollars;
+  final Map<String, double> walletBalances;
+  final double pendingCedis;
+  final String? walletId;
 
-  const _Line({required this.label, required this.value, this.note});
+  const _BalancesSheet({
+    required this.testDollars,
+    required this.walletBalances,
+    required this.pendingCedis,
+    required this.walletId,
+  });
+
+  static const _names = {'GHS': 'Cedis', 'USD': 'Dollars', 'NGN': 'Naira'};
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Text(label, style: AppTextStyles.caption.copyWith(color: Colors.white70)),
-          const SizedBox(width: 6),
-          Expanded(
-            child: note == null
-                ? const SizedBox.shrink()
-                : Text(
-                    '· $note',
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(color: Colors.white54),
+    final rows = <(String, String, String?)>[
+      if (testDollars != null)
+        ('Test dollars', 'USD ${testDollars!.toStringAsFixed(2)}', 'For paying businesses in the beta'),
+      for (final entry in walletBalances.entries)
+        if (entry.value > 0)
+          (_names[entry.key] ?? entry.key, '${entry.key} ${entry.value.toStringAsFixed(2)}', null),
+      if (pendingCedis > 0)
+        ('On the way', 'GHS ${pendingCedis.toStringAsFixed(2)}', 'Waiting for confirmation'),
+    ];
+    final noWalletMoney = !walletBalances.values.any((a) => a > 0);
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Your money', style: AppTextStyles.title),
+            const SizedBox(height: AppSpacing.md),
+            if (rows.isEmpty)
+              Text(
+                'No money yet.',
+                style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+              )
+            else
+              for (final row in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(row.$1, style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600)),
+                            if (row.$3 != null)
+                              Text(row.$3!, style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+                          ],
+                        ),
+                      ),
+                      Text(row.$2, style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
+                    ],
                   ),
-          ),
-          const SizedBox(width: 6),
-          Text(value, style: AppTextStyles.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
-        ],
-      ),
-    );
-  }
-}
-
-/// A soft grey block in place of a value that is still loading.
-class _Placeholder extends StatelessWidget {
-  final double width;
-  final double height;
-
-  const _Placeholder({required this.width, required this.height});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
+                ),
+            if (noWalletMoney) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Cedis, dollars and naira will show here once Mobile Money top-ups open.',
+                style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+              ),
+            ],
+            if (walletId != null) ...[
+              const Divider(height: AppSpacing.xl),
+              Text('Receive money', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(
+                'Share your wallet ID with another KwanPay user.',
+                style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: walletId!));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Wallet ID copied. Share it to receive money.')),
+                  );
+                },
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                label: Text(walletId!),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
