@@ -214,7 +214,7 @@ export default function HeroDemo() {
               type="button"
               onClick={tapPay}
               tabIndex={phase === "paid" ? 0 : -1}
-              className="mt-8 text-sm font-semibold text-ink underline underline-offset-4"
+              className="mt-6 px-4 py-3 text-sm font-semibold text-ink underline underline-offset-4"
             >
               Try another payment
             </button>

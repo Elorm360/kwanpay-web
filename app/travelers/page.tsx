@@ -103,7 +103,7 @@ export default function TravelersPage() {
             aria-hidden
             className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:linear-gradient(to_bottom,black_40%,transparent)]"
           />
-          <div className="mx-auto grid max-w-6xl items-center gap-16 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-16 lg:grid-cols-[1.1fr_0.9fr]">
             <div>
               <p
                 className="kp-rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-sm font-medium text-white/85"
@@ -147,7 +147,7 @@ export default function TravelersPage() {
         <Section tone="white">
           <Eyebrow>Pay for anything on your trip</Eyebrow>
           <Heading>From the airport to the last night out.</Heading>
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {payFor.map(({ icon: Icon, name, note }) => (
               <li
                 key={name}
@@ -167,7 +167,7 @@ export default function TravelersPage() {
         <Section id="how" tone="paper">
           <Eyebrow>How paying works</Eyebrow>
           <Heading>Three taps, every time.</Heading>
-          <ol className="mt-12 grid gap-6 md:grid-cols-3">
+          <ol className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
             {steps.map(({ icon: Icon, title, body }, index) => (
               <li key={title} className="rounded-card border border-line bg-white p-8 shadow-card">
                 <div className="flex items-center justify-between">
@@ -185,7 +185,7 @@ export default function TravelersPage() {
 
         {/* Why KwanPay */}
         <Section tone="white">
-          <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
               <Eyebrow>Why travelers like it</Eyebrow>
               <Heading>Made for being on the move.</Heading>
@@ -194,13 +194,13 @@ export default function TravelersPage() {
                 streets, patchy signal and a phone that might get lost.
               </Lead>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {features.map(({ icon: Icon, title, body }) => (
                 <article
                   key={title}
                   className="rounded-card bg-paper p-6 transition duration-300 hover:-translate-y-0.5 hover:shadow-card"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-control bg-amber-tint text-amber-deep">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-control bg-amber-tint text-amber-ink">
                     <Icon size={20} aria-hidden />
                   </span>
                   <h3 className="mt-5 text-lg font-bold text-ink">{title}</h3>
@@ -213,7 +213,7 @@ export default function TravelersPage() {
 
         {/* Get the app */}
         <section id="app" className="scroll-mt-24 bg-ink-deep px-6 py-20 text-white md:py-28">
-          <div className="kp-reveal mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="kp-reveal mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
             <div>
               <p className="inline-flex items-center gap-2 text-sm font-semibold text-white/70">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber" />
@@ -258,7 +258,7 @@ export default function TravelersPage() {
 
         {/* Questions */}
         <Section tone="paper">
-          <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
             <div>
               <Eyebrow>Questions</Eyebrow>
               <Heading>What travelers ask us.</Heading>
@@ -280,7 +280,7 @@ export default function TravelersPage() {
                     <h3 className="text-lg font-bold leading-7 text-ink">{faq.question}</h3>
                     <span
                       aria-hidden
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-tint text-amber-deep transition-transform duration-300 group-open:rotate-45"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-tint text-amber-ink transition-transform duration-300 group-open:rotate-45"
                     >
                       <Plus size={16} />
                     </span>

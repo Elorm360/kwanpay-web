@@ -81,7 +81,7 @@ export function Lead({
 /** Marks a feature that is planned but not live yet. */
 export function SoonTag() {
   return (
-    <span className="ml-2 inline-flex items-center rounded-full bg-amber-tint px-2 py-0.5 align-middle text-xs font-semibold text-amber-deep">
+    <span className="ml-2 inline-flex items-center rounded-full bg-amber-tint px-2 py-0.5 align-middle text-xs font-semibold text-amber-ink">
       Coming soon
     </span>
   );

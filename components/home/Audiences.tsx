@@ -43,7 +43,7 @@ export default function Audiences() {
       <Eyebrow>Who it&apos;s for</Eyebrow>
       <Heading>Built for both sides of every trip.</Heading>
 
-      <div className="mt-12 grid gap-6 md:grid-cols-2">
+      <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
         <article className="rounded-card border border-line bg-paper p-8 transition-shadow duration-300 hover:shadow-raised">
           <h3 className="text-2xl font-bold text-ink">For travelers</h3>
           <p className="mt-2 text-charcoal/75">
