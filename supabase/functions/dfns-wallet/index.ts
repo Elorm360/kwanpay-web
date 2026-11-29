@@ -218,6 +218,64 @@ async function ensureSponsor(admin: Admin): Promise<{ provider_wallet_id: string
   return { provider_wallet_id: row.provider_wallet_id, address, created: true };
 }
 
+// Every wallet KwanPay opens costs the sponsor about 1.5 XLM in reserves.
+// A daily cap (SPONSOR_DAILY_ACTIVATIONS, default 100) and a balance check
+// stop mass sign-ups from draining it.
+const ACTIVATION_COST_XLM = 2; // 1.5 XLM of reserves plus a margin for fees
+const PAUSED_TODAY = "New wallets are paused for today. Try again tomorrow.";
+const PAUSED_NOW = "New wallets are paused for a moment. Try again later.";
+
+function dailyActivationCap() {
+  const cap = Number(Deno.env.get("SPONSOR_DAILY_ACTIVATIONS") ?? "100");
+  return Number.isFinite(cap) && cap >= 0 ? Math.floor(cap) : 100;
+}
+
+// XLM the sponsor can spend without dropping below its own minimum balance.
+function spendableXlm(account: Record<string, unknown>) {
+  const balances = Array.isArray(account.balances) ? account.balances as Record<string, unknown>[] : [];
+  const native = Number(balances.find((b) => b.asset_type === "native")?.balance ?? 0);
+  const entries = Number(account.subentry_count ?? 0) +
+    Number(account.num_sponsoring ?? 0) - Number(account.num_sponsored ?? 0);
+  return native - (2 + entries) * 0.5;
+}
+
+// Runs [open] (which puts a sponsored account on Stellar) only if today's
+// cap and the sponsor's balance allow it. Returns an error message instead
+// when paused.
+async function withSponsoredActivation<T>(
+  admin: Admin,
+  sponsorAddress: string,
+  kind: "user" | "business",
+  subject: string,
+  open: () => Promise<T>,
+): Promise<{ result: T } | { paused: string }> {
+  const sponsorAccount = await horizonAccount(sponsorAddress);
+  if (!sponsorAccount || spendableXlm(sponsorAccount) < ACTIVATION_COST_XLM) {
+    console.error("Sponsor balance too low to open wallets:", sponsorAddress);
+    return { paused: PAUSED_NOW };
+  }
+  const { data: slot, error } = await admin.rpc("reserve_sponsored_activation", {
+    p_kind: kind,
+    p_subject: subject,
+    p_daily_cap: dailyActivationCap(),
+  });
+  if (error) {
+    console.error("reserve_sponsored_activation failed:", error);
+    return { paused: PAUSED_NOW };
+  }
+  if (!slot) {
+    console.error("Daily sponsored activation cap reached");
+    return { paused: PAUSED_TODAY };
+  }
+  try {
+    return { result: await open() };
+  } catch (error) {
+    // Nothing was opened on Stellar; give today's place back.
+    await admin.rpc("release_sponsored_activation", { p_id: slot });
+    throw error;
+  }
+}
+
 async function setupSponsor(req: Request) {
   const { user, admin } = await signedInUser(req);
   if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
@@ -250,10 +308,13 @@ async function activateWallet(req: Request) {
     let txHash: string | null = null;
     const onChain = await horizonAccount(wallet.address);
     if (!onChain) {
-      txHash = await sponsoredActivation(
-        { walletId: sponsor.provider_wallet_id, address: sponsor.address },
-        { walletId: wallet.provider_wallet_id, address: wallet.address },
-      );
+      const opened = await withSponsoredActivation(admin, sponsor.address, "user", user.id, () =>
+        sponsoredActivation(
+          { walletId: sponsor.provider_wallet_id, address: sponsor.address },
+          { walletId: wallet.provider_wallet_id, address: wallet.address! },
+        ));
+      if ("paused" in opened) return json({ error: opened.paused }, 503);
+      txHash = opened.result;
     } else if (!hasUsdcTrustline(onChain)) {
       return json({ error: "Account exists without a USDC trustline; needs a separate fix" }, 409);
     }
@@ -437,10 +498,14 @@ async function ensureBusinessWallet(req: Request) {
     let txHash: string | null = null;
     const onChain = await horizonAccount(address);
     if (!onChain) {
-      txHash = await sponsoredActivation(
-        { walletId: sponsor.provider_wallet_id, address: sponsor.address },
-        { walletId, address },
-      );
+      const party = { walletId, address };
+      const opened = await withSponsoredActivation(admin, sponsor.address, "business", String(business.id), () =>
+        sponsoredActivation(
+          { walletId: sponsor.provider_wallet_id, address: sponsor.address },
+          party,
+        ));
+      if ("paused" in opened) return json({ error: opened.paused }, 503);
+      txHash = opened.result;
     } else if (!hasUsdcTrustline(onChain)) {
       return json({ error: "Receiving account exists without a USDC trustline" }, 409);
     }
@@ -594,7 +659,7 @@ async function checkRequest(req: Request, body: Record<string, unknown>) {
 
   const { data: request } = await admin
     .from("payment_requests")
-    .select("reference, business_id, amount, destination, memo_hash, status, expires_at, paid_tx_hash")
+    .select("id, reference, business_id, amount, destination, memo_hash, status, expires_at, paid_tx_hash")
     .eq("reference", reference)
     .maybeSingle();
   if (!request) return json({ error: "Payment request not found" }, 404);
@@ -604,23 +669,43 @@ async function checkRequest(req: Request, body: Record<string, unknown>) {
     .eq("id", request.business_id)
     .maybeSingle();
   if (business?.owner_id !== user.id) return json({ error: "Payment request not found" }, 404);
-  if (request.status !== "open") {
+  if (request.status === "paid") {
     return json({ status: request.status, txHash: request.paid_tx_hash ?? null });
   }
 
   const amount = Number(request.amount);
   const memoHex = Buffer.from(String(request.memo_hash), "base64").toString("hex");
   const expiresAt = new Date(request.expires_at).getTime();
+  const cancelled = request.status !== "open";
+  // Money that arrived for a cancelled code, or after the code expired, is
+  // still in the business's account. Record it so they can refund it.
+  const unmatched: Record<string, unknown>[] = [];
 
   try {
     for (const tx of await findIncomingByMemo(request.destination, memoHex)) {
-      // Paid in time counts, even if we only notice it after expiry.
-      if (new Date(String(tx.created_at)).getTime() > expiresAt) continue;
       let from: string;
       try {
         from = await verifyUsdcPayment(String(tx.hash), memoHex, null, request.destination, amount);
       } catch {
         continue; // Same memo but not the right payment: keep looking.
+      }
+      const receivedAt = String(tx.created_at);
+      // Paid in time counts, even if we only notice it after expiry.
+      if (cancelled || new Date(receivedAt).getTime() > expiresAt) {
+        const row = {
+          request_id: request.id,
+          business_id: request.business_id,
+          tx_hash: String(tx.hash),
+          from_address: from,
+          amount,
+          reason: cancelled ? "cancelled" : "expired",
+          received_at: receivedAt,
+        };
+        const { error } = await admin.from("unmatched_payments")
+          .upsert(row, { onConflict: "tx_hash", ignoreDuplicates: true });
+        if (error) console.error("check-request unmatched not recorded:", reference, tx.hash, error);
+        unmatched.push({ txHash: row.tx_hash, from, amount, reason: row.reason, receivedAt });
+        continue;
       }
       const { data: payer } = await admin
         .from("user_stellar_wallets")
@@ -639,7 +724,8 @@ async function checkRequest(req: Request, body: Record<string, unknown>) {
       }
       return json({ status: "paid", txHash: String(tx.hash), from, kwanpayPayer: Boolean(payer) });
     }
-    return json({ status: Date.now() > expiresAt ? "expired" : "open" });
+    const status = cancelled ? request.status : Date.now() > expiresAt ? "expired" : "open";
+    return json({ status, unmatched });
   } catch (error) {
     return json(describeAny(error), 502);
   }

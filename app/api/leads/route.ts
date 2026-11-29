@@ -2,17 +2,16 @@ import { NextResponse } from "next/server";
 
 import { getClientIp } from "@/lib/client-ip";
 import { leadSubmissionSchema } from "@/lib/lead-schema";
-import { createRateLimiter } from "@/lib/rate-limit";
+import { hitRateLimit } from "@/lib/shared-rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
-const limiter = createRateLimiter({ limit: 8, windowMs: 10 * 60 * 1000 });
 
 function fillBlank<T>(current: T | null | undefined, incoming: T | null | undefined) {
   return current ?? incoming ?? null;
 }
 
 export async function POST(request: Request) {
-  const rate = limiter.hit(getClientIp(request.headers));
+  const rate = await hitRateLimit(`leads:${getClientIp(request.headers)}`, 8, 10 * 60);
   if (rate.limited) {
     return NextResponse.json(
       { success: false, error: "Too many submissions. Please try again shortly." },

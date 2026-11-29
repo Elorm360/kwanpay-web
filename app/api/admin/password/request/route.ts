@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { passwordResetRequestSchema } from "@/lib/admin-password";
 import { getClientIp } from "@/lib/client-ip";
-import { getLoginRateLimit, recordFailedLogin } from "@/lib/login-rate-limit";
+import { peekLoginLimit, recordLoginFailure } from "@/lib/shared-rate-limit";
 import { getSupabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -16,7 +16,7 @@ const SENT = {
 
 export async function POST(req: Request) {
   const ipKey = `reset-ip:${getClientIp(req.headers)}`;
-  const ipLimit = getLoginRateLimit(ipKey);
+  const ipLimit = await peekLoginLimit(ipKey);
   if (ipLimit.limited) {
     return NextResponse.json(
       { success: false, error: "Too many requests. Try again later." },
@@ -36,9 +36,9 @@ export async function POST(req: Request) {
 
   // Every request sends an email, so every request counts toward the limit.
   const emailKey = `reset-email:${result.data.email}`;
-  recordFailedLogin(ipKey);
-  if (getLoginRateLimit(emailKey).limited) return NextResponse.json(SENT);
-  recordFailedLogin(emailKey);
+  await recordLoginFailure(ipKey);
+  if ((await peekLoginLimit(emailKey)).limited) return NextResponse.json(SENT);
+  await recordLoginFailure(emailKey);
 
   const { data: admin } = await getSupabaseAdmin()
     .from("admin_users")

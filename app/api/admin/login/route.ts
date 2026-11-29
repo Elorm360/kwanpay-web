@@ -9,10 +9,10 @@ import {
 } from "@/lib/admin-session";
 import type { AdminUser } from "@/lib/admin-types";
 import {
-  clearLoginFailures,
-  getLoginRateLimit,
-  recordFailedLogin,
-} from "@/lib/login-rate-limit";
+  clearLoginLimit,
+  peekLoginLimit,
+  recordLoginFailure,
+} from "@/lib/shared-rate-limit";
 import { getClientIp } from "@/lib/client-ip";
 import { getSupabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
@@ -34,7 +34,7 @@ const loginSchema = z.object({
 
 export async function POST(req: Request) {
   const ipKey = `ip:${getClientIp(req.headers)}`;
-  const ipLimit = getLoginRateLimit(ipKey);
+  const ipLimit = await peekLoginLimit(ipKey);
 
   if (ipLimit.limited) {
     return tooManyAttempts(ipLimit.retryAfterSeconds);
@@ -50,14 +50,12 @@ export async function POST(req: Request) {
 
   // Also limit per account so rotating IPs cannot brute-force one admin.
   const emailKey = `email:${result.data.email}`;
-  const emailLimit = getLoginRateLimit(emailKey);
+  const emailLimit = await peekLoginLimit(emailKey);
   if (emailLimit.limited) {
     return tooManyAttempts(emailLimit.retryAfterSeconds);
   }
-  const recordFailure = () => {
-    recordFailedLogin(ipKey);
-    recordFailedLogin(emailKey);
-  };
+  const recordFailure = () =>
+    Promise.all([recordLoginFailure(ipKey), recordLoginFailure(emailKey)]);
 
   const sessionSecret = process.env.ADMIN_SESSION_SECRET;
 
@@ -191,7 +189,7 @@ export async function POST(req: Request) {
     profile.id !== authData.user.id ||
     !profile.is_active
   ) {
-    recordFailure();
+    await recordFailure();
     return NextResponse.json(
       { success: false, error: "Incorrect email or password." },
       { status: 401 }
@@ -199,8 +197,7 @@ export async function POST(req: Request) {
   }
 
   const admin = profile as AdminUser;
-  clearLoginFailures(ipKey);
-  clearLoginFailures(emailKey);
+  await Promise.all([clearLoginLimit(ipKey), clearLoginLimit(emailKey)]);
   await supabaseAdmin
     .from("admin_users")
     .update({ last_login_at: new Date().toISOString() })

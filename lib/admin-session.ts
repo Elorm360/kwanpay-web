@@ -11,6 +11,8 @@ export type AdminSession = {
   displayName: string;
   role: AdminRole;
   expiresAt: number;
+  /** When the session was issued; checked against sessions_valid_after. */
+  issuedAt?: number;
 };
 
 function bytesToBase64Url(bytes: Uint8Array) {
@@ -66,12 +68,13 @@ function safeEqual(left: string, right: string) {
 
 export async function createAdminSessionToken(
   secret: string,
-  admin: Omit<AdminSession, "expiresAt">,
+  admin: Omit<AdminSession, "expiresAt" | "issuedAt">,
   now = Date.now()
 ) {
   const payload = stringToBase64Url(
     JSON.stringify({
       ...admin,
+      issuedAt: now,
       expiresAt: now + ADMIN_SESSION_MAX_AGE_SECONDS * 1000,
     })
   );
@@ -111,4 +114,20 @@ export async function verifyAdminSessionToken(
   } catch {
     return null;
   }
+}
+
+/**
+ * Sessions issued before the admin last signed out or reset their password
+ * are revoked. Older tokens without issuedAt count from their expiry.
+ */
+export function sessionStillValid(
+  session: AdminSession,
+  validAfter: string | null | undefined
+) {
+  if (!validAfter || validAfter === "-infinity") return true;
+  const cutoff = Date.parse(validAfter);
+  if (!Number.isFinite(cutoff)) return true;
+  const issuedAt =
+    session.issuedAt ?? session.expiresAt - ADMIN_SESSION_MAX_AGE_SECONDS * 1000;
+  return issuedAt > cutoff;
 }

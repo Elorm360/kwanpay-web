@@ -3,10 +3,10 @@ import { NextResponse } from "next/server";
 import { passwordResetSchema } from "@/lib/admin-password";
 import { getClientIp } from "@/lib/client-ip";
 import {
-  clearLoginFailures,
-  getLoginRateLimit,
-  recordFailedLogin,
-} from "@/lib/login-rate-limit";
+  clearLoginLimit,
+  peekLoginLimit,
+  recordLoginFailure,
+} from "@/lib/shared-rate-limit";
 import { getSupabase } from "@/lib/supabase";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -14,7 +14,7 @@ const BAD_CODE = "That code is wrong or has expired. Ask for a new one.";
 
 export async function POST(req: Request) {
   const ipKey = `reset-ip:${getClientIp(req.headers)}`;
-  const ipLimit = getLoginRateLimit(ipKey);
+  const ipLimit = await peekLoginLimit(ipKey);
   if (ipLimit.limited) {
     return NextResponse.json(
       { success: false, error: "Too many attempts. Try again later." },
@@ -38,15 +38,14 @@ export async function POST(req: Request) {
 
   // Codes are short, so wrong guesses are limited per account as well.
   const codeKey = `reset-code:${email}`;
-  if (getLoginRateLimit(codeKey).limited) {
+  if ((await peekLoginLimit(codeKey)).limited) {
     return NextResponse.json(
       { success: false, error: "Too many attempts. Ask for a new code later." },
       { status: 429 }
     );
   }
-  const fail = () => {
-    recordFailedLogin(ipKey);
-    recordFailedLogin(codeKey);
+  const fail = async () => {
+    await Promise.all([recordLoginFailure(ipKey), recordLoginFailure(codeKey)]);
     return NextResponse.json({ success: false, error: BAD_CODE }, { status: 400 });
   };
 
@@ -89,7 +88,11 @@ export async function POST(req: Request) {
     );
   }
 
-  clearLoginFailures(codeKey);
-  clearLoginFailures(`email:${email}`);
+  // A new password ends every admin session signed in before it.
+  await supabaseAdmin
+    .from("admin_users")
+    .update({ sessions_valid_after: new Date().toISOString() })
+    .eq("id", admin.id);
+  await Promise.all([clearLoginLimit(codeKey), clearLoginLimit(`email:${email}`)]);
   return NextResponse.json({ success: true });
 }

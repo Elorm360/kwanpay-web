@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 
 import {
   ADMIN_SESSION_COOKIE,
+  sessionStillValid,
   verifyAdminSessionToken,
 } from "./admin-session";
 import {
@@ -28,12 +29,13 @@ export async function getCurrentAdmin(
   const { data, error } = await supabaseAdmin
     .from("admin_users")
     .select(
-      "id, email, display_name, role, is_active, last_login_at, created_at"
+      "id, email, display_name, role, is_active, last_login_at, created_at, sessions_valid_after"
     )
     .eq("id", session.adminId)
     .maybeSingle();
 
   if (error || !data || !data.is_active) return null;
+  if (!sessionStillValid(session, data.sessions_valid_after)) return null;
 
   const admin = data as AdminUser;
   return hasAdminRole(admin.role, minimumRole) ? admin : null;

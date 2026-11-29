@@ -28,6 +28,18 @@ import {
 } from "@/lib/payment-requests";
 import { getBrowserSupabase, portalError, TESTNET_EXPLORER } from "@/lib/supabase-browser";
 
+// A payment that reached the business for a code that was cancelled or had
+// expired. It is in the business's account but matches no open request.
+type UnmatchedPayment = {
+  id: string;
+  amount: number;
+  from_address: string;
+  reason: "cancelled" | "expired";
+  received_at: string;
+  tx_hash: string;
+  payment_requests: { reference: string } | null;
+};
+
 type PaymentRequest = {
   id: string;
   reference: string;
@@ -72,6 +84,7 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
   const [loaded, setLoaded] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const [unmatched, setUnmatched] = useState<UnmatchedPayment[]>([]);
 
   const load = useCallback(async () => {
     const { data } = await supabase
@@ -80,6 +93,12 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
       .order("created_at", { ascending: false })
       .limit(50);
     if (data) setRequests(data as PaymentRequest[]);
+    const { data: stray } = await supabase
+      .from("unmatched_payments")
+      .select("id, amount, from_address, reason, received_at, tx_hash, payment_requests(reference)")
+      .is("refunded_at", null)
+      .order("received_at", { ascending: false });
+    if (stray) setUnmatched(stray as unknown as UnmatchedPayment[]);
     setLoaded(true);
   }, [supabase]);
 
@@ -116,9 +135,11 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
 
   // Expired on screen but still open on the server: a payment made just
   // before expiry may not have been noticed yet (the server accepts payments
-  // made in time), so look once more when such a request is shown.
+  // made in time), so look once more when such a request is shown. For a
+  // cancelled or expired code this also finds money sent anyway, which the
+  // server records as unmatched.
   const lateCheckReference =
-    active && active.status === "open" && shownStatus(active) === "expired" ? active.reference : null;
+    active && active.status !== "paid" && shownStatus(active) !== "open" ? active.reference : null;
   useEffect(() => {
     if (!lateCheckReference) return;
     let cancelled = false;
@@ -148,6 +169,43 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
         <Stat label="Payments today" value={String(today.paidCount)} />
         <Stat label="Waiting to be paid" value={String(today.waiting)} />
       </section>
+
+      {unmatched.length > 0 && (
+        <section
+          role="status"
+          className="rounded-sheet border border-amber/40 bg-amber-tint p-5 text-sm text-ink"
+        >
+          <h2 className="font-bold">
+            {unmatched.length === 1
+              ? "A payment arrived for a code that was no longer open"
+              : `${unmatched.length} payments arrived for codes that were no longer open`}
+          </h2>
+          <ul className="mt-2 space-y-1">
+            {unmatched.map((payment) => (
+              <li key={payment.id}>
+                {formatUsd(Number(payment.amount))} for{" "}
+                <span className="font-mono">{payment.payment_requests?.reference ?? "a code"}</span>, after it{" "}
+                {payment.reason === "cancelled" ? "was cancelled" : "expired"} ·{" "}
+                <a
+                  className="font-semibold text-amber-ink underline"
+                  href={`${TESTNET_EXPLORER}/tx/${payment.tx_hash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View on Stellar
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-muted">
+            The money is in your KwanPay account. It doesn&apos;t count as paid for any code.{" "}
+            <a className="font-semibold text-amber-ink underline" href="/contact?topic=business">
+              Contact us
+            </a>{" "}
+            and we&apos;ll help you return it to the sender.
+          </p>
+        </section>
+      )}
 
       {active ? (
         <ActiveRequest

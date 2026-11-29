@@ -25,11 +25,10 @@ export async function proxy(request: NextRequest) {
     process.env.ADMIN_SESSION_SECRET
   );
 
-  if (isLoginPage) {
-    return session
-      ? NextResponse.redirect(new URL("/admin", request.url))
-      : NextResponse.next();
-  }
+  // Always show the sign-in page. A token can be well signed yet revoked
+  // (signed out elsewhere, password reset, admin deactivated); sending it
+  // to /admin would bounce straight back here in a loop.
+  if (isLoginPage) return NextResponse.next();
 
   if (!session) {
     return NextResponse.redirect(new URL("/admin/login", request.url));
