@@ -1,4 +1,4 @@
-package com.example.kwanpay_app
+package app.kwanpay
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
