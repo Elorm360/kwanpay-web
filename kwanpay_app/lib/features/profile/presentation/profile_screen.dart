@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app_links.dart';
 import '../../../core/models/profile_model.dart';
+import '../../../core/providers/test_dollars_provider.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/kyc_service.dart';
@@ -312,6 +313,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               LogoutButton(
                 onLogout: () async {
                   await AuthService().signOut();
+                  // Belt and braces with the dashboard's own sign-out reset.
+                  ref.invalidate(walletDashboardProvider);
+                  ref.invalidate(testDollarsProvider);
                   if (!context.mounted) return;
                   Navigator.pushAndRemoveUntil(
                     context,
