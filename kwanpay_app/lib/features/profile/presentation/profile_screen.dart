@@ -16,6 +16,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../auth/presentation/forgot_password_screen.dart';
 import '../../auth/presentation/welcome_screen.dart';
+import '../../../core/services/app_lock_service.dart';
+import '../widgets/app_lock_tile.dart';
 import '../widgets/logout_button.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_info_card.dart';
@@ -251,6 +253,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ProfileSection(
                 title: "SECURITY",
                 children: [
+                  const AppLockTile(),
                   ProfileTile(
                     icon: Icons.lock_outline_rounded,
                     title: "Change password",
@@ -313,6 +316,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               LogoutButton(
                 onLogout: () async {
                   await AuthService().signOut();
+                  // Unlock belongs to the session; the next sign-in sets it again.
+                  await AppLockService().disable();
                   // Belt and braces with the dashboard's own sign-out reset.
                   ref.invalidate(walletDashboardProvider);
                   ref.invalidate(testDollarsProvider);

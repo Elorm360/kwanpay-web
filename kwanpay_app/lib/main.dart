@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/services/stellar/stellar_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'core/widgets/app_lock_gate.dart';
 import 'features/splash/splash_screen.dart';
 
 Future<void> main() async {
@@ -32,6 +33,8 @@ Future<void> main() async {
   runApp(const ProviderScope(child: KwanPayApp()));
 }
 
+final _navigatorKey = GlobalKey<NavigatorState>();
+
 class KwanPayApp extends ConsumerWidget {
   const KwanPayApp({super.key});
 
@@ -45,6 +48,11 @@ class KwanPayApp extends ConsumerWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
+      navigatorKey: _navigatorKey,
+      builder: (context, child) => AppLockGate(
+        navigatorKey: _navigatorKey,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: const SplashScreen(),
     );
   }
