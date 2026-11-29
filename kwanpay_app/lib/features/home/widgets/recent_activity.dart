@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../receipts/receipt_details.dart';
 import '../../receipts/receipt_screen.dart';
+import '../../../core/utils/day_label.dart';
 
 class RecentActivity extends StatelessWidget {
   final List<TransactionModel> transactions;
@@ -20,6 +21,9 @@ class RecentActivity extends StatelessWidget {
   final String? error;
   final VoidCallback? onRetry;
 
+  /// Group rows under Today / Yesterday / date headings (the full list).
+  final bool groupByDay;
+
   const RecentActivity({
     super.key,
     required this.transactions,
@@ -28,6 +32,7 @@ class RecentActivity extends StatelessWidget {
     this.loading = false,
     this.error,
     this.onRetry,
+    this.groupByDay = false,
   });
 
   IconData getTransactionIcon(String type) {
@@ -78,16 +83,14 @@ class RecentActivity extends StatelessWidget {
     }
   }
 
-  String _formatDate(DateTime date) {
+  String _time(DateTime date) {
     final local = date.toLocal();
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(local.year, local.month, local.day);
-
-    if (day == today) return 'Today';
-    if (day == today.subtract(const Duration(days: 1))) return 'Yesterday';
-    return '${local.day}/${local.month}/${local.year}';
+    return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
+
+  /// Who or what the row is about: the business or person when known.
+  String _rowTitle(TransactionModel tx) =>
+      tx.description.trim().isNotEmpty ? tx.description.trim() : tx.type;
 
   @override
   Widget build(BuildContext context) {
@@ -123,18 +126,30 @@ class RecentActivity extends StatelessWidget {
         ),
         child: Column(
           children: [
-            const Icon(Icons.cloud_off_rounded, size: 44, color: AppColors.textSecondary),
+            const Icon(
+              Icons.cloud_off_rounded,
+              size: 44,
+              color: AppColors.textSecondary,
+            ),
             const SizedBox(height: 12),
-            const Text("Couldn't load your activity", style: AppTextStyles.title),
+            const Text(
+              "Couldn't load your activity",
+              style: AppTextStyles.title,
+            ),
             const SizedBox(height: 6),
             Text(
               'Check your connection and try again.',
-              style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.body.copyWith(
+                color: AppColors.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
             if (onRetry != null) ...[
               const SizedBox(height: 12),
-              OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+              OutlinedButton(
+                onPressed: onRetry,
+                child: const Text('Try again'),
+              ),
             ],
           ],
         ),
@@ -186,86 +201,108 @@ class RecentActivity extends StatelessWidget {
         children: [
           Text(title, style: AppTextStyles.title),
           const SizedBox(height: 20),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: visible.length,
-            separatorBuilder: (_, _) => const Divider(height: 24),
-            itemBuilder: (context, index) {
-              final tx = visible[index];
-              final outgoing = tx.isOutgoing;
-              final noMoneyMoved = transactionMovedNoMoney(tx);
-              final sign = noMoneyMoved ? '' : (outgoing ? '- ' : '+ ');
-              final completed = tx.isCompleted;
+          for (var index = 0; index < visible.length; index++) ...[
+            if (groupByDay &&
+                (index == 0 ||
+                    dayLabel(visible[index].createdAt.toLocal()) !=
+                        dayLabel(visible[index - 1].createdAt.toLocal()))) ...[
+              if (index > 0) const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  dayLabel(visible[index].createdAt.toLocal()),
+                  style: AppTextStyles.caption.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ] else if (index > 0)
+              const Divider(height: 24),
+            Builder(
+              builder: (context) {
+                final tx = visible[index];
+                final outgoing = tx.isOutgoing;
+                final noMoneyMoved = transactionMovedNoMoney(tx);
+                final sign = noMoneyMoved ? '' : (outgoing ? '- ' : '+ ');
+                final completed = tx.isCompleted;
 
-              return InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ReceiptScreen(transaction: tx),
+                return InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ReceiptScreen(transaction: tx),
+                    ),
                   ),
-                ),
-                child: Semantics(
-                  button: true,
-                  hint: 'Opens the receipt',
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: AppColors.paper,
-                          borderRadius: BorderRadius.circular(16),
+                  child: Semantics(
+                    button: true,
+                    hint: 'Opens the receipt',
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: AppColors.paper,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            getTransactionIcon(tx.type),
+                            color: getTransactionColor(tx.type),
+                          ),
                         ),
-                        child: Icon(
-                          getTransactionIcon(tx.type),
-                          color: getTransactionColor(tx.type),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              tx.type,
-                              style: AppTextStyles.body.copyWith(
-                                fontWeight: FontWeight.w700,
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _rowTitle(tx),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.body.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(tx.description, style: AppTextStyles.caption),
-                            const SizedBox(height: 4),
-                            Text(
-                              "${_formatDate(tx.createdAt)} • ${tx.status}",
-                              style: AppTextStyles.caption.copyWith(
-                                color: _statusColor(tx.status),
+                              const SizedBox(height: 4),
+                              Text(
+                                groupByDay
+                                    ? '${tx.type} · ${_time(tx.createdAt)}'
+                                    : '${tx.type} · ${dayLabel(tx.createdAt.toLocal())}',
+                                style: AppTextStyles.caption,
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 4),
+                              Text(
+                                tx.status,
+                                style: AppTextStyles.caption.copyWith(
+                                  color: _statusColor(tx.status),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Text(
-                        "$sign${formatMoney(tx.amount, tx.currency)}",
-                        style: AppTextStyles.body.copyWith(
-                          color: !completed
-                              ? AppColors.textSecondary
-                              : outgoing
-                              ? AppColors.textPrimary
-                              : AppColors.success,
-                          fontWeight: FontWeight.bold,
-                          decoration: noMoneyMoved
-                              ? TextDecoration.lineThrough
-                              : null,
+                        Text(
+                          "$sign${formatMoney(tx.amount, tx.currency)}",
+                          style: AppTextStyles.body.copyWith(
+                            color: !completed
+                                ? AppColors.textSecondary
+                                : outgoing
+                                ? AppColors.textPrimary
+                                : AppColors.success,
+                            fontWeight: FontWeight.bold,
+                            decoration: noMoneyMoved
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );

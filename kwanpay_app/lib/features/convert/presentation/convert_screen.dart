@@ -13,6 +13,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/money_error.dart';
+import '../../../core/widgets/nothing_yet_note.dart';
 import '../../../core/widgets/primary_button.dart';
 
 /// The currencies people convert between: cedis, dollars and naira.
@@ -199,6 +200,12 @@ class _ConvertScreenState extends ConsumerState<ConvertScreen> {
             'Move money between cedis, dollars and naira. You see exactly what you get before you confirm.',
             style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
           ),
+          if (!dashboard.loading && _convertible.every((c) => dashboard.balanceFor(c.code) <= 0)) ...[
+            const SizedBox(height: AppSpacing.md),
+            const NothingYetNote(
+              text: "You'll be able to convert once you have cedis, dollars or naira in your wallet. You can still check what you'd get.",
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
