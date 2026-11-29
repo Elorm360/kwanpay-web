@@ -8,7 +8,7 @@ import '../../../core/widgets/password_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/profile_service.dart';
-import '../../navigation/main_navigation_screen.dart';
+import '../../onboarding/setup/after_sign_in.dart';
 import 'email_verification_screen.dart';
 import 'forgot_password_screen.dart';
 
@@ -62,12 +62,13 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       await ProfileService().createProfileIfNotExists();
+      final next = await screenAfterSignIn();
 
       if (!mounted) return;
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        MaterialPageRoute(builder: (_) => next),
       );
     } on AuthException catch (e) {
       if (!mounted) return;
