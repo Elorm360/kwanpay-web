@@ -31,7 +31,7 @@ const columns: { title: string; links: FooterLinkItem[] }[] = [
     title: "Product",
     links: [
       { label: "How it works", href: "/#how-it-works" },
-      { label: "For travelers", href: "/#travelers" },
+      { label: "For travelers", href: "/travelers" },
       { label: "For businesses", href: "/business" },
       { label: "Security", href: "/#trust" },
       { label: "Roadmap", href: "/roadmap" },
@@ -42,7 +42,7 @@ const columns: { title: string; links: FooterLinkItem[] }[] = [
     links: [
       { label: "Starting in Ghana", href: "/#ghana" },
       { label: PARTNER.name, href: PARTNER.url, external: true },
-      { label: "Contact", href: "/demo" },
+      { label: "Contact", href: "/contact" },
       { label: "Business sign in", href: "/business/portal" },
     ],
   },

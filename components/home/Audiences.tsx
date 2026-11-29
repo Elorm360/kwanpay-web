@@ -50,8 +50,8 @@ export default function Audiences() {
             Visiting Africa or travelling within it.
           </p>
           <List items={travelers} />
-          <ButtonLink href="/#how-it-works" variant="primary" className="mt-8">
-            See how paying works
+          <ButtonLink href="/travelers" variant="primary" className="mt-8">
+            More for travelers
           </ButtonLink>
         </article>
 

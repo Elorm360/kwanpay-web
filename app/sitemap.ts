@@ -8,7 +8,8 @@ const routes: Array<{
   changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
 }> = [
   { path: "", priority: 1, changeFrequency: "weekly" },
-  { path: "/demo", priority: 0.9, changeFrequency: "monthly" },
+  { path: "/contact", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/travelers", priority: 0.9, changeFrequency: "monthly" },
   { path: "/business", priority: 0.9, changeFrequency: "monthly" },
   { path: "/roadmap", priority: 0.7, changeFrequency: "monthly" },
   { path: "/privacy", priority: 0.3, changeFrequency: "yearly" },

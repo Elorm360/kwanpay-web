@@ -139,7 +139,7 @@ export default function BusinessPage() {
                     className="transition-transform duration-200 group-hover:translate-x-0.5"
                   />
                 </ButtonLink>
-                <ButtonLink href="/demo" variant="onDark">
+                <ButtonLink href="/contact?topic=business" variant="onDark">
                   Talk to us
                 </ButtonLink>
               </div>
@@ -244,7 +244,7 @@ export default function BusinessPage() {
               <Heading>What businesses ask us.</Heading>
               <Lead>Something else on your mind? We&apos;re happy to walk you through it.</Lead>
               <div className="mt-8 flex flex-wrap gap-3">
-                <ButtonLink href="/demo" variant="primary">
+                <ButtonLink href="/contact?topic=business" variant="primary">
                   Talk to us
                 </ButtonLink>
                 <ButtonLink href={`mailto:${CONTACT_EMAIL}`} variant="secondary" external>

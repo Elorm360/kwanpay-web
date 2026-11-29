@@ -4,9 +4,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
-  // The early-access waitlist is closed; old links land on the businesses page.
+  // Old links: the waitlist is closed, and the demo form became the contact page.
   async redirects() {
-    return [{ source: "/waitlist", destination: "/business", permanent: false }];
+    return [
+      { source: "/waitlist", destination: "/business", permanent: false },
+      { source: "/demo", destination: "/contact?topic=business", permanent: false },
+    ];
   },
 };
 

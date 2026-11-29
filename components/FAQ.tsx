@@ -74,7 +74,7 @@ export default function FAQ() {
             your answer?
           </Lead>
           <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/demo" variant="primary">
+            <ButtonLink href="/contact" variant="primary">
               Talk to the team
             </ButtonLink>
             <ButtonLink href={`mailto:${CONTACT_EMAIL}`} variant="secondary" external>

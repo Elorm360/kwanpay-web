@@ -21,7 +21,7 @@ export default function ClosingCta() {
             Accept payments
             <ArrowRight size={16} aria-hidden />
           </ButtonLink>
-          <ButtonLink href="/demo" variant="onDark">
+          <ButtonLink href="/contact?topic=business" variant="onDark">
             Talk to us
           </ButtonLink>
         </div>
