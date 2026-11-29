@@ -15,7 +15,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../auth/presentation/forgot_password_screen.dart';
-import '../../auth/presentation/welcome_screen.dart';
+import '../../onboarding/onboarding_screen.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../widgets/app_lock_tile.dart';
 import '../widgets/logout_button.dart';
@@ -325,7 +325,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const WelcomeScreen(),
+                      builder: (_) => const OnboardingScreen(),
                     ),
                     (route) => false,
                   );
