@@ -22,6 +22,9 @@ import '../widgets/profile_section.dart';
 import '../widgets/profile_tile.dart';
 import 'edit_profile_screen.dart';
 import 'payment_methods_screen.dart';
+import '../../business/data/business_models.dart';
+import '../../business/data/business_service.dart';
+import '../../business/presentation/business_home_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -33,11 +36,13 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   ProfileModel? profile;
   bool isLoading = true;
+  OwnedBusiness? _business;
 
   @override
   void initState() {
     super.initState();
     loadProfile();
+    _loadBusiness();
   }
 
   Future<void> loadProfile() async {
@@ -55,6 +60,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       isLoading = false;
     });
   }
+
+  /// The business this person owns, if any. Quietly skipped on errors:
+  /// the tile then simply offers to set one up.
+  Future<void> _loadBusiness() async {
+    try {
+      final business = await BusinessService().myBusiness();
+      if (mounted) setState(() => _business = business);
+    } catch (_) {}
+  }
+
+  String _businessSubtitle(OwnedBusiness business) => switch (business.status) {
+    'approved' => 'Approved · ask for payments',
+    'pending' => 'In review',
+    'rejected' => 'Not approved',
+    'suspended' => 'Payments paused',
+    _ => business.status,
+  };
 
   Future<void> _open(String url) async {
     final opened = await AppLinks.open(url);
@@ -196,6 +218,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       await ref
                           .read(walletDashboardProvider.notifier)
                           .refresh();
+                    },
+                  ),
+                ],
+              ),
+
+              // ── Business ────────────────────────────────
+              ProfileSection(
+                title: "BUSINESS",
+                children: [
+                  ProfileTile(
+                    icon: Icons.storefront_outlined,
+                    title: _business?.name ?? "Take payments with KwanPay",
+                    subtitle: _business == null
+                        ? "For tours, stays, transport and restaurants"
+                        : _businessSubtitle(_business!),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const BusinessHomeScreen(),
+                        ),
+                      );
+                      _loadBusiness();
                     },
                   ),
                 ],

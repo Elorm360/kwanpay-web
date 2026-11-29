@@ -1,0 +1,293 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/services/stellar/stellar_assets.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/money_error.dart';
+import '../../../core/widgets/primary_button.dart';
+import '../data/business_models.dart';
+import '../data/business_service.dart';
+
+/// One payment code: shown big for the traveler to scan, checked every few
+/// seconds while it's waiting, and marked Paid once KwanPay has verified it.
+class RequestCodeScreen extends StatefulWidget {
+  final BusinessPaymentRequest request;
+  final String businessName;
+
+  const RequestCodeScreen({super.key, required this.request, required this.businessName});
+
+  @override
+  State<RequestCodeScreen> createState() => _RequestCodeScreenState();
+}
+
+class _RequestCodeScreenState extends State<RequestCodeScreen> {
+  final _service = BusinessService();
+  late BusinessPaymentRequest _request = widget.request;
+  Timer? _poll;
+  bool _checking = false;
+  bool _cancelling = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _startPolling();
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  void _startPolling() {
+    _poll?.cancel();
+    if (_request.state != RequestState.waiting) return;
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _check());
+  }
+
+  /// Asks KwanPay to look for the payment, then reloads this request.
+  Future<void> _check() async {
+    if (_checking || !mounted) return;
+    _checking = true;
+    try {
+      await _service.checkForPayment(_request.reference);
+    } catch (_) {
+      // Try again on the next tick; the reload below still runs.
+    }
+    try {
+      final fresh = await _service.request(_request.id);
+      if (!mounted) return;
+      setState(() => _request = fresh);
+      if (fresh.state != RequestState.waiting) _poll?.cancel();
+    } catch (_) {
+      // Keep showing what we have.
+    } finally {
+      _checking = false;
+    }
+  }
+
+  Future<void> _cancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel this payment code?'),
+        content: const Text('The traveler will no longer be able to pay it.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel code')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _cancelling = true;
+      _error = null;
+    });
+    try {
+      final updated = await _service.cancel(_request.id);
+      _poll?.cancel();
+      if (mounted) setState(() => _request = updated);
+    } catch (error) {
+      if (mounted) setState(() => _error = moneyErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  void _fullScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => _FullScreenCode(request: _request, businessName: widget.businessName),
+      ),
+    );
+  }
+
+  String _time(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _request.state;
+    return Scaffold(
+      backgroundColor: AppColors.paper,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        title: const Text('Payment code'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxl),
+        children: [
+          Text('${widget.businessName} asks for', style: AppTextStyles.caption),
+          const SizedBox(height: 2),
+          Text('USD ${_request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
+          if (_request.description != null) Text(_request.description!, style: AppTextStyles.body),
+          if (_request.bookingReference != null)
+            Text(
+              'Booking ${_request.bookingReference}',
+              style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+            ),
+          const SizedBox(height: AppSpacing.lg),
+          if (state == RequestState.paid)
+            _Paid(request: _request, time: _time, onDone: () => Navigator.pop(context))
+          else if (state == RequestState.waiting) ...[
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.large),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: QrImageView(
+                  data: _request.paymentUri,
+                  size: 260,
+                  semanticsLabel: 'Payment code for USD ${_request.amount.toStringAsFixed(2)}',
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                SizedBox(width: AppSpacing.sm),
+                Text('Waiting for the traveler to pay', style: AppTextStyles.body),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'The traveler scans this with the KwanPay app, or types ${_request.reference} in the app. Valid until ${_time(_request.expiresAt)}.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            PrimaryButton(text: 'Show full screen', onPressed: _fullScreen),
+            const SizedBox(height: AppSpacing.sm),
+            Center(
+              child: TextButton(
+                onPressed: _cancelling ? null : _cancel,
+                child: Text(_cancelling ? 'Cancelling…' : 'Cancel this code'),
+              ),
+            ),
+          ] else
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.large),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'This code is ${state.label.toLowerCase()}.',
+                    style: AppTextStyles.title,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Create a new one to ask for payment again.',
+                    style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          if (_error != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(_error!, style: AppTextStyles.body.copyWith(color: AppColors.error)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Paid extends StatelessWidget {
+  final BusinessPaymentRequest request;
+  final String Function(DateTime) time;
+  final VoidCallback onDone;
+
+  const _Paid({required this.request, required this.time, required this.onDone});
+
+  @override
+  Widget build(BuildContext context) {
+    final hash = request.paidTxHash;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppRadius.large),
+      ),
+      child: Column(
+        children: [
+          const CircleAvatar(
+            radius: 36,
+            backgroundColor: AppColors.success,
+            child: Icon(Icons.check_rounded, color: Colors.white, size: 40),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text('Payment received', style: AppTextStyles.headline),
+          Text(
+            'USD ${request.amount.toStringAsFixed(2)}${request.paidAt != null ? ' at ${time(request.paidAt!)}' : ''}',
+            style: AppTextStyles.body,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          PrimaryButton(text: 'Done', onPressed: onDone),
+          if (hash != null)
+            TextButton.icon(
+              onPressed: () => launchUrl(
+                Uri.parse(stellarExplorerUrl(hash)),
+                mode: LaunchMode.externalApplication,
+              ),
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('View payment record'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The code alone, as large as the screen allows, for a counter or a
+/// traveler across the table.
+class _FullScreenCode extends StatelessWidget {
+  final BusinessPaymentRequest request;
+  final String businessName;
+
+  const _FullScreenCode({required this.request, required this.businessName});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final qrSize = (size.shortestSide - 64).clamp(180.0, 520.0);
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(backgroundColor: Colors.white, elevation: 0),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(businessName, style: AppTextStyles.title),
+            Text('USD ${request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
+            if (request.description != null) Text(request.description!, style: AppTextStyles.body),
+            const SizedBox(height: AppSpacing.lg),
+            QrImageView(data: request.paymentUri, size: qrSize),
+            const SizedBox(height: AppSpacing.lg),
+            const Text('Scan with the KwanPay app to pay', style: AppTextStyles.body),
+          ],
+        ),
+      ),
+    );
+  }
+}

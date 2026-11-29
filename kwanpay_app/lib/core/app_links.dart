@@ -7,6 +7,7 @@ class AppLinks {
   static const contact = '$site/contact?topic=traveler';
   static const privacy = '$site/privacy';
   static const terms = '$site/terms';
+  static const businessSignUp = '$site/business/portal';
 
   /// Shown in Profile. Keep in step with `version:` in pubspec.yaml.
   static const appVersion = '1.0.0';
