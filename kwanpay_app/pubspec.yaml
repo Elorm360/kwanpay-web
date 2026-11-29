@@ -49,6 +49,7 @@ dependencies:
   # Drop this once stellar_flutter_sdk allows a newer toml.
   image: ">=4.5.0 <4.11.0"
   mobile_scanner: ^7.5.0
+  qr_flutter: ^4.1.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
