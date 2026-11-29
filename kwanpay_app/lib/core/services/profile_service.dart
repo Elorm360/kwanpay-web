@@ -108,6 +108,20 @@ class ProfileService {
         .eq('id', user.id);
   }
 
+  /// Saves the details asked for when setting up: country and an
+  /// international phone number.
+  Future<void> saveContactDetails({
+    required String country,
+    required String phone,
+  }) async {
+    final user = currentUser;
+    if (user == null) throw Exception('No authenticated user.');
+    await _supabase
+        .from('profiles')
+        .update({'country': country, 'phone': phone})
+        .eq('id', user.id);
+  }
+
   Future<void> updatePreferredCurrency(String currency) async {
     final user = currentUser;
 

@@ -10,7 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../navigation/main_navigation_screen.dart';
+import '../../onboarding/setup/after_sign_in.dart';
 import '../widgets/otp_code_field.dart';
 
 class EmailVerificationScreen extends StatefulWidget {
@@ -140,16 +140,11 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     if (_completed) return;
     _completed = true;
     await ProfileService().createProfileIfNotExists();
-    _navigateToDashboard();
-  }
-
-  void _navigateToDashboard() {
+    final next = await screenAfterSignIn();
     if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(
-        builder: (_) => const MainNavigationScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => next),
       (route) => false,
     );
   }
