@@ -7,7 +7,7 @@ import { ArrowRight, Menu, X } from "lucide-react";
 
 import { Logo } from "@/components/Logo";
 import { ButtonLink } from "@/components/ui/Button";
-import { BUSINESS_PORTAL_PATH } from "@/lib/proof";
+import { BUSINESS_PORTAL_PATH } from "@/lib/paths";
 
 // Absolute "/#..." hrefs so the links also work from /roadmap, /demo, etc.
 const navLinks = [

@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 
 import { ButtonLink } from "@/components/ui/Button";
-import { BUSINESS_PORTAL_PATH } from "@/lib/proof";
+import { BUSINESS_PORTAL_PATH } from "@/lib/paths";
 
 export default function ClosingCta() {
   return (
@@ -12,8 +12,8 @@ export default function ClosingCta() {
             Start taking payments from travelers.
           </h2>
           <p className="mt-3 max-w-xl text-white/70">
-            Register your business, get a Stellar account opened for you, and
-            show your first payment QR code the same day.
+            Sign up your business online and show your first payment code the
+            same day.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">

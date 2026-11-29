@@ -1,32 +1,38 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowUpRight, CheckCircle2, Loader2, QrCode, ScanLine, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Loader2, QrCode, ReceiptText, ScanLine, ShieldCheck } from "lucide-react";
 
-import { FIRST_MERCHANT_PAYMENT as PAID } from "@/lib/proof";
+/** The example used on every screen. Illustrative, not a real customer. */
+const EXAMPLE = {
+  business: "Coastline Lodge",
+  place: "Cape Coast, Ghana",
+  what: "2 nights, sea view",
+  amount: "USD 96.00",
+};
 
 const STEP_MS = 6000;
 
 const steps = [
   {
     icon: QrCode,
-    title: "The business shows a QR code",
-    body: "In the KwanPay business portal, the operator enters the amount and booking and shows a payment QR code. It's a standard Stellar payment request.",
+    title: "The business shows a code",
+    body: "The hotel, driver or guide enters the amount and shows a payment code on their phone or at the counter.",
   },
   {
     icon: ScanLine,
-    title: "The traveler scans and pays",
-    body: "The traveler sees who is asking and how much, then pays in USDC from a KwanPay wallet held by DFNS. KwanPay covers the network fee.",
+    title: "You scan and check",
+    body: "Your phone shows who is asking, what it's for and exactly how much. Nothing is paid until you tap Pay.",
   },
   {
     icon: CheckCircle2,
-    title: "Verified on Stellar, then marked paid",
-    body: "KwanPay checks the payment on the Stellar network (amount, asset, recipient and reference) before both sides see Paid, usually within seconds.",
+    title: "You both see Paid",
+    body: "Within seconds you get a receipt and the business sees the payment, matched to your booking.",
   },
-];
+]
 
 /**
- * A three-step tour of a real payment. It advances on its own (with a
+ * A three-step tour of a payment. It advances on its own (with a
  * progress bar) until the visitor picks a step, pauses while hovered or
  * focused, and never auto-plays for people who prefer reduced motion. All
  * steps are in the page, so it reads fine without JavaScript.
@@ -169,61 +175,50 @@ export default function ProductTour({ qrSvg }: { qrSvg: string }) {
   );
 }
 
-/** Step 1: the business portal showing the request. */
+/** Step 1: the business shows a payment code. */
 function PortalScreen({ qrSvg }: { qrSvg: string }) {
   return (
-    <div className="w-full max-w-[360px] overflow-hidden rounded-card bg-white text-ink shadow-raised">
-      <div className="flex items-center gap-1.5 border-b border-line bg-paper px-4 py-2.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-line" />
-        <span className="h-2.5 w-2.5 rounded-full bg-line" />
-        <span className="h-2.5 w-2.5 rounded-full bg-line" />
-        <span className="ml-3 truncate text-xs text-muted">kwanpay · Business portal</span>
-      </div>
-      <div className="p-6">
-        <p className="text-sm text-muted">{PAID.business} asks for</p>
-        <p className="mt-1 text-3xl font-extrabold tabular-nums">
-          {PAID.asset} {PAID.amount}
-        </p>
-        <div
-          aria-hidden
-          className="mx-auto mt-5 w-40 [&_svg]:h-auto [&_svg]:w-full"
-          dangerouslySetInnerHTML={{ __html: qrSvg }}
-        />
-        <p className="mt-5 flex items-center justify-center gap-2 text-sm text-muted">
-          <Loader2 size={14} aria-hidden /> Waiting for the traveler to pay
-        </p>
-      </div>
+    <div className="w-full max-w-[340px] rounded-card bg-white p-6 text-center text-ink shadow-raised">
+      <p className="text-sm font-semibold">{EXAMPLE.business}</p>
+      <p className="text-xs text-muted">{EXAMPLE.what}</p>
+      <p className="mt-4 text-3xl font-extrabold tabular-nums tracking-tight">{EXAMPLE.amount}</p>
+      <div
+        aria-hidden
+        className="mx-auto mt-5 w-40 [&_svg]:h-auto [&_svg]:w-full"
+        dangerouslySetInnerHTML={{ __html: qrSvg }}
+      />
+      <p className="mt-5 flex items-center justify-center gap-2 text-sm text-muted">
+        <Loader2 size={14} className="animate-spin" aria-hidden /> Waiting for payment
+      </p>
     </div>
   );
 }
 
-/** Step 2: the traveler's app, about to pay. */
+/** Step 2: the traveler checks the request before paying. */
 function PayScreen() {
   return (
     <div className="w-[290px] rounded-[2.5rem] bg-black p-2.5 shadow-raised">
       <div className="overflow-hidden rounded-[2rem] bg-paper px-5 pb-6 pt-9 text-ink">
-        <p className="text-center text-sm font-semibold">Pay a business</p>
+        <p className="text-center text-sm font-semibold">Pay</p>
         <div className="mt-5 rounded-card bg-ink p-5 text-white">
-          <p className="font-bold">{PAID.business}</p>
-          <p className="text-xs text-white/60">{PAID.city}, Ghana</p>
-          <p className="mt-4 text-3xl font-extrabold tabular-nums">
-            {PAID.amount} <span className="text-lg font-bold">{PAID.asset}</span>
-          </p>
-          <p className="mt-3 font-mono text-[10px] text-white/45">KWP-REQ-44CEECAEDD93C4BE</p>
+          <p className="font-bold">{EXAMPLE.business}</p>
+          <p className="text-xs text-white/60">{EXAMPLE.place}</p>
+          <p className="mt-4 text-xs text-white/60">{EXAMPLE.what}</p>
+          <p className="mt-1 text-3xl font-extrabold tabular-nums">{EXAMPLE.amount}</p>
         </div>
         <div className="mt-5 rounded-full bg-amber py-3.5 text-center text-sm font-bold text-ink">
-          Pay {PAID.amount} {PAID.asset}
+          Pay {EXAMPLE.amount}
         </div>
         <p className="mt-4 flex gap-2 text-[11px] leading-4 text-muted">
           <ShieldCheck size={14} className="mt-px shrink-0 text-success" aria-hidden />
-          From your recoverable wallet. DFNS signs; KwanPay pays the network fee.
+          You see the exact amount first. Nothing moves until you tap Pay.
         </p>
       </div>
     </div>
   );
 }
 
-/** Step 3: both sides see Paid, with the Stellar record. */
+/** Step 3: both sides see Paid. */
 function PaidScreen() {
   return (
     <div className="relative">
@@ -232,23 +227,21 @@ function PaidScreen() {
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success text-white">
             <CheckCircle2 size={34} aria-hidden />
           </span>
-          <p className="mt-5 text-xl font-extrabold">Payment successful</p>
+          <p className="mt-5 text-xl font-extrabold">Paid</p>
           <p className="mt-1 text-sm text-muted">
-            {PAID.asset} {PAID.amount} to {PAID.business}
+            {EXAMPLE.amount} to {EXAMPLE.business}
           </p>
-          <p className="mt-6 inline-flex items-center gap-1 text-xs font-semibold text-ink underline">
-            View on Stellar <ArrowUpRight size={12} aria-hidden />
+          <p className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+            <ReceiptText size={13} aria-hidden /> Receipt saved
           </p>
         </div>
       </div>
       <div className="absolute -right-4 bottom-3 w-56 rounded-card border border-white/10 bg-ink-soft p-4 text-white shadow-raised sm:-right-20">
-        <p className="text-xs text-white/60">Business portal</p>
+        <p className="text-xs text-white/60">{EXAMPLE.business}</p>
         <p className="mt-1 flex items-center gap-2 font-semibold">
-          <span className="h-2 w-2 rounded-full bg-success" /> Paid
+          <span className="h-2 w-2 rounded-full bg-success" /> Payment received
         </p>
-        <p className="mt-1 text-xs text-white/60">
-          Confirmed on Stellar · ledger {PAID.ledger.toLocaleString("en-US")}
-        </p>
+        <p className="mt-1 text-xs text-white/60">{EXAMPLE.amount}, matched to the booking</p>
       </div>
     </div>
   );

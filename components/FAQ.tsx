@@ -16,37 +16,37 @@ const faqs: Faq[] = [
   {
     question: "Is KwanPay available today?",
     answer:
-      "KwanPay is in private beta. Join the early access list and we will invite you as we open access in more countries.",
+      "KwanPay is in private beta, starting in Ghana. Businesses can sign up in the business portal today, and we're opening to travelers and more countries step by step.",
   },
   {
     question: "How do I add money to my wallet?",
     answer:
-      "Mobile Money top-ups and withdrawals (MTN, Telecel and AirtelTigo) are next on our roadmap, starting in Ghana. Early access members will hear first when they open.",
+      "Mobile Money top-ups and withdrawals (MTN, Telecel and AirtelTigo) are next on our roadmap, starting in Ghana. We'll announce them here when they open.",
   },
   {
     question: "Why is KwanPay built on Stellar?",
     answer:
-      "Stellar is a payment network designed for fast, low-cost cross-border transfers with stable digital dollars such as USDC. It lets us settle payments between travelers and businesses quickly and transparently.",
+      "Stellar is a payment network built for fast, low-cost payments across borders in digital dollars. It lets money move between travelers and businesses in seconds, wherever they are.",
   },
   {
     question: "What happens if I lose my phone?",
     answer:
-      "Your wallet isn't stored on your phone. Its Stellar account is held by DFNS, a wallet infrastructure provider, rather than as a secret key on the device, so signing in to KwanPay on a new phone brings you back to the same wallet and balance. During the private beta this runs on the Stellar test network.",
+      "Your wallet isn't stored on your phone, so nothing is lost with it. Sign in to KwanPay on a new phone and you're back to the same wallet, balance and history.",
   },
   {
     question: "Do I need crypto to use KwanPay?",
     answer:
-      "No. KwanPay opens your Stellar account and pays its network reserves and fees, so you never need to buy or hold XLM. You see dollars and cedis, not tokens.",
+      "No. You see and pay in everyday money like dollars and cedis. KwanPay takes care of everything behind the scenes, including network fees.",
   },
   {
     question: "I run a tour, hotel or transport business. Can I accept KwanPay?",
     answer:
-      "Yes, merchant payments are on our roadmap. Request a demo and our team will walk you through how KwanPay can help you get paid by travelers from anywhere.",
+      "Yes. Sign up in the business portal, and once you're approved you can show a payment code and get paid by travelers straight away. Prefer a walkthrough first? Talk to us.",
   },
   {
     question: "How is my information protected?",
     answer:
-      "Accounts are protected by secure authentication, wallet changes go through server-side checks, and no Stellar keys are kept on your phone. Every USDC payment is checked on the Stellar network before KwanPay marks it paid. We only collect what we need to run the service; our privacy policy explains what we collect and why.",
+      "Accounts are protected by secure sign-in, nothing that controls your money is kept on your phone, and every payment is confirmed before it shows as Paid. We only collect what we need to run the service and never sell your data; our privacy policy explains the details.",
   },
 ];
 
