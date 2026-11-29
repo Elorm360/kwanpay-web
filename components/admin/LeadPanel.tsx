@@ -19,6 +19,15 @@ function toLocalDateTime(value: string | null) {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
+async function fetchAuditEvents(
+  leadId: string,
+): Promise<LeadAuditEvent[] | null> {
+  const response = await fetch(`/api/admin/leads/${leadId}/audit`);
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data.events;
+}
+
 export default function LeadPanel({
   lead,
   admins,
@@ -49,17 +58,19 @@ export default function LeadPanel({
   const [error, setError] = useState<string | null>(null);
 
   async function loadAudit() {
-    const response = await fetch(`/api/admin/leads/${lead.id}/audit`);
-    if (response.ok) {
-      const data = await response.json();
-      setEvents(data.events);
-    }
+    const loaded = await fetchAuditEvents(lead.id);
+    if (loaded) setEvents(loaded);
   }
 
   useEffect(() => {
-    void loadAudit();
     // The panel is keyed by lead id, so this runs once per selected lead.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    void fetchAuditEvents(lead.id).then((loaded) => {
+      if (!cancelled && loaded) setEvents(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [lead.id]);
 
   async function save() {
