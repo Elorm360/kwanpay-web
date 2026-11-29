@@ -236,11 +236,6 @@ class RecentActivity extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(tx.description, style: AppTextStyles.caption),
-                            if (tx.reference != null &&
-                                tx.reference!.isNotEmpty) ...[
-                              const SizedBox(height: 4),
-                              Text(tx.reference!, style: AppTextStyles.caption),
-                            ],
                             const SizedBox(height: 4),
                             Text(
                               "${_formatDate(tx.createdAt)} • ${tx.status}",

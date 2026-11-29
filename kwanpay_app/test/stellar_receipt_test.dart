@@ -24,7 +24,7 @@ void main() {
   test('completed Stellar payment shows business, booking and hash', () {
     final d = ReceiptDetails.from(usdc(providerRef: 'abc123hash'));
     expect(d.title, 'Paid Cape Coast Tours');
-    expect(d.amount, '- USDC 12.50');
+    expect(d.amount, '- USD 12.50');
     expect(value(d, 'Business'), 'Cape Coast Tours');
     expect(value(d, 'Booking reference'), 'BK2026TEST');
     expect(value(d, 'Payment record'), 'abc123hash');
