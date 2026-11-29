@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 type Variant = "primary" | "accent" | "secondary" | "onDark";
 
 const base =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 py-3.5 text-[15px] font-semibold transition-colors duration-200";
+  "inline-flex items-center justify-center gap-2 text-center sm:whitespace-nowrap rounded-full px-6 py-3.5 text-[15px] font-semibold transition-colors duration-200";
 
 const variants: Record<Variant, string> = {
   // Default action: ink on light backgrounds.

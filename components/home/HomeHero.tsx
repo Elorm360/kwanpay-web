@@ -28,7 +28,7 @@ export default function HomeHero() {
         className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(255_255_255/0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.05)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:linear-gradient(to_bottom,black_40%,transparent)]"
       />
 
-      <div className="mx-auto grid max-w-6xl items-center gap-16 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-16 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
           <p
             className="kp-rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-sm font-medium text-white/85"
@@ -67,14 +67,14 @@ export default function HomeHero() {
             Run a tourism business?{" "}
             <Link
               href={BUSINESS_PORTAL_PATH}
-              className="inline-flex items-center gap-1 font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-amber"
+              className="inline-flex items-center gap-1 py-2.5 font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-amber"
             >
               Accept payments <ArrowRight size={14} aria-hidden />
             </Link>
           </p>
 
           <ul
-            className="kp-rise mt-10 grid gap-3 text-sm text-white/75 sm:grid-cols-3 sm:gap-5"
+            className="kp-rise mt-10 grid grid-cols-1 gap-3 text-sm text-white/75 sm:grid-cols-3 sm:gap-5"
             style={delay(320)}
           >
             {promises.map(({ icon: Icon, text }) => (

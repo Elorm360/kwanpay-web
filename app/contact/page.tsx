@@ -133,7 +133,7 @@ export default function ContactPage() {
     <>
       <Navbar />
       <main id="main" className="bg-paper px-6 pb-20 pt-28 md:pb-28 md:pt-36">
-        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+        <div className="mx-auto grid grid-cols-1 max-w-6xl gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
           {/* Left: how to reach us */}
           <div className="lg:pt-4">
             <p className="text-sm font-semibold text-muted">Contact</p>
@@ -219,7 +219,7 @@ export default function ContactPage() {
                   </div>
                 </fieldset>
 
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <TextInput
                     label="Your name"
                     icon={User}
@@ -244,7 +244,7 @@ export default function ContactPage() {
                   />
                 </div>
 
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <TextInput
                     label="Country"
                     icon={MapPin}

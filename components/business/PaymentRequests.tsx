@@ -53,7 +53,7 @@ const COLUMNS =
   "id, reference, amount, description, booking_reference, sep7_uri, status, expires_at, paid_tx_hash, paid_at, created_at";
 
 const STATUS_STYLE: Record<ShownStatus, string> = {
-  open: "bg-amber-tint text-amber-deep",
+  open: "bg-amber-tint text-amber-ink",
   paid: "bg-success/10 text-success",
   cancelled: "bg-slate-100 text-slate-600",
   expired: "bg-slate-100 text-slate-600",
@@ -214,7 +214,7 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
 
       {/* Where the money goes */}
       <details className="group rounded-card border border-line bg-white px-6 py-4 text-sm text-charcoal/80 shadow-card">
-        <summary className="cursor-pointer list-none font-semibold text-ink [&::-webkit-details-marker]:hidden">
+        <summary className="-my-4 cursor-pointer list-none py-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
           Where do payments go?
         </summary>
         <div className="mt-3 space-y-2 leading-6">
@@ -304,7 +304,7 @@ function NewRequestForm({ onCreated }: { onCreated: (id: string) => void }) {
         Enter the amount and show the code. The traveler scans it in the KwanPay app, and this page
         turns to Paid as soon as the payment is confirmed.
       </p>
-      <form onSubmit={submit} className="mt-6 grid gap-5 sm:grid-cols-2">
+      <form onSubmit={submit} className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <TextInput label="Amount (USD)" icon={DollarSign} type="number" value={amount} onChange={setAmount} required placeholder="25.00" />
         <SelectInput label="Code valid for" icon={Clock} options={EXPIRY.map(([l]) => l)} value={expiry} onChange={setExpiry} />
         <TextInput label="What it's for" icon={FileText} value={description} onChange={setDescription} optional maxLength={300} placeholder="Airport pickup, 2 people" />
@@ -430,7 +430,7 @@ function ActiveRequest({
         <div className="mt-8 flex flex-col items-center gap-4 text-center">
           <QrImage src={qr} size={300} />
           <p className="flex items-center gap-2 font-medium text-charcoal">
-            <Loader2 size={15} className="animate-spin text-amber-deep" aria-hidden /> Waiting for the traveler to pay
+            <Loader2 size={15} className="animate-spin text-amber-ink" aria-hidden /> Waiting for the traveler to pay
           </p>
           <p className="max-w-md text-sm text-charcoal/70">
             The traveler scans this code with the KwanPay app, or enters{" "}
@@ -489,7 +489,7 @@ function ActiveRequest({
           </div>
           <QrImage src={qr} size={420} />
           <p className="flex items-center gap-2 text-lg font-medium text-charcoal">
-            <Loader2 size={18} className="animate-spin text-amber-deep" aria-hidden /> Scan with the KwanPay app to pay
+            <Loader2 size={18} className="animate-spin text-amber-ink" aria-hidden /> Scan with the KwanPay app to pay
           </p>
         </div>
       ) : null}
@@ -504,7 +504,7 @@ function QrImage({ src, size }: { src: string | null; size: number }) {
     <img src={src} alt="Payment code" width={size} height={size} style={box} className="rounded-card border border-line" />
   ) : (
     <div style={box} className="flex items-center justify-center rounded-card border border-line">
-      <Loader2 className="animate-spin text-amber-deep" aria-hidden />
+      <Loader2 className="animate-spin text-amber-ink" aria-hidden />
     </div>
   );
 }

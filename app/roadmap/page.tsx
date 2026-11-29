@@ -83,7 +83,7 @@ const stages: Stage[] = [
 
 const STATE_STYLE = {
   live: { chip: "bg-success/10 text-success", dot: "bg-success text-white", ring: "border-success/30" },
-  building: { chip: "bg-amber-tint text-amber-deep", dot: "bg-amber text-ink", ring: "border-amber/40" },
+  building: { chip: "bg-amber-tint text-amber-ink", dot: "bg-amber text-ink", ring: "border-amber/40" },
   planned: { chip: "bg-ink/5 text-muted", dot: "bg-white text-muted ring-1 ring-line", ring: "border-line" },
 } as const;
 
@@ -168,7 +168,7 @@ export default function RoadmapPage() {
                     <div className="flex flex-wrap items-center gap-3">
                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${style.chip}`}>{stage.label}</span>
                       {stage.state === "building" ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-deep">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-ink">
                           <CircleDot size={13} aria-hidden /> We are here
                         </span>
                       ) : null}
@@ -176,7 +176,7 @@ export default function RoadmapPage() {
                     <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-ink md:text-3xl">{stage.title}</h2>
                     <p className="mt-2 max-w-2xl leading-7 text-charcoal/75">{stage.summary}</p>
 
-                    <div className="mt-6 grid gap-6 md:grid-cols-2">
+                    <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
                       <ItemList title="For travelers" items={stage.forTravelers} done={mark} />
                       <ItemList title="For businesses" items={stage.forBusinesses} done={mark} />
                     </div>

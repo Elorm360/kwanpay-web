@@ -79,7 +79,7 @@ export default function Navbar() {
           <Link
             href={BUSINESS_PORTAL_PATH}
             aria-current={isCurrent(BUSINESS_PORTAL_PATH) ? "page" : undefined}
-            className="hidden px-3 text-[15px] font-medium text-white/80 hover:text-white md:block"
+            className="hidden px-3 py-3 text-[15px] font-medium text-white/80 hover:text-white md:block"
           >
             Business sign in
           </Link>

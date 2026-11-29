@@ -35,7 +35,7 @@ export default function StartingPoint() {
         operators who host them, then growing across the continent.
       </Lead>
 
-      <ul className="mt-12 grid gap-4 md:grid-cols-3">
+      <ul className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
         {places.map((place) => (
           <li key={place.name} className="rounded-card border border-line p-6 transition duration-300 hover:-translate-y-0.5 hover:shadow-card">
             <h3 className="text-lg font-bold text-ink">{place.name}</h3>
@@ -44,7 +44,7 @@ export default function StartingPoint() {
         ))}
       </ul>
 
-      <div className="mt-14 grid gap-10 lg:grid-cols-2">
+      <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-2">
         <div>
           <h3 className="text-xl font-bold text-ink">What&apos;s live, and what&apos;s next</h3>
           <ol className="mt-6 space-y-5 border-l-2 border-line pl-6">
