@@ -48,8 +48,8 @@ final _options = [
   ),
   _PayOption(
     Icons.storefront_outlined,
-    'Pay a listed business',
-    'Choose from businesses on KwanPay',
+    'Find a business',
+    'Businesses approved on KwanPay',
     () => const PayScreen(),
   ),
   _PayOption(
