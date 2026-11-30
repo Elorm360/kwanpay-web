@@ -150,8 +150,7 @@ Future<Uint8List> buildReceiptPdf(
           pw.SizedBox(height: 4),
           pw.Text(
             'Generated from your KwanPay account on '
-            '${formatReceiptDate(generatedAt ?? DateTime.now())}. '
-            'KwanPay, in partnership with TransVista Africa Ltd.',
+            '${formatReceiptDate(generatedAt ?? DateTime.now())}.',
             style: pw.TextStyle(fontSize: 7.5, color: _muted),
           ),
         ],

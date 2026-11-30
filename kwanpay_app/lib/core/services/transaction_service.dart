@@ -70,13 +70,6 @@ class TransactionService {
     return _transactionFromRpc(data, 'Could not complete the transfer.');
   }
 
-  Future<TransactionModel> payOperatorBill({required String operatorCode, required String accountNumber, required double amount, required String currency, required String reference}) async {
-    final user = currentUser;
-    if (user == null) throw Exception('No authenticated user.');
-    final data = await _supabase.rpc('pay_operator_bill', params: {'p_operator_code': operatorCode.trim(), 'p_account_number': accountNumber.trim(), 'p_amount': amount, 'p_currency': currency, 'p_reference': reference.trim()});
-    return _transactionFromRpc(data, 'Could not complete the payment.');
-  }
-
   TransactionModel _transactionFromRpc(dynamic data, String fallbackMessage) {
     if (data is List && data.isNotEmpty) return TransactionModel.fromJson(Map<String, dynamic>.from(data.first as Map));
     if (data is Map) return TransactionModel.fromJson(Map<String, dynamic>.from(data));

@@ -15,12 +15,6 @@ export const SITE_URL = resolveSiteUrl();
 export const SITE_NAME = "KwanPay";
 export const SITE_TITLE = "KwanPay — Africa's Travel Wallet";
 export const SITE_DESCRIPTION =
-  "Pay for tours, stays and rides in Ghana from one wallet. KwanPay lets travelers pay tourism businesses directly and helps operators get paid faster. Private beta, built with TransVista Africa.";
+  "Pay for tours, stays and rides in Ghana from one wallet. KwanPay lets travelers pay tourism businesses directly and helps operators get paid faster. Private beta in Ghana.";
 export const CONTACT_EMAIL = "contact@kwanpay.app";
 export const LEGAL_ENTITY = "KwanPay Technologies Ltd.";
-
-export const PARTNER = {
-  name: "TransVista Africa",
-  legalName: "TransVista Africa Ltd",
-  url: "https://www.transvistaafrica.com",
-} as const;

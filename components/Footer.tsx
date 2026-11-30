@@ -2,7 +2,7 @@ import Link from "@/components/ui/SiteLink";
 import { ArrowUpRight, Mail } from "lucide-react";
 
 import { Logo } from "@/components/Logo";
-import { CONTACT_EMAIL, LEGAL_ENTITY, PARTNER } from "@/lib/site";
+import { CONTACT_EMAIL, LEGAL_ENTITY } from "@/lib/site";
 
 const LinkedinIcon = () => (
   <svg width={16} height={16} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -41,7 +41,6 @@ const columns: { title: string; links: FooterLinkItem[] }[] = [
     title: "Company",
     links: [
       { label: "Starting in Ghana", href: "/#ghana" },
-      { label: PARTNER.name, href: PARTNER.url, external: true },
       { label: "Contact", href: "/contact" },
       { label: "Business sign in", href: "/business/portal" },
     ],
@@ -100,7 +99,7 @@ export default function Footer() {
             </Link>
             <p className="mt-5 max-w-sm leading-7 text-white/65">
               The travel wallet for Ghana and beyond: pay tours, stays and
-              rides from one balance. Built with {PARTNER.name}.
+              rides from one balance.
             </p>
             <a
               href={`mailto:${CONTACT_EMAIL}`}
