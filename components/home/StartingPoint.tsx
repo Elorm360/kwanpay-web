@@ -1,8 +1,7 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { Eyebrow, Heading, Lead, Section } from "@/components/ui/Section";
-import { PARTNER } from "@/lib/site";
 
 const places = [
   { name: "Accra", note: "City, culture and food. Where most trips begin." },
@@ -68,22 +67,19 @@ export default function StartingPoint() {
         </div>
 
         <aside className="rounded-card bg-ink p-8 text-white">
-          <p className="text-sm font-semibold text-white/60">Our partner</p>
-          <h3 className="mt-3 text-2xl font-bold">{PARTNER.name}</h3>
+          <p className="text-sm font-semibold text-white/60">For businesses</p>
+          <h3 className="mt-3 text-2xl font-bold">Run tours, stays or transport in Ghana?</h3>
           <p className="mt-3 leading-7 text-white/75">
-            A Ghana travel company that plans trips end to end, coordinating
-            tours, transport and stays with vetted local partners. Together
-            we&apos;re bringing simple, trusted payments to the experiences
-            travelers book in Ghana.
+            Apply to take payments with KwanPay. We review every business
+            before it goes live, then you share a code and see each payment
+            arrive, matched to the booking.
           </p>
-          <a
-            href={PARTNER.url}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/business"
             className="mt-6 inline-flex items-center gap-1.5 font-semibold text-amber hover:text-white"
           >
-            Visit transvistaafrica.com <ArrowUpRight size={16} aria-hidden />
-          </a>
+            How it works for businesses <ArrowRight size={16} aria-hidden />
+          </Link>
         </aside>
       </div>
     </Section>

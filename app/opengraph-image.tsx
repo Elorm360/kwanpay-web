@@ -61,7 +61,7 @@ export default function OpengraphImage() {
             color: "rgba(255,255,255,0.7)",
           }}
         >
-          <span>Tours, stays and rides · Built with TransVista Africa</span>
+          <span>Tours, stays and rides · Private beta in Ghana</span>
           <span
             style={{
               padding: "10px 22px",
