@@ -80,7 +80,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final code = _codeController.text.trim();
     final password = _passwordController.text;
 
-    if (code.length < 6 || code.length > 8) {
+    if (code.length != AuthService.emailCodeLength) {
       _show('Enter the code from your email.');
       return;
     }
@@ -142,7 +142,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   autofillHints: const [AutofillHints.oneTimeCode],
                   inputFormatters: [
                     FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(8),
+                    LengthLimitingTextInputFormatter(AuthService.emailCodeLength),
                   ],
                   style: const TextStyle(fontSize: 22, letterSpacing: 6, fontWeight: FontWeight.w600),
                   decoration: InputDecoration(

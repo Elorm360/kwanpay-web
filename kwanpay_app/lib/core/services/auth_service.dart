@@ -109,6 +109,10 @@ class AuthService {
   /// Minimum rules shown to the user before they type, and enforced here.
   static const minPasswordLength = 8;
 
+  /// Digits in the codes Supabase emails for sign-up and password reset.
+  /// Must match Authentication → Email → "Email OTP Length" (currently 6).
+  static const emailCodeLength = 6;
+
   static String? passwordProblem(String password) {
     if (password.length < minPasswordLength) {
       return 'Use at least $minPasswordLength characters.';
