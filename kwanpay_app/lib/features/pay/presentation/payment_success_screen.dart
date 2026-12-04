@@ -23,6 +23,9 @@ class PaymentSuccessScreen extends ConsumerWidget {
   final String? txHash;
   final TransactionModel? transaction;
 
+  /// "about GH₵ 119", shown after a dollar amount for people in Ghana.
+  final String? cediNote;
+
   const PaymentSuccessScreen({
     super.key,
     required this.operatorName,
@@ -30,6 +33,7 @@ class PaymentSuccessScreen extends ConsumerWidget {
     required this.currency,
     this.txHash,
     this.transaction,
+    this.cediNote,
   });
 
   @override
@@ -50,7 +54,8 @@ class PaymentSuccessScreen extends ConsumerWidget {
               Text('Payment made', style: AppTextStyles.headline),
               const SizedBox(height: 12),
               Text(
-                'You paid $currency ${amount.toStringAsFixed(2)} to\n$operatorName',
+                'You paid $currency ${amount.toStringAsFixed(2)}'
+                '${cediNote == null ? '' : ' ($cediNote)'} to\n$operatorName',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.body,
               ),

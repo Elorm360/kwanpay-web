@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/cedis.dart';
 
 /// Home's money card, kept to what matters: one balance and two actions.
 /// Every balance, and the wallet ID for receiving, are one tap away.
@@ -21,6 +22,9 @@ class BalanceCard extends StatefulWidget {
   final VoidCallback onPay;
   final VoidCallback onAddMoney;
 
+  /// Cedis per dollar today; when known, test dollars lead in cedis.
+  final double? cediRate;
+
   const BalanceCard({
     super.key,
     required this.testDollars,
@@ -30,6 +34,7 @@ class BalanceCard extends StatefulWidget {
     required this.walletId,
     required this.onPay,
     required this.onAddMoney,
+    this.cediRate,
   });
 
   @override
@@ -52,6 +57,7 @@ class _BalanceCardState extends State<BalanceCard> {
         walletBalances: widget.walletBalances,
         pendingCedis: widget.pendingCedis,
         walletId: widget.walletId,
+        cediRate: widget.cediRate,
       ),
     );
   }
@@ -65,6 +71,10 @@ class _BalanceCardState extends State<BalanceCard> {
     final testLeads = headline == HomeHeadline.testDollars;
     final code = testLeads ? 'USD' : 'GHS';
     final amount = testLeads ? (widget.testDollars ?? 0) : (widget.walletBalances['GHS'] ?? 0);
+    // Test dollars read in cedis for people in Ghana, dollars underneath.
+    final cedis = testLeads ? approxCedis(amount, widget.cediRate) : null;
+    final headlineText = cedis ?? '$code ${amount.toStringAsFixed(2)}';
+    final hiddenText = cedis != null ? 'GH₵ ••••' : '$code ••••';
     final loading = widget.testDollarsLoading &&
         widget.testDollars == null &&
         !widget.walletBalances.values.any((a) => a > 0);
@@ -121,7 +131,7 @@ class _BalanceCardState extends State<BalanceCard> {
                       else
                         Flexible(
                           child: Text(
-                            _hidden ? '$code ••••' : '$code ${amount.toStringAsFixed(2)}',
+                            _hidden ? hiddenText : headlineText,
                             style: AppTextStyles.headline.copyWith(color: Colors.white, fontSize: 34),
                           ),
                         ),
@@ -132,6 +142,11 @@ class _BalanceCardState extends State<BalanceCard> {
                 ),
               ),
             ),
+            if (cedis != null)
+              Text(
+                _hidden ? 'USD •••• · test money' : 'USD ${amount.toStringAsFixed(2)} · test money',
+                style: AppTextStyles.caption.copyWith(color: Colors.white70),
+              ),
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: [
@@ -178,21 +193,30 @@ class _BalancesSheet extends StatelessWidget {
   final Map<String, double> walletBalances;
   final double pendingCedis;
   final String? walletId;
+  final double? cediRate;
 
   const _BalancesSheet({
     required this.testDollars,
     required this.walletBalances,
     required this.pendingCedis,
     required this.walletId,
+    this.cediRate,
   });
 
   static const _names = {'GHS': 'Cedis', 'USD': 'Dollars', 'NGN': 'Naira'};
 
   @override
   Widget build(BuildContext context) {
+    final testCedis = testDollars == null ? null : aboutCedis(testDollars!, cediRate);
     final rows = <(String, String, String?)>[
       if (testDollars != null)
-        ('Test dollars', 'USD ${testDollars!.toStringAsFixed(2)}', 'For paying businesses in the beta'),
+        (
+          'Test dollars',
+          'USD ${testDollars!.toStringAsFixed(2)}',
+          testCedis == null
+              ? 'For paying businesses in the beta'
+              : 'That is $testCedis, for paying businesses in the beta',
+        ),
       for (final entry in walletBalances.entries)
         if (entry.value > 0)
           (_names[entry.key] ?? entry.key, '${entry.key} ${entry.value.toStringAsFixed(2)}', null),

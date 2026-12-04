@@ -70,7 +70,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
 
   Future<void> _verifyCode([String? value]) async {
     final token = (value ?? _codeController.text).trim();
-    if (token.length < 6 || token.length > 8) {
+    if (token.length != AuthService.emailCodeLength) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter the verification code from your email.')),
       );
@@ -187,7 +187,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               ),
               const SizedBox(height: 20),
               const Text(
-                'Enter the 8-digit verification code we sent to:',
+                'Enter the ${AuthService.emailCodeLength}-digit code we sent to:',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.body,
               ),

@@ -22,6 +22,9 @@
 // POST { "action": "pay-request", "reference": "KWP-REQ-..." }
 //   Pays a business's QR payment request from the traveler's DFNS wallet,
 //   verifies it on Horizon and marks the request paid.
+// POST { "action": "claim-test-money" } (signed-in user with an opened wallet)
+//   Private beta: sends the tester's one-time free test dollars (Testnet USDC,
+//   no real value), bought with the sponsor's test XLM. Also runs on activation.
 // POST { "action": "check-request", "reference": "KWP-REQ-..." } (business owner)
 //   Finds a payment for the request on Stellar from any wallet and marks it
 //   paid once verified.
@@ -47,8 +50,10 @@ import {
   findIncomingByMemo,
   findPaymentByMemo,
   memoHashHex,
+  quoteTestUsdcForXlm,
   sponsoredUsdcPayment,
   sponsoredUsdcPaymentWithMemo,
+  sponsorSendsTestUsdc,
   usdcBalance,
   verifyUsdcPayment,
 } from "../_shared/stellar-payment.ts";
@@ -276,6 +281,79 @@ async function withSponsoredActivation<T>(
   }
 }
 
+// Private beta: every tester's wallet gets free test dollars once, so
+// nobody has to use a faucet website. BETA_TEST_MONEY_USDC sets the amount
+// (default 50; 0 turns it off). Testnet USDC has no real value.
+function betaTestMoneyAmount() {
+  const amount = Number(Deno.env.get("BETA_TEST_MONEY_USDC") ?? "50");
+  return Number.isFinite(amount) && amount > 0 ? Math.min(amount, 500) : 0;
+}
+
+type Grant =
+  | { granted: true; amount: number; txHash: string }
+  | { granted: false; reason: "already" | "off" | "unavailable" };
+
+async function grantTestMoney(admin: Admin, userId: string, address: string): Promise<Grant> {
+  const amount = betaTestMoneyAmount();
+  if (!amount) return { granted: false, reason: "off" };
+
+  // The row reserves the grant first: the primary key makes it once only.
+  const { error: reserveError } = await admin
+    .from("beta_test_money_grants")
+    .insert({ user_id: userId, amount });
+  if (reserveError) {
+    if (reserveError.code === "23505") return { granted: false, reason: "already" };
+    console.error("Test money reservation failed:", reserveError);
+    return { granted: false, reason: "unavailable" };
+  }
+  const giveBack = () => admin.from("beta_test_money_grants").delete().eq("user_id", userId).is("tx_hash", null);
+
+  try {
+    const sponsor = await ensureSponsor(admin);
+    const destAmount = amount.toFixed(2);
+    const quote = await quoteTestUsdcForXlm(destAmount);
+    const sponsorAccount = await horizonAccount(sponsor.address);
+    if (!quote || !sponsorAccount || spendableXlm(sponsorAccount) < quote.xlm * 1.2 + ACTIVATION_COST_XLM) {
+      console.error("No test money route or sponsor too low:", quote?.xlm ?? null);
+      await giveBack();
+      return { granted: false, reason: "unavailable" };
+    }
+    const txHash = await sponsorSendsTestUsdc(
+      { walletId: sponsor.provider_wallet_id, address: sponsor.address },
+      address,
+      destAmount,
+      quote,
+    );
+    await admin.from("beta_test_money_grants").update({ tx_hash: txHash }).eq("user_id", userId);
+    return { granted: true, amount, txHash };
+  } catch (error) {
+    console.error("Test money grant failed:", error);
+    await giveBack();
+    return { granted: false, reason: "unavailable" };
+  }
+}
+
+// The signed-in tester asks for their one-time test dollars. Safe to repeat.
+async function claimTestMoney(req: Request) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+
+  const { data: wallet } = await admin
+    .from("user_stellar_wallets")
+    .select("address, activated_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!wallet?.address || !wallet.activated_at) {
+    return json({ error: "Set up your wallet first" }, 409);
+  }
+
+  const grant = await grantTestMoney(admin, user.id, wallet.address);
+  if (grant.granted) return json(grant);
+  if (grant.reason === "already") return json({ granted: false, already: true });
+  if (grant.reason === "off") return json({ error: "Free test money is turned off right now" }, 409);
+  return json({ error: "We couldn't send test money just now. Try again in a moment." }, 503);
+}
+
 async function setupSponsor(req: Request) {
   const { user, admin } = await signedInUser(req);
   if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
@@ -330,7 +408,10 @@ async function activateWallet(req: Request) {
       .select(columns)
       .single();
     if (error) return json({ error: "Activated on Stellar but could not be saved", txHash }, 500);
-    return json({ wallet: saved, activated: true });
+    // A brand-new wallet gets its beta test money straight away. Best
+    // effort: if it fails, the app's Test money card can ask again.
+    const testMoney = txHash ? await grantTestMoney(admin, user.id, wallet.address) : null;
+    return json({ wallet: saved, activated: true, testMoney });
   } catch (error) {
     return json(describeAny(error), 502);
   }
@@ -753,5 +834,6 @@ Deno.serve(async (req) => {
   if (action === "ensure-business-wallet") return ensureBusinessWallet(req);
   if (action === "pay-request") return payRequest(req, body);
   if (action === "check-request") return checkRequest(req, body);
+  if (action === "claim-test-money") return claimTestMoney(req);
   return json({ error: "Unknown action" }, 400);
 });
