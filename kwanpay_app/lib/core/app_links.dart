@@ -2,7 +2,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// The KwanPay website, where help, contact and legal pages live.
 class AppLinks {
-  static const site = 'https://kwanpay.vercel.app';
+  static const site = 'https://www.kwanpay.app';
   static const faq = '$site/#faq';
   static const contact = '$site/contact?topic=traveler';
   static const privacy = '$site/privacy';
