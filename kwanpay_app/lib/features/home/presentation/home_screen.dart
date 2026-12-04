@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../auth/widgets/dashboard_header.dart';
+import '../../../core/providers/cedi_rate_provider.dart';
 import '../../../core/providers/test_dollars_provider.dart';
 import '../../pay/widgets/pay_options_sheet.dart';
 import '../widgets/balance_card.dart';
@@ -137,6 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     walletId: dashboard.wallet?.walletId,
                     onPay: _pay,
                     onAddMoney: _openAddFunds,
+                    cediRate: ref.watch(cediRateProvider).valueOrNull,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),

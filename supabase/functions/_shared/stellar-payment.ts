@@ -110,6 +110,66 @@ export async function sponsoredUsdcPayment(
   return sponsoredUsdcPaymentWithMemo(sponsor, user, destination, amount, await memoHashHex(reference));
 }
 
+/// Testnet only: the cheapest way, right now, to deliver [amount] test USDC
+/// for XLM on the Stellar test network's exchange. Returns the XLM it costs
+/// and the path to send it through, or null if there is no route.
+export async function quoteTestUsdcForXlm(amount: string): Promise<{ xlm: number; path: Asset[] } | null> {
+  const query = new URLSearchParams({
+    source_assets: "native",
+    destination_asset_type: "credit_alphanum4",
+    destination_asset_code: "USDC",
+    destination_asset_issuer: TESTNET.usdcIssuer,
+    destination_amount: amount,
+  });
+  const res = await fetch(`${TESTNET.horizon}/paths/strict-receive?${query}`);
+  if (!res.ok) throw new HorizonError(`Horizon returned ${res.status} for a test money route`);
+  const records = ((await res.json())?._embedded?.records ?? []) as Json[];
+  let best: Json | null = null;
+  for (const r of records) {
+    if (r.source_asset_type !== "native") continue;
+    if (!best || Number(r.source_amount) < Number(best.source_amount)) best = r;
+  }
+  if (!best) return null;
+  const path = ((best.path ?? []) as Json[]).map((p) =>
+    p.asset_type === "native" ? Asset.native() : new Asset(String(p.asset_code), String(p.asset_issuer))
+  );
+  return { xlm: Number(best.source_amount), path };
+}
+
+/// Testnet only: [sponsor] converts some of its test XLM into exactly
+/// [amount] test USDC and delivers it to [destination] in one operation.
+/// Only the sponsor signs. Returns the transaction hash.
+export async function sponsorSendsTestUsdc(
+  sponsor: Party,
+  destination: string,
+  amount: string,
+  quote: { xlm: number; path: Asset[] },
+): Promise<string> {
+  const sponsorAccount = await horizonAccount(sponsor.address);
+  if (!sponsorAccount) throw new HorizonError("The sponsor account is not on Stellar");
+
+  // Allow 20% for the price moving between quote and submit.
+  const sendMax = (quote.xlm * 1.2).toFixed(7);
+  const tx = new TransactionBuilder(
+    new Account(sponsor.address, String(sponsorAccount.sequence)),
+    { fee: "1000", networkPassphrase: TESTNET.passphrase },
+  )
+    .addOperation(Operation.pathPaymentStrictReceive({
+      sendAsset: Asset.native(),
+      sendMax,
+      destination,
+      destAsset: new Asset("USDC", TESTNET.usdcIssuer),
+      destAmount: amount,
+      path: quote.path,
+    }))
+    .addMemo(Memo.text("KwanPay beta test money"))
+    .setTimeout(300)
+    .build();
+
+  await signWithDfns(tx, sponsor.walletId, sponsor.address);
+  return await submit(tx);
+}
+
 /// As [sponsoredUsdcPayment], with the 32-byte hash memo given as hex.
 export async function sponsoredUsdcPaymentWithMemo(
   sponsor: Party,

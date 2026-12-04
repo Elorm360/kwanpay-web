@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../core/providers/cedi_rate_provider.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/services/stellar/payment_request_service.dart';
 import '../../../core/services/stellar/recoverable_wallet_service.dart';
@@ -9,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/cedis.dart';
 import '../../../core/utils/display_currency.dart';
 import '../../../core/utils/money_error.dart';
 import '../../../core/widgets/kwan_text_field.dart';
@@ -31,6 +33,12 @@ class PayRequestScreen extends ConsumerStatefulWidget {
 }
 
 class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
+  /// " (about GH₵ 119)" after a dollar amount, or nothing without a rate.
+  String _cedisNote(double dollars) {
+    final about = aboutCedis(dollars, ref.read(cediRateProvider).valueOrNull);
+    return about == null ? '' : ' ($about)';
+  }
+
   final _service = PaymentRequestService();
   final _wallets = RecoverableWalletService();
   final _codeController = TextEditingController();
@@ -130,6 +138,9 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
             amount: request.amount,
             currency: displayCurrency(request.assetCode),
             txHash: hash,
+            cediNote: displayCurrency(request.assetCode) == 'USD'
+                ? aboutCedis(request.amount, ref.read(cediRateProvider).valueOrNull)
+                : null,
           ),
         ),
       );
@@ -189,7 +200,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
             ),
             if (request != null) ...[
               const SizedBox(height: AppSpacing.xl),
-              _RequestCard(request: request),
+              _RequestCard(request: request, cediRate: ref.watch(cediRateProvider).valueOrNull),
               const SizedBox(height: AppSpacing.lg),
               if (request.canPay)
                 IgnorePointer(
@@ -219,7 +230,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
               Text(
                 _available == null
                     ? 'Paid in test dollars during the private beta. KwanPay covers the fee and confirms the payment before it shows as paid.'
-                    : 'Test dollars available: USD ${_available!.toStringAsFixed(2)}. KwanPay covers the fee and confirms the payment before it shows as paid.',
+                    : 'Test dollars available: USD ${_available!.toStringAsFixed(2)}${_cedisNote(_available!)}. KwanPay covers the fee and confirms the payment before it shows as paid.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textSecondary,
@@ -251,8 +262,9 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
 
 class _RequestCard extends StatelessWidget {
   final PaymentRequest request;
+  final double? cediRate;
 
-  const _RequestCard({required this.request});
+  const _RequestCard({required this.request, this.cediRate});
 
   @override
   Widget build(BuildContext context) {
@@ -283,6 +295,11 @@ class _RequestCard extends StatelessWidget {
             displayAmount(request.amount, request.assetCode),
             style: AppTextStyles.headline.copyWith(color: Colors.white),
           ),
+          if (displayCurrency(request.assetCode) == 'USD' && aboutCedis(request.amount, cediRate) != null)
+            Text(
+              "That is ${aboutCedis(request.amount, cediRate)} at today's rate",
+              style: AppTextStyles.body.copyWith(color: Colors.white70),
+            ),
           if (request.description != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(

@@ -102,6 +102,19 @@ class RecoverableWalletService {
     return _balances.getUsdcAmount(address);
   }
 
+  /// Private beta: asks KwanPay for this tester's one-time free test
+  /// dollars. Returns the amount sent, or 0 if they already had them.
+  Future<double> claimTestMoney() async {
+    final data = await _invoke(
+      {'action': 'claim-test-money'},
+      "We couldn't send test money just now. Try again in a moment.",
+    );
+    if (data['granted'] == true) {
+      return (data['amount'] as num?)?.toDouble() ?? 0;
+    }
+    return 0;
+  }
+
   Future<RecoverableWallet> _call(String action, String fallback) async {
     final data = await _invoke({'action': action}, fallback);
     if (data['wallet'] is Map) {
