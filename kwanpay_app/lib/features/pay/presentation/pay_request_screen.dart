@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/providers/cedi_rate_provider.dart';
+import '../../../core/providers/test_dollars_provider.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/services/stellar/payment_request_service.dart';
 import '../../../core/services/stellar/recoverable_wallet_service.dart';
@@ -138,6 +139,9 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
       }
       final hash = await _service.pay(request.reference);
       await ref.read(walletDashboardProvider.notifier).refresh();
+      // Test dollars are read from Stellar separately; reload them too so
+      // Home shows the lower balance straight away.
+      ref.invalidate(testDollarsProvider);
       if (!mounted) return;
       Navigator.pushReplacement(
         context,

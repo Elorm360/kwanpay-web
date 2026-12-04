@@ -363,7 +363,9 @@ async function ensureDemoBusiness(admin: Admin): Promise<{ id: string; address: 
     if (listError) throw new DfnsError("Could not look up the demo café owner", 500);
     let owner = listed.users.find((u) => u.email?.toLowerCase() === DEMO_OWNER_EMAIL);
     if (!owner) {
-      const password = crypto.randomUUID() + crypto.randomUUID();
+      // Random and never stored. Meets the project's password rules (lower
+      // and upper case, a digit, a symbol) within the 72-character limit.
+      const password = `Kp7!${crypto.randomUUID()}${crypto.randomUUID().toUpperCase().slice(0, 20)}`;
       const { data: created, error } = await admin.auth.admin.createUser({
         email: DEMO_OWNER_EMAIL,
         password,
