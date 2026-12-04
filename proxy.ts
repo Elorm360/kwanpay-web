@@ -5,16 +5,11 @@ import {
   ADMIN_SESSION_COOKIE,
   verifyAdminSessionToken,
 } from "@/lib/admin-session";
+import { retiredHostRedirect } from "@/lib/site";
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.hostname === "transvista-landing.vercel.app") {
-    const destination = request.nextUrl.clone();
-    destination.hostname = "kwanpay.vercel.app";
-    destination.protocol = "https:";
-    destination.port = "";
-
-    return NextResponse.redirect(destination, 308);
-  }
+  const moved = retiredHostRedirect(request.nextUrl);
+  if (moved) return NextResponse.redirect(moved, 308);
 
   const isAdminPath = request.nextUrl.pathname.startsWith("/admin");
   if (!isAdminPath) return NextResponse.next();
