@@ -115,6 +115,16 @@ class RecoverableWalletService {
     return 0;
   }
 
+  /// Private beta: a payment code from KwanPay Demo Café to try paying
+  /// with test dollars. Returns the code (KWP-REQ-…).
+  Future<String> demoPaymentCode() async {
+    const fallback = "The demo café isn't ready just now. Try again in a moment.";
+    final data = await _invoke({'action': 'demo-payment'}, fallback);
+    final reference = data['reference'];
+    if (reference is String && reference.startsWith('KWP-REQ-')) return reference;
+    throw Exception(fallback);
+  }
+
   Future<RecoverableWallet> _call(String action, String fallback) async {
     final data = await _invoke({'action': action}, fallback);
     if (data['wallet'] is Map) {

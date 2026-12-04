@@ -25,6 +25,9 @@
 // POST { "action": "claim-test-money" } (signed-in user with an opened wallet)
 //   Private beta: sends the tester's one-time free test dollars (Testnet USDC,
 //   no real value), bought with the sponsor's test XLM. Also runs on activation.
+// POST { "action": "demo-payment" } (signed-in user)
+//   Private beta: a payment code from KwanPay Demo Café for the tester to pay
+//   with test dollars (their open one, or a new one). Sets the café up once.
 // POST { "action": "check-request", "reference": "KWP-REQ-..." } (business owner)
 //   Finds a payment for the request on Stellar from any wallet and marks it
 //   paid once verified.
@@ -330,6 +333,127 @@ async function grantTestMoney(admin: Admin, userId: string, address: string): Pr
     console.error("Test money grant failed:", error);
     await giveBack();
     return { granted: false, reason: "unavailable" };
+  }
+}
+
+// Private beta: "Try a demo payment". KwanPay Demo Café is an approved
+// business with its own Testnet receiving wallet, owned by a system account
+// nobody can sign in to (random password, never stored), and marked
+// is_demo so it stays off the business list. Set up on first use.
+const DEMO_OWNER_EMAIL = "demo-cafe@kwanpay.app";
+const DEMO_MENU: Array<[string, number]> = [
+  ["Jollof rice and a cold drink", 6.5],
+  ["Coffee and a meat pie", 3.2],
+  ["Kelewele and grilled tilapia", 9.8],
+  ["Fresh coconut", 1.5],
+  ["Waakye with egg and shito", 4.75],
+];
+
+async function ensureDemoBusiness(admin: Admin): Promise<{ id: string; address: string }> {
+  const { data: existing } = await admin
+    .from("businesses")
+    .select("id, stellar_receiving_key, receiving_wallet_id")
+    .eq("is_demo", true)
+    .maybeSingle();
+  if (existing?.stellar_receiving_key) return { id: existing.id, address: existing.stellar_receiving_key };
+
+  let businessId = existing?.id as string | undefined;
+  if (!businessId) {
+    const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (listError) throw new DfnsError("Could not look up the demo café owner", 500);
+    let owner = listed.users.find((u) => u.email?.toLowerCase() === DEMO_OWNER_EMAIL);
+    if (!owner) {
+      const password = crypto.randomUUID() + crypto.randomUUID();
+      const { data: created, error } = await admin.auth.admin.createUser({
+        email: DEMO_OWNER_EMAIL,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: "KwanPay Demo Café", system: true },
+      });
+      if (error || !created.user) throw new DfnsError("Could not create the demo café owner", 500);
+      owner = created.user;
+    }
+    const { data: inserted, error: insertError } = await admin
+      .from("businesses")
+      .insert({
+        owner_id: owner.id,
+        display_name: "KwanPay Demo Café",
+        category: "food",
+        country: "GH",
+        city: "Accra",
+        contact_email: "contact@kwanpay.app",
+        status: "approved",
+        reviewed_at: new Date().toISOString(),
+        is_demo: true,
+      })
+      .select("id")
+      .single();
+    if (insertError || !inserted) throw new DfnsError("Could not create the demo café", 500);
+    businessId = inserted.id;
+  }
+
+  const sponsor = await ensureSponsor(admin);
+  let walletId: string | null = (existing?.receiving_wallet_id as string | null) ?? null;
+  let address: string | null = null;
+  if (walletId) {
+    const w = await dfnsGet(`/wallets/${walletId}`);
+    address = typeof w.address === "string" ? w.address : null;
+  } else {
+    const w = await dfnsPost("/wallets", {
+      network: NETWORK,
+      name: "kwanpay-demo-cafe",
+      externalId: "kwanpay-demo-cafe",
+    });
+    walletId = String(w.id);
+    address = typeof w.address === "string" ? w.address : null;
+    if (!address) {
+      const fresh = await dfnsGet(`/wallets/${walletId}`);
+      address = typeof fresh.address === "string" ? fresh.address : null;
+    }
+  }
+  if (!walletId || !address) throw new DfnsError("DFNS has not assigned the demo café an address yet", 502);
+
+  let txHash: string | null = null;
+  const onChain = await horizonAccount(address);
+  if (!onChain) {
+    const party = { walletId, address };
+    const opened = await withSponsoredActivation(admin, sponsor.address, "business", String(businessId), () =>
+      sponsoredActivation({ walletId: sponsor.provider_wallet_id, address: sponsor.address }, party));
+    if ("paused" in opened) throw new DfnsError(opened.paused, 503);
+    txHash = opened.result;
+  }
+  const { error } = await admin.rpc("set_business_receiving_wallet", {
+    p_business_id: businessId,
+    p_wallet_id: walletId,
+    p_address: address,
+    p_activation_tx_hash: txHash,
+  });
+  if (error) throw new DfnsError("Demo café wallet created but could not be saved", 500);
+  return { id: String(businessId), address };
+}
+
+// A payment code from the demo café for the signed-in tester: their open
+// one if they have it, otherwise a new one for something on the menu.
+async function demoPayment(req: Request) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+
+  try {
+    await ensureDemoBusiness(admin);
+    const [item, price] = DEMO_MENU[Math.floor(Math.random() * DEMO_MENU.length)];
+    const { data, error } = await admin.rpc("create_demo_payment_request", {
+      p_payer: user.id,
+      p_amount: price,
+      p_description: item,
+    });
+    const request = Array.isArray(data) ? data[0] : data;
+    if (error || !request?.reference) {
+      console.error("demo payment request failed:", error);
+      return json({ error: "The demo café isn't ready just now. Try again in a moment." }, 503);
+    }
+    return json({ reference: request.reference, amount: Number(request.amount), description: request.description });
+  } catch (error) {
+    return json(describeAny(error), 502);
   }
 }
 
@@ -835,5 +959,6 @@ Deno.serve(async (req) => {
   if (action === "pay-request") return payRequest(req, body);
   if (action === "check-request") return checkRequest(req, body);
   if (action === "claim-test-money") return claimTestMoney(req);
+  if (action === "demo-payment") return demoPayment(req);
   return json({ error: "Unknown action" }, 400);
 });

@@ -6,6 +6,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../business/presentation/business_home_screen.dart';
+import '../../../core/services/stellar/recoverable_wallet_service.dart';
+import '../../../core/utils/money_error.dart';
 import '../models/listed_business.dart';
 import 'pay_request_screen.dart';
 
@@ -42,6 +44,28 @@ class _PayScreenState extends State<PayScreen> {
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  bool _demoBusy = false;
+
+  /// Private beta: gets a code from KwanPay Demo Café and opens it, so a
+  /// tester can try a whole payment with test dollars on their own.
+  Future<void> _tryDemo() async {
+    if (_demoBusy) return;
+    setState(() => _demoBusy = true);
+    try {
+      final code = await RecoverableWalletService().demoPaymentCode();
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => PayRequestScreen(initialCode: code)),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(moneyErrorMessage(error))));
+    } finally {
+      if (mounted) setState(() => _demoBusy = false);
+    }
   }
 
   void _openCode({bool scan = false}) => Navigator.push(
@@ -174,6 +198,8 @@ class _PayScreenState extends State<PayScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpacing.md),
+              _DemoPaymentCard(busy: _demoBusy, onTap: _tryDemo),
               const SizedBox(height: AppSpacing.xl),
               Text(
                 'Businesses on KwanPay',
@@ -282,6 +308,65 @@ class _PayScreenState extends State<PayScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// "New here? Try a demo payment": pay a pretend café with test dollars.
+class _DemoPaymentCard extends StatelessWidget {
+  final bool busy;
+  final VoidCallback onTap;
+
+  const _DemoPaymentCard({required this.busy, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.primary,
+      borderRadius: BorderRadius.circular(AppRadius.large),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        onTap: busy ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md + 2),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(AppRadius.small),
+                ),
+                child: busy
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                      )
+                    : const Icon(Icons.local_cafe_outlined, color: AppColors.accent),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      busy ? 'Getting a code from the café…' : 'New here? Try a demo payment',
+                      style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700, color: Colors.white),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Pay KwanPay Demo Café with your test money and see how paying works.',
+                      style: AppTextStyles.caption.copyWith(color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -26,7 +26,10 @@ class PayRequestScreen extends ConsumerStatefulWidget {
   /// Open the camera straight away (chosen "Scan a code" from Pay).
   final bool startWithScan;
 
-  const PayRequestScreen({super.key, this.startWithScan = false});
+  /// A code to look up straight away (a demo payment from the demo café).
+  final String? initialCode;
+
+  const PayRequestScreen({super.key, this.startWithScan = false, this.initialCode});
 
   @override
   ConsumerState<PayRequestScreen> createState() => _PayRequestScreenState();
@@ -54,7 +57,13 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
   void initState() {
     super.initState();
     _loadAvailable();
-    if (widget.startWithScan) {
+    final code = widget.initialCode;
+    if (code != null && code.isNotEmpty) {
+      _codeController.text = code;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _lookUp(code);
+      });
+    } else if (widget.startWithScan) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _scan();
       });
