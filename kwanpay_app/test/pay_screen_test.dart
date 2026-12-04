@@ -44,6 +44,7 @@ void main() {
     expect(find.text("Enono's Eatery"), findsOneWidget);
     expect(find.text('Food and drink · Accra, Ghana'), findsOneWidget);
     expect(find.textContaining('TransVista'), findsNothing);
+    expect(find.text('New here? Try a demo payment'), findsOneWidget);
   });
 
   testWidgets('tapping a business explains how to pay it', (tester) async {

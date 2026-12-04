@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/providers/cedi_rate_provider.dart';
+import '../../../core/providers/test_dollars_provider.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/services/stellar/payment_request_service.dart';
 import '../../../core/services/stellar/recoverable_wallet_service.dart';
@@ -26,7 +27,10 @@ class PayRequestScreen extends ConsumerStatefulWidget {
   /// Open the camera straight away (chosen "Scan a code" from Pay).
   final bool startWithScan;
 
-  const PayRequestScreen({super.key, this.startWithScan = false});
+  /// A code to look up straight away (a demo payment from the demo café).
+  final String? initialCode;
+
+  const PayRequestScreen({super.key, this.startWithScan = false, this.initialCode});
 
   @override
   ConsumerState<PayRequestScreen> createState() => _PayRequestScreenState();
@@ -54,7 +58,13 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
   void initState() {
     super.initState();
     _loadAvailable();
-    if (widget.startWithScan) {
+    final code = widget.initialCode;
+    if (code != null && code.isNotEmpty) {
+      _codeController.text = code;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _lookUp(code);
+      });
+    } else if (widget.startWithScan) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _scan();
       });
@@ -129,6 +139,9 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
       }
       final hash = await _service.pay(request.reference);
       await ref.read(walletDashboardProvider.notifier).refresh();
+      // Test dollars are read from Stellar separately; reload them too so
+      // Home shows the lower balance straight away.
+      ref.invalidate(testDollarsProvider);
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
