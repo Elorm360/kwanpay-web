@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 
@@ -21,7 +22,8 @@ class OtpCodeField extends StatelessWidget {
       autofocus: true,
       keyboardType: TextInputType.number,
       textAlign: TextAlign.center,
-      maxLength: 8,
+      maxLength: AuthService.emailCodeLength,
+      autofillHints: const [AutofillHints.oneTimeCode],
       style: const TextStyle(
         fontSize: 26,
         fontWeight: FontWeight.w700,
@@ -33,7 +35,7 @@ class OtpCodeField extends StatelessWidget {
       ],
       decoration: InputDecoration(
         counterText: '',
-        hintText: '00000000',
+        hintText: '0' * AuthService.emailCodeLength,
         hintStyle: TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w700,
@@ -56,7 +58,7 @@ class OtpCodeField extends StatelessWidget {
         ),
       ),
       onChanged: (value) {
-        if (value.length == 8) {
+        if (value.length == AuthService.emailCodeLength) {
           onCompleted?.call(value);
         }
       },

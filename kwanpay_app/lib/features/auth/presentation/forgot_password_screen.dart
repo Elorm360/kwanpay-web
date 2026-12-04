@@ -78,7 +78,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               Text('Reset your password', style: AppTextStyles.headline),
               const SizedBox(height: 12),
               const Text(
-                "Enter your account email. We'll send an 8-digit code you can use to set a new password.",
+                "Enter your account email. We'll send a ${AuthService.emailCodeLength}-digit code you can use to set a new password.",
                 style: AppTextStyles.body,
               ),
               const SizedBox(height: 32),
