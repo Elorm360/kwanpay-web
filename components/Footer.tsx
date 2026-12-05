@@ -2,7 +2,7 @@ import Link from "@/components/ui/SiteLink";
 import { ArrowUpRight, Mail } from "lucide-react";
 
 import { Logo } from "@/components/Logo";
-import { CONTACT_EMAIL, LEGAL_ENTITY } from "@/lib/site";
+import { CONTACT_EMAIL, LEGAL_ENTITY, SOCIAL_LINKS } from "@/lib/site";
 
 const LinkedinIcon = () => (
   <svg width={16} height={16} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -10,11 +10,9 @@ const LinkedinIcon = () => (
   </svg>
 );
 
-const InstagramIcon = () => (
-  <svg width={16} height={16} viewBox="0 0 24 24" fill="none" aria-hidden>
-    <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" strokeWidth="2" />
-    <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
-    <circle cx="17.5" cy="6.5" r="1.3" fill="currentColor" />
+const TikTokIcon = () => (
+  <svg width={16} height={16} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z" />
   </svg>
 );
 
@@ -56,12 +54,12 @@ const columns: { title: string; links: FooterLinkItem[] }[] = [
   },
 ];
 
-// Add real profile URLs here; icons render only once a URL is set, so the
-// footer never shows dead social links.
+// Icons render only for profiles with a URL, so the footer never shows
+// dead social links.
 const socials = [
-  { label: "KwanPay on LinkedIn", icon: LinkedinIcon, href: "" },
-  { label: "KwanPay on Instagram", icon: InstagramIcon, href: "" },
-  { label: "KwanPay on X", icon: XIcon, href: "" },
+  { label: "KwanPay on X", icon: XIcon, href: SOCIAL_LINKS.x },
+  { label: "KwanPay on TikTok", icon: TikTokIcon, href: SOCIAL_LINKS.tiktok },
+  { label: "KwanPay on LinkedIn", icon: LinkedinIcon, href: SOCIAL_LINKS.linkedin },
 ].filter((social) => social.href);
 
 function FooterLink({ label, href, external }: FooterLinkItem) {
