@@ -30,3 +30,10 @@ export const SITE_DESCRIPTION =
   "Pay for tours, stays and rides in Ghana from one wallet. KwanPay lets travelers pay tourism businesses directly and helps operators get paid faster. Private beta in Ghana.";
 export const CONTACT_EMAIL = "contact@kwanpay.app";
 export const LEGAL_ENTITY = "KwanPay Technologies Ltd.";
+
+/** KwanPay's official social profiles: the footer and search engines use these. */
+export const SOCIAL_LINKS = {
+  x: "https://x.com/kwanpay_africa",
+  tiktok: "https://www.tiktok.com/@kwanpay.app",
+  linkedin: "https://www.linkedin.com/company/145199238/",
+} as const;

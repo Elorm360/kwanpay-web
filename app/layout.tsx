@@ -9,6 +9,7 @@ import {
   SITE_NAME,
   SITE_TITLE,
   SITE_URL,
+  SOCIAL_LINKS,
 } from "@/lib/site";
 import "./globals.css";
 
@@ -34,6 +35,7 @@ const organizationJsonLd = {
       logo: `${SITE_URL}/icon.svg`,
       email: CONTACT_EMAIL,
       areaServed: "Africa",
+      sameAs: Object.values(SOCIAL_LINKS),
     },
     {
       "@type": "WebSite",
