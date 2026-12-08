@@ -24,6 +24,7 @@ import '../widgets/profile_info_card.dart';
 import '../widgets/profile_section.dart';
 import '../widgets/profile_tile.dart';
 import 'edit_profile_screen.dart';
+import '../../feedback/feedback_screen.dart';
 import 'payment_methods_screen.dart';
 import '../../business/data/business_models.dart';
 import '../../business/data/business_service.dart';
@@ -284,6 +285,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     title: "Contact us",
                     subtitle: "A real person reads every message",
                     onTap: () => _open(AppLinks.contact),
+                  ),
+                  ProfileTile(
+                    icon: Icons.rate_review_outlined,
+                    title: "Send feedback",
+                    subtitle: "Report a problem or share an idea",
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const FeedbackScreen(screen: "profile")),
+                    ),
                   ),
                 ],
               ),
