@@ -12,3 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Firebase app config (project "kwanpay"). Not committed so the secret
+# scanner stays strict; fetch it with:
+#   firebase apps:sdkconfig ANDROID 1:1027855646099:android:0b72d5864a86bd6e177c66 --project kwanpay -o android/app/google-services.json
+/app/google-services.json

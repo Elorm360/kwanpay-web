@@ -20,6 +20,12 @@ $appId = "1:1027855646099:android:0b72d5864a86bd6e177c66"
 
 Set-Location (Join-Path $PSScriptRoot "..")
 
+# The Firebase config is git-ignored; fetch it if this checkout lacks it.
+if (-not (Test-Path "android/app/google-services.json")) {
+  firebase apps:sdkconfig ANDROID $appId --project kwanpay -o android/app/google-services.json
+  if ($LASTEXITCODE -ne 0) { throw "Could not fetch google-services.json." }
+}
+
 flutter build apk --release
 if ($LASTEXITCODE -ne 0) { throw "The build failed." }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { feedbackUpdateSchema } from "@/lib/feedback-admin";
+import { feedbackUpdateSchema } from "../lib/feedback-admin";
 
 describe("feedbackUpdateSchema", () => {
   it("accepts marking done with a trimmed note", () => {
