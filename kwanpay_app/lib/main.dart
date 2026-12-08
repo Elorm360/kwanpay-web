@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -37,7 +41,36 @@ Future<void> main() async {
     ),
   );
 
+  await _startCrashReporting();
+
   runApp(const ProviderScope(child: KwanPayApp()));
+}
+
+/// Crash reports go to Firebase Crashlytics (project "kwanpay") from release
+/// builds on Android. Reports carry the Supabase user ID, never a name,
+/// email or balance, so a tester's crash can be matched to their feedback.
+/// If Firebase can't start, the app still runs without crash reporting.
+Future<void> _startCrashReporting() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  try {
+    await Firebase.initializeApp();
+    final crashlytics = FirebaseCrashlytics.instance;
+    await crashlytics.setCrashlyticsCollectionEnabled(kReleaseMode);
+
+    FlutterError.onError = crashlytics.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      crashlytics.recordError(error, stack, fatal: true);
+      return true;
+    };
+
+    final auth = Supabase.instance.client.auth;
+    unawaited(crashlytics.setUserIdentifier(auth.currentUser?.id ?? ''));
+    auth.onAuthStateChange.listen((state) {
+      unawaited(crashlytics.setUserIdentifier(state.session?.user.id ?? ''));
+    });
+  } catch (error) {
+    debugPrint('Crash reporting is off: $error');
+  }
 }
 
 final _navigatorKey = GlobalKey<NavigatorState>();

@@ -7,6 +7,7 @@ const SECTIONS = [
   { key: "leads", href: "/admin", label: "Leads" },
   { key: "kyc", href: "/admin/kyc", label: "KYC review" },
   { key: "businesses", href: "/admin/businesses", label: "Businesses" },
+  { key: "feedback", href: "/admin/feedback", label: "Feedback" },
 ] as const;
 
 type Section = (typeof SECTIONS)[number]["key"];
@@ -15,6 +16,7 @@ const INTRO: Record<Section, string> = {
   leads: "Manage leads, follow-ups, and your operations team.",
   kyc: "Check ID documents and raise account limits.",
   businesses: "Approve tourism businesses so they can take USDC payments.",
+  feedback: "Read what testers report from the app, and mark it done.",
 };
 
 export default function DashboardHeader({
@@ -22,11 +24,13 @@ export default function DashboardHeader({
   active = "leads",
   pendingKyc,
   pendingBusinesses,
+  newFeedback,
 }: {
   admin: AdminUser;
   active?: Section;
   pendingKyc?: number;
   pendingBusinesses?: number;
+  newFeedback?: number;
 }) {
   return (
     <div className="mb-10">
@@ -76,6 +80,11 @@ export default function DashboardHeader({
               {section.key === "businesses" && pendingBusinesses ? (
                 <span className="rounded-full bg-[#D98E3B] px-2 py-0.5 text-xs font-bold text-[#1E2340]">
                   {pendingBusinesses}
+                </span>
+              ) : null}
+              {section.key === "feedback" && newFeedback ? (
+                <span className="rounded-full bg-[#D98E3B] px-2 py-0.5 text-xs font-bold text-[#1E2340]">
+                  {newFeedback}
                 </span>
               ) : null}
             </Link>
