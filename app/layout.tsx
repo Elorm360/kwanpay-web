@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     "travel wallet",
     "travel wallet Ghana",
     "tourism payments",
-    "Stellar payments",
+    "mobile payments Ghana",
     "cross-border payments Africa",
   ],
   applicationName: SITE_NAME,

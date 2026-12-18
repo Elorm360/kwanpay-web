@@ -24,19 +24,14 @@ const faqs: Faq[] = [
       "Mobile Money top-ups and withdrawals (MTN, Telecel and AirtelTigo) are next on our roadmap, starting in Ghana. We'll announce them here when they open.",
   },
   {
-    question: "Why is KwanPay built on Stellar?",
-    answer:
-      "Stellar is a payment network built for fast, low-cost payments across borders in digital dollars. It lets money move between travelers and businesses in seconds, wherever they are.",
-  },
-  {
     question: "What happens if I lose my phone?",
     answer:
       "Your wallet isn't stored on your phone, so nothing is lost with it. Sign in to KwanPay on a new phone and you're back to the same wallet, balance and history.",
   },
   {
-    question: "Do I need crypto to use KwanPay?",
+    question: "Do I need anything special to use KwanPay?",
     answer:
-      "No. You see and pay in everyday money like dollars and cedis. KwanPay takes care of everything behind the scenes, including network fees.",
+      "No, just the app on your phone. You see and pay in everyday money like dollars and cedis, and KwanPay takes care of everything behind the scenes, including the small cost of moving each payment.",
   },
   {
     question: "I run a tour, hotel or transport business. Can I accept KwanPay?",
