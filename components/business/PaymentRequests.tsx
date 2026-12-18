@@ -192,7 +192,7 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
                   target="_blank"
                   rel="noreferrer"
                 >
-                  View on Stellar
+                  Payment record
                 </a>
               </li>
             ))}
@@ -300,8 +300,8 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
         </summary>
         <div className="mt-3 space-y-2 leading-6">
           <p>
-            Payments go straight to your KwanPay business account, in digital dollars (USDC) that are
-            worth one US dollar each. Payouts to Mobile Money and bank accounts are coming soon.
+            Payments go straight to your KwanPay business account, and your balance is shown in US
+            dollars. Payouts to Mobile Money and bank accounts are coming soon.
           </p>
           <p>
             You&apos;re in test mode: payments use test money with no real value.{" "}
