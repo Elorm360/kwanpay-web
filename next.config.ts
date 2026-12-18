@@ -26,10 +26,10 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Old links: the waitlist is closed, and the demo form became the contact page.
+  // Old links: the waitlist became early access, and the demo form became the contact page.
   async redirects() {
     return [
-      { source: "/waitlist", destination: "/business", permanent: false },
+      { source: "/waitlist", destination: "/early-access", permanent: false },
       { source: "/demo", destination: "/contact?topic=business", permanent: false },
     ];
   },

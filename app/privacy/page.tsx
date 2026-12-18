@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="November 25, 2026"
+      updated="December 18, 2026"
       intro={
         <p>
           This policy explains how {LEGAL_ENTITY} (&ldquo;KwanPay&rdquo;,
@@ -37,6 +37,13 @@ export default function PrivacyPage() {
                 Our hosting provider also processes standard technical data,
                 such as IP address and browser type, to deliver and secure the
                 site. We do not use advertising trackers on this website.
+              </p>
+              <p>
+                We count page visits with Vercel Web Analytics, which uses no
+                cookies and doesn&apos;t identify you. If you arrive through a
+                link from one of our social media posts, we note which post it
+                was. When you join early access, we save that with your
+                sign-up, so we know which posts help people find us.
               </p>
             </>
           ),
