@@ -231,6 +231,11 @@ export default function TravelersPage() {
                 <StoreBadge store="Google Play" device="Android" />
                 <StoreBadge store="App Store" device="iPhone" />
               </ul>
+              <div className="mt-8">
+                <ButtonLink href="/early-access" variant="accent">
+                  Join early access <ArrowRight size={16} aria-hidden />
+                </ButtonLink>
+              </div>
               <a
                 href="/roadmap"
                 className="mt-8 inline-flex items-center gap-1.5 font-semibold text-amber hover:text-white"

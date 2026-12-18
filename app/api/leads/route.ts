@@ -100,6 +100,8 @@ export async function POST(request: Request) {
         action: existing ? "source_added" : "lead_created",
         changes: {
           source: submission.source,
+          // Which link brought them, so sign-ups can be counted per post.
+          ...(submission.attribution ? { attribution: submission.attribution } : {}),
           ...(existing
             ? {
                 submitted: {

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Providers from "@/components/Providers";
 import JsonLd from "@/components/JsonLd";
+import SiteAnalytics from "@/components/SiteAnalytics";
 import {
   CONTACT_EMAIL,
   LEGAL_ENTITY,
@@ -121,6 +122,7 @@ export default function RootLayout({
         </a>
         <JsonLd data={organizationJsonLd} />
         <Providers>{children}</Providers>
+        <SiteAnalytics />
       </body>
     </html>
   );
