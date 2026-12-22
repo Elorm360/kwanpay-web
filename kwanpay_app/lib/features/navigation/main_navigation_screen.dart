@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart' show RemoteMessage;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -93,12 +94,12 @@ class _MainNavigationScreenState
     Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
   }
 
-  void _arrived(String title) {
-    if (!mounted) return;
-    _refreshMoney();
-    // The payer is already looking at "Payment made"; saying it again over
-    // the top would be noise.
-    if (title.isEmpty || title == 'Payment made') return;
+  Future<void> _arrived(RemoteMessage message) async {
+    if (mounted) _refreshMoney();
+    if (await _push.show(message)) return;
+    // The phone couldn't show it: say it inside the app instead.
+    final title = message.notification?.title ?? '';
+    if (!mounted || title.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(title),
       action: SnackBarAction(label: 'See', onPressed: _openNotifications),

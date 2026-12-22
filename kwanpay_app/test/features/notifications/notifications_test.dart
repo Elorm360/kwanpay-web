@@ -1,4 +1,6 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kwanpay_app/features/notifications/app_notification.dart';
@@ -103,6 +105,35 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Fresh coconut A'), findsOneWidget);
+  });
+
+  testWidgets('one that arrives while the app is open is shown by the phone', (tester) async {
+    const channel = MethodChannel('app.kwanpay/notifications');
+    MethodCall? shown;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      shown = call;
+      return null;
+    });
+    const message = RemoteMessage(
+      messageId: 'm1',
+      notification: RemoteNotification(
+        title: 'Payment made',
+        body: 'You paid USD 1.50.',
+        android: AndroidNotification(tag: 'n1'),
+      ),
+    );
+    expect(await PushService.instance.show(message), isTrue);
+    expect(shown?.method, 'show');
+    expect(shown?.arguments, {
+      'messageId': 'm1',
+      'tag': 'n1',
+      'title': 'Payment made',
+      'body': 'You paid USD 1.50.',
+    });
+    messenger.setMockMethodCallHandler(channel, (_) => throw PlatformException(code: 'refused'));
+    expect(await PushService.instance.show(message), isFalse);
+    messenger.setMockMethodCallHandler(channel, null);
   });
 
   test('without Firebase, everything is a quiet no', () async {
