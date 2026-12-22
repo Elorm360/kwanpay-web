@@ -50,7 +50,6 @@ import {
   TESTNET,
 } from "../_shared/stellar-activation.ts";
 import {
-  findIncomingByMemo,
   findPaymentByMemo,
   memoHashHex,
   quoteTestUsdcForXlm,
@@ -60,6 +59,7 @@ import {
   usdcBalance,
   verifyUsdcPayment,
 } from "../_shared/stellar-payment.ts";
+import { checkRequestOnStellar } from "../_shared/request-check.ts";
 import { Buffer } from "node:buffer";
 
 const NETWORK = "StellarTestnet";
@@ -880,59 +880,15 @@ async function checkRequest(req: Request, body: Record<string, unknown>) {
     return json({ status: request.status, txHash: request.paid_tx_hash ?? null });
   }
 
-  const amount = Number(request.amount);
-  const memoHex = Buffer.from(String(request.memo_hash), "base64").toString("hex");
-  const expiresAt = new Date(request.expires_at).getTime();
-  const cancelled = request.status !== "open";
-  // Money that arrived for a cancelled code, or after the code expired, is
-  // still in the business's account. Record it so they can refund it.
-  const unmatched: Record<string, unknown>[] = [];
-
   try {
-    for (const tx of await findIncomingByMemo(request.destination, memoHex)) {
-      let from: string;
-      try {
-        from = await verifyUsdcPayment(String(tx.hash), memoHex, null, request.destination, amount);
-      } catch {
-        continue; // Same memo but not the right payment: keep looking.
-      }
-      const receivedAt = String(tx.created_at);
-      // Paid in time counts, even if we only notice it after expiry.
-      if (cancelled || new Date(receivedAt).getTime() > expiresAt) {
-        const row = {
-          request_id: request.id,
-          business_id: request.business_id,
-          tx_hash: String(tx.hash),
-          from_address: from,
-          amount,
-          reason: cancelled ? "cancelled" : "expired",
-          received_at: receivedAt,
-        };
-        const { error } = await admin.from("unmatched_payments")
-          .upsert(row, { onConflict: "tx_hash", ignoreDuplicates: true });
-        if (error) console.error("check-request unmatched not recorded:", reference, tx.hash, error);
-        unmatched.push({ txHash: row.tx_hash, from, amount, reason: row.reason, receivedAt });
-        continue;
-      }
-      const { data: payer } = await admin
-        .from("user_stellar_wallets")
-        .select("user_id")
-        .eq("address", from)
-        .maybeSingle();
-      const { error } = await admin.rpc("mark_payment_request_paid", {
-        p_reference: reference,
-        p_tx_hash: String(tx.hash),
-        p_payer: payer?.user_id ?? null,
-        p_from: from,
-      });
-      if (error) {
-        console.error("check-request paid but not recorded:", reference, tx.hash, error);
-        return json({ error: "A payment arrived but couldn't be recorded yet. Try again in a moment." }, 500);
-      }
-      return json({ status: "paid", txHash: String(tx.hash), from, kwanpayPayer: Boolean(payer) });
+    const check = await checkRequestOnStellar(admin, request);
+    if (check.outcome === "paid") {
+      return json({ status: "paid", txHash: check.txHash, from: check.from, kwanpayPayer: check.kwanpayPayer });
     }
-    const status = cancelled ? request.status : Date.now() > expiresAt ? "expired" : "open";
-    return json({ status, unmatched });
+    if (check.outcome === "not-recorded") {
+      return json({ error: "A payment arrived but couldn't be recorded yet. Try again in a moment." }, 500);
+    }
+    return json({ status: check.status, unmatched: check.unmatched });
   } catch (error) {
     return json(describeAny(error), 502);
   }

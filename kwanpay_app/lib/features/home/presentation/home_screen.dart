@@ -7,6 +7,8 @@ import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../auth/widgets/dashboard_header.dart';
 import '../../../core/providers/cedi_rate_provider.dart';
 import '../../../core/providers/test_dollars_provider.dart';
+import '../../notifications/notification_bell.dart';
+import '../../notifications/notifications_provider.dart';
 import '../../pay/widgets/pay_options_sheet.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/recent_activity.dart';
@@ -54,6 +56,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _refresh() async {
     ref.invalidate(testDollarsProvider);
+    ref.invalidate(notificationsProvider);
     await ref.read(walletDashboardProvider.notifier).refresh();
   }
 
@@ -121,6 +124,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   child: DashboardHeader(
                     userName: userName,
                     loading: dashboard.loading,
+                    action: const NotificationBell(),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),

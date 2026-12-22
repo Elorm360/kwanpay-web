@@ -125,7 +125,8 @@ Money or bank accounts, refunds, and signed SEP-7 URIs.
 | Receiving wallet: DFNS wallet opened on Stellar with a USDC trustline, reserves sponsored by KwanPay | `dfns-wallet` `ensure-business-wallet`, run by the owner's session once approved |
 | Scan a QR or type a `KWP-REQ-` code, see business and amount, pay | App: Pay tab, "Scan to pay a business" |
 | Pay from the traveler's DFNS wallet, verify on Horizon, mark paid | `dfns-wallet` `pay-request` and `mark_payment_request_paid` (service role only) |
-| Detect a payment from any Stellar wallet (KwanPay or not) | `dfns-wallet` `check-request`, called by the portal every 5 seconds while a request is open |
+| Detect a payment from any Stellar wallet (KwanPay or not) | `dfns-wallet` `check-request`, called by the portal every 5 seconds while a request is open; `payment-worker` does the same in the background every minute |
+| Tell people when money moves | Triggers write `notifications`; `payment-worker` sends them to phones through Firebase; the app lists them under the bell |
 | Request payments in the traveler's Activity and receipts | `mark_payment_request_paid` writes a completed USDC Payment to `transactions` when the payer is a KwanPay user |
 
 Decisions made while building:
@@ -154,9 +155,8 @@ Decisions made while building:
   the Stellar hash as `provider_reference`, the same shape as other Testnet
   USDC payments, so the existing receipt and Stellar link work unchanged.
 
-Known limits: `check-request` runs while the business has the request open
-in the portal (a payment made after the owner closes the page is picked up
-the next time they open it; a scheduled check would remove that wait); a
+Known limits: with the portal closed, a payment is noticed by the background
+check within about a minute (about five for codes over an hour old); a
 business owner and a traveler can be the same KwanPay account; no KYB
 documents yet.
 

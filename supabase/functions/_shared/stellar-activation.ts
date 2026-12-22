@@ -13,28 +13,17 @@ import {
   Account,
   Asset,
   Keypair,
-  Networks,
   Operation,
   TransactionBuilder,
 } from "npm:@stellar/stellar-base@13.1.0";
 import type { Transaction } from "npm:@stellar/stellar-base@13.1.0";
 import { Buffer } from "node:buffer";
 import { DfnsError, dfnsGet, dfnsSignStellarTransaction } from "./dfns.ts";
+import { HorizonError, TESTNET } from "./stellar-read.ts";
+
+export { HorizonError, TESTNET };
 
 type Json = Record<string, unknown>;
-
-export const TESTNET = {
-  dfnsNetwork: "StellarTestnet",
-  passphrase: Networks.TESTNET,
-  horizon: "https://horizon-testnet.stellar.org",
-  usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
-};
-
-export class HorizonError extends Error {
-  constructor(message: string, readonly codes?: unknown) {
-    super(message);
-  }
-}
 
 /// The account as Horizon sees it, or null if it does not exist yet.
 export async function horizonAccount(address: string): Promise<Json | null> {

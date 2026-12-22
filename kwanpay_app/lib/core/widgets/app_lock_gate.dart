@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/presentation/login_screen.dart';
 import '../services/app_lock_service.dart';
+import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'kwanpay_lockup.dart';
@@ -79,7 +80,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   }
 
   Future<void> _usePassword() async {
-    await Supabase.instance.client.auth.signOut();
+    await AuthService().signOut();
     await _lock.disable();
     if (!mounted) return;
     setState(() => _locked = false);
