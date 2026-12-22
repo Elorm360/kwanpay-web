@@ -18,6 +18,7 @@ import {
 
 import TextInput from "@/components/forms/TextInput";
 import PaymentRequests from "@/components/business/PaymentRequests";
+import Statements from "@/components/business/Statements";
 import RegisterBusinessForm from "@/components/business/RegisterBusinessForm";
 import { getBrowserSupabase, portalError } from "@/lib/supabase-browser";
 
@@ -30,6 +31,7 @@ export type PortalBusiness = {
   receiving_key_source: "provided" | "kwanpay" | null;
   city: string | null;
   country: string;
+  created_at: string;
 };
 
 export const buttonClass =
@@ -51,6 +53,7 @@ export default function BusinessPortal() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [business, setBusiness] = useState<PortalBusiness | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [showStatements, setShowStatements] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -62,7 +65,7 @@ export default function BusinessPortal() {
     setLoadError(null);
     const { data, error } = await supabase
       .from("businesses")
-      .select("id, display_name, status, review_note, stellar_receiving_key, receiving_key_source, city, country")
+      .select("id, display_name, status, review_note, stellar_receiving_key, receiving_key_source, city, country, created_at")
       .maybeSingle();
     if (error) {
       setLoadError("We couldn't load your business. Refresh to try again.");
@@ -80,6 +83,7 @@ export default function BusinessPortal() {
   async function signOut() {
     await supabase.auth.signOut();
     setBusiness(undefined);
+    setShowStatements(false);
   }
 
   if (session === undefined) return <Loading label="Loading" />;
@@ -89,7 +93,7 @@ export default function BusinessPortal() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 print:hidden">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-muted">Business portal</p>
@@ -137,8 +141,10 @@ export default function BusinessPortal() {
         />
       ) : !business.stellar_receiving_key ? (
         <ReceivingSetup onReady={loadBusiness} />
+      ) : showStatements ? (
+        <Statements business={business} onBack={() => setShowStatements(false)} />
       ) : (
-        <PaymentRequests business={business} />
+        <PaymentRequests business={business} onStatements={() => setShowStatements(true)} />
       )}
     </div>
   );

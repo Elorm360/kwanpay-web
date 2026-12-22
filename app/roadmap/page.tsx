@@ -39,6 +39,7 @@ const stages: Stage[] = [
       "Sign up in the business portal and get approved",
       "Ask for a payment with a code and see it marked Paid in seconds",
       "Every payment matched to its booking, with a payment history",
+      "Monthly statements you can print or open in a spreadsheet",
     ],
   },
   {
@@ -56,7 +57,6 @@ const stages: Stage[] = [
     forBusinesses: [
       "Payouts to Mobile Money or your bank account",
       "See payments arrive even when the portal isn't open",
-      "Statements and exports for your books",
     ],
   },
   {

@@ -162,3 +162,10 @@ select:focus-visible {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
+
+/* Statements are printed or saved as PDFs: plain white paper. */
+@media print {
+  body {
+    background: #fff;
+  }
+}

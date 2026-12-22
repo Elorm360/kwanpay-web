@@ -53,7 +53,7 @@ export default function Navbar() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-200 ${
+      className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-200 print:hidden ${
         solid ? "border-white/10 bg-ink-deep/95 backdrop-blur-md" : "border-transparent bg-transparent"
       }`}
     >

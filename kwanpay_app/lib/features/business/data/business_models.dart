@@ -8,6 +8,9 @@ class OwnedBusiness {
   final String? city;
   final String country;
 
+  /// When it registered: its first possible statement.
+  final DateTime? createdAt;
+
   const OwnedBusiness({
     required this.id,
     required this.name,
@@ -16,6 +19,7 @@ class OwnedBusiness {
     this.receivingAddress,
     this.city,
     required this.country,
+    this.createdAt,
   });
 
   bool get isApproved => status == 'approved';
@@ -43,6 +47,7 @@ class OwnedBusiness {
       receivingAddress: text('stellar_receiving_key'),
       city: text('city'),
       country: text('country') ?? 'GH',
+      createdAt: DateTime.tryParse(text('created_at') ?? ''),
     );
   }
 }

@@ -16,7 +16,7 @@ export default function BusinessPortalPage() {
   return (
     <>
       <Navbar />
-      <main className="bg-paper px-4 pb-20 pt-28 sm:px-6 md:pt-32">
+      <main className="bg-paper px-4 pb-20 pt-28 sm:px-6 md:pt-32 print:bg-white print:p-0">
         <div className="mx-auto max-w-4xl">
           <BusinessPortal />
         </div>
