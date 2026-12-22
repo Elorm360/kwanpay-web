@@ -73,6 +73,8 @@ export type WalletDetail = {
   balances: { currency: string; available: number }[];
   /** The digital-dollar account, which the ledger does not cover. */
   address: string | null;
+  /** What that account holds now; null if there is none or it can't be read. */
+  digitalDollars: number | null;
   hold: { reason: string; placed_at: string } | null;
   transactions: WalletTransaction[];
   entries: WalletLedgerEntry[];
@@ -139,6 +141,33 @@ export function adminDateTime(value: string): string {
   });
 }
 
+const HORIZON = "https://horizon-testnet.stellar.org";
+const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+
+type AccountBalance = { asset_code?: string; asset_issuer?: string; balance?: string };
+
+/** The digital dollars in an account's list of balances. */
+export function digitalDollarBalance(balances: AccountBalance[]): number {
+  const match = balances.find((b) => b.asset_code === "USDC" && b.asset_issuer === USDC_ISSUER);
+  return match ? Number(match.balance) : 0;
+}
+
+/** Asked live, and never in the way of the page if the network is down. */
+async function readDigitalDollars(address: string): Promise<number | null> {
+  try {
+    const response = await fetch(`${HORIZON}/accounts/${address}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.status === 404) return 0;
+    if (!response.ok) throw new Error(`Horizon returned ${response.status}`);
+    return digitalDollarBalance((await response.json()).balances ?? []);
+  } catch (error) {
+    console.error("DIGITAL DOLLAR BALANCE ERROR:", error);
+    return null;
+  }
+}
+
 function must<T>(result: { data: T; error: unknown }): T {
   if (result.error) throw result.error;
   return result.data;
@@ -196,6 +225,7 @@ export async function loadWallet(supabase: SupabaseClient, id: string): Promise<
   ]);
 
   const person = must(profile) as { full_name: string | null; email: string | null } | null;
+  const address = (must(chain) as { address: string | null } | null)?.address ?? null;
   const tier = (must(kyc) as { tier: number } | null)?.tier ?? 0;
   return {
     id,
@@ -206,7 +236,8 @@ export async function loadWallet(supabase: SupabaseClient, id: string): Promise<
     tier: (must(tiers) ?? []).find((t) => t.tier === tier)?.name ?? `Level ${tier}`,
     business: must(business) as WalletDetail["business"],
     balances: (must(balances) ?? []).map((b) => ({ currency: b.currency, available: Number(b.available) })),
-    address: (must(chain) as { address: string | null } | null)?.address ?? null,
+    address,
+    digitalDollars: address ? await readDigitalDollars(address) : null,
     hold: must(hold) as WalletDetail["hold"],
     transactions: (must(transactions) ?? []).map((t) => ({ ...t, amount: Number(t.amount) })) as WalletTransaction[],
     entries: (must(entries) ?? []).map((e) => {

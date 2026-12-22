@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ledgerAlert, signedAmount, walletHoldSchema, walletMoney, walletSearchSchema } from "../lib/wallet-admin";
+import { digitalDollarBalance, ledgerAlert, signedAmount, walletHoldSchema, walletMoney, walletSearchSchema } from "../lib/wallet-admin";
 
 const now = new Date("2026-12-23T12:00:00Z");
 
@@ -23,6 +23,14 @@ describe("money", () => {
     expect(walletMoney(1234.5, "USDC")).toBe("USD 1,234.50");
     expect(walletMoney(signedAmount({ type: "Payment", amount: 9.8 }), "USDC")).toBe("- USD 9.80");
     expect(walletMoney(signedAmount({ type: "Receive", amount: 7 }), "GHS")).toBe("GHS 7.00");
+  });
+});
+
+describe("digitalDollarBalance", () => {
+  const issuer = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+  it("counts only the real one, not a lookalike", () => {
+    expect(digitalDollarBalance([{ asset_code: "USDC", asset_issuer: "GFAKE", balance: "999" }, { balance: "3" }])).toBe(0);
+    expect(digitalDollarBalance([{ asset_code: "USDC", asset_issuer: issuer, balance: "40.2000000" }])).toBe(40.2);
   });
 });
 
