@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../statements/statement_screen.dart';
+import '../../statements/statement_service.dart';
 import '../widgets/recent_activity.dart';
 
 class ActivityScreen extends ConsumerStatefulWidget {
@@ -37,6 +39,20 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     }).toList();
   }
 
+  void _statements() {
+    final service = StatementService();
+    final owner = ref.read(walletDashboardProvider).profile?.fullName ?? '';
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StatementScreen(
+          since: service.joined,
+          load: (month) => service.forPerson(owner, month),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final dashboard = ref.watch(walletDashboardProvider);
@@ -57,7 +73,18 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               AppSpacing.xxl,
             ),
             children: [
-              Text('Activity', style: AppTextStyles.headline),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Activity', style: AppTextStyles.headline),
+                  ),
+                  TextButton.icon(
+                    onPressed: _statements,
+                    icon: const Icon(Icons.description_outlined, size: 18),
+                    label: const Text('Statements'),
+                  ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 'Money in, money out, payments and transfers, in one list.',

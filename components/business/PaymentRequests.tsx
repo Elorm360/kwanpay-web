@@ -7,6 +7,7 @@ import {
   Clock,
   DollarSign,
   ExternalLink,
+  FileSpreadsheet,
   FileText,
   Inbox,
   Loader2,
@@ -78,7 +79,13 @@ const FILTERS = [
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
 
-export default function PaymentRequests({ business }: { business: PortalBusiness }) {
+export default function PaymentRequests({
+  business,
+  onStatements,
+}: {
+  business: PortalBusiness;
+  onStatements: () => void;
+}) {
   const supabase = getBrowserSupabase();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -226,7 +233,15 @@ export default function PaymentRequests({ business }: { business: PortalBusiness
       {/* Payment history */}
       <section className="rounded-sheet border border-line bg-white p-6 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-ink">Payment history</h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <h2 className="text-lg font-bold text-ink">Payment history</h2>
+            <button
+              onClick={onStatements}
+              className="inline-flex items-center gap-1.5 py-1.5 text-sm font-semibold text-amber-ink underline"
+            >
+              <FileSpreadsheet size={15} aria-hidden /> Monthly statements
+            </button>
+          </div>
           <div role="tablist" aria-label="Filter payments" className="flex gap-1 rounded-full bg-paper p-1">
             {FILTERS.map(([key, label]) => (
               <button

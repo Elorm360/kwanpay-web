@@ -12,7 +12,7 @@ class BusinessService {
     final row = await _supabase
         .from('businesses')
         .select(
-          'id, display_name, status, review_note, stellar_receiving_key, receiving_key_source, city, country',
+          'id, display_name, status, review_note, stellar_receiving_key, receiving_key_source, city, country, created_at',
         )
         .maybeSingle();
     return row == null ? null : OwnedBusiness.fromJson(row);
