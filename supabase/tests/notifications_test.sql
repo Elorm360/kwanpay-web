@@ -11,6 +11,7 @@ declare
   req uuid;
   key_shop text := 'G' || repeat('A', 55);
   key_demo text := 'G' || repeat('B', 55);
+  key_payer text := 'G' || repeat('C', 55);
   n public.notifications;
   c integer;
 begin
@@ -40,8 +41,8 @@ begin
   -- 2. A paid request tells both sides, once ---------------------------------
   insert into public.payment_requests (business_id, reference, amount, destination, description, booking_reference, memo_hash, sep7_uri, expires_at)
   values (shop, 'KWP-REQ-00000000000000AA', 12.5, key_shop, 'Lunch for two', 'BOOK-1', 'test-memo-1', 'x', now() + interval '30 minutes');
-  perform public.mark_payment_request_paid('KWP-REQ-00000000000000AA', repeat('a', 64), payer, 'x');
-  perform public.mark_payment_request_paid('KWP-REQ-00000000000000AA', repeat('a', 64), payer, 'x');
+  perform public.mark_payment_request_paid('KWP-REQ-00000000000000AA', repeat('a', 64), payer, key_payer);
+  perform public.mark_payment_request_paid('KWP-REQ-00000000000000AA', repeat('a', 64), payer, key_payer);
   select * into n from public.notifications where user_id = owner;
   if n.title is distinct from 'You received USD 12.50' or n.body is distinct from 'BOOK-1 · Lunch for two' then
     raise exception 'T2 owner: % / %', n.title, n.body;
@@ -56,7 +57,7 @@ begin
   -- 3. Paid from an unknown wallet: only the business hears --------------------
   insert into public.payment_requests (business_id, reference, amount, destination, memo_hash, sep7_uri, expires_at)
   values (shop, 'KWP-REQ-00000000000000AB', 3, key_shop, 'test-memo-2', 'x', now() + interval '30 minutes');
-  perform public.mark_payment_request_paid('KWP-REQ-00000000000000AB', repeat('b', 64), null, 'x');
+  perform public.mark_payment_request_paid('KWP-REQ-00000000000000AB', repeat('b', 64), null, key_payer);
   if (select body from public.notifications where user_id = owner and reference = 'KWP-REQ-00000000000000AB')
      is distinct from 'Your payment request was paid.' then
     raise exception 'T3 wrong or missing notification';
@@ -65,7 +66,7 @@ begin
   -- 4. The demo café's system account is never notified; the payer is ---------
   insert into public.payment_requests (business_id, reference, amount, destination, memo_hash, sep7_uri, expires_at)
   values (demo, 'KWP-REQ-00000000000000AC', 1.5, key_demo, 'test-memo-3', 'x', now() + interval '30 minutes');
-  perform public.mark_payment_request_paid('KWP-REQ-00000000000000AC', repeat('c', 64), payer, 'x');
+  perform public.mark_payment_request_paid('KWP-REQ-00000000000000AC', repeat('c', 64), payer, key_payer);
   if exists (select 1 from public.notifications where user_id = demo_owner) then
     raise exception 'T4 the demo account was notified';
   end if;
@@ -93,7 +94,7 @@ begin
   insert into public.payment_requests (business_id, reference, amount, destination, memo_hash, sep7_uri, expires_at)
   values (shop, 'KWP-REQ-00000000000000AD', 4, key_shop, 'test-memo-4', 'x', now() - interval '5 minutes') returning id into req;
   insert into public.unmatched_payments (request_id, business_id, tx_hash, from_address, amount, reason, received_at)
-  values (req, shop, repeat('d', 64), 'x', 4, 'expired', now());
+  values (req, shop, repeat('d', 64), key_payer, 4, 'expired', now());
   if (select body from public.notifications where user_id = owner and kind = 'payment_unmatched')
      is distinct from 'USD 4.00 arrived for a code that had expired. Check it in your business portal.' then
     raise exception 'T6 unmatched: wrong or missing';
