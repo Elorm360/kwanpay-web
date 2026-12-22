@@ -48,7 +48,7 @@ export default function EarlyAccessPage() {
     <FunnelLayout
       eyebrow="Early access"
       title="Be among the first to use KwanPay in Ghana."
-      lead="We're opening the private beta in stages. Join the list and we'll email you when there's a place for you."
+      lead="We're opening KwanPay in stages. Join the list and we'll email you when there's a place for you."
       points={[
         "Free to join, no obligation",
         "Early access members hear first about each new feature",
@@ -61,7 +61,7 @@ export default function EarlyAccessPage() {
             title="You're on the list."
             messageLines={[
               "Thanks for joining KwanPay early access.",
-              "We'll email you as soon as there's a place in the beta.",
+              "We'll email you as soon as there's a place for you.",
             ]}
             primaryLabel="Back to the homepage"
             primaryHref="/"

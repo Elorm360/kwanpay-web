@@ -315,7 +315,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const ProfileTile(
                     icon: Icons.info_outline_rounded,
                     title: "Version",
-                    subtitle: "${AppLinks.appVersion} · private beta",
+                    subtitle: AppLinks.appVersion,
                   ),
                 ],
               ),

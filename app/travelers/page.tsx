@@ -70,7 +70,7 @@ const faqs = [
   {
     question: "When can I download KwanPay?",
     answer:
-      "KwanPay is in private beta in Ghana while we get every detail right. The app is coming to the Play Store and App Store, starting in Ghana. Follow our roadmap to see where we are.",
+      "We're opening KwanPay in stages while we get every detail right. The app is coming to the Play Store and App Store, starting in Ghana. Follow our roadmap to see where we are.",
   },
   {
     question: "Which countries does KwanPay work in?",
@@ -223,7 +223,7 @@ export default function TravelersPage() {
                 KwanPay is coming to your phone.
               </h2>
               <p className="mt-5 max-w-xl text-lg leading-8 text-white/70">
-                We&apos;re in private beta in Ghana, getting every detail right
+                We&apos;re opening in stages, getting every detail right
                 before we open to everyone. The app is coming to Android and
                 iPhone, starting in Ghana.
               </p>

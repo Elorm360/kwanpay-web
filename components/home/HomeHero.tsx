@@ -35,7 +35,7 @@ export default function HomeHero() {
             style={delay(0)}
           >
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber" />
-            Private beta · Starting in Ghana
+            Early access · Starting in Ghana
           </p>
 
           <h1

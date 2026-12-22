@@ -214,8 +214,8 @@ class _BalancesSheet extends StatelessWidget {
           'Test dollars',
           'USD ${testDollars!.toStringAsFixed(2)}',
           testCedis == null
-              ? 'For paying businesses in the beta'
-              : 'That is $testCedis, for paying businesses in the beta',
+              ? 'For trying out payments to businesses'
+              : 'That is $testCedis, for trying out payments to businesses',
         ),
       for (final entry in walletBalances.entries)
         if (entry.value > 0)

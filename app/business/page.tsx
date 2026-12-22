@@ -82,7 +82,7 @@ const faqs = [
   {
     question: "How do I get my money out?",
     answer:
-      "Payouts to Mobile Money and bank accounts are being added with a licensed partner. During the private beta we'll walk you through how you receive what you've been paid.",
+      "Payouts to Mobile Money and bank accounts are being added with a licensed partner. Until then, we'll walk you through how you receive what you've been paid.",
   },
   {
     question: "What does it cost?",

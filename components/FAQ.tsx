@@ -16,7 +16,7 @@ const faqs: Faq[] = [
   {
     question: "Is KwanPay available today?",
     answer:
-      "KwanPay is in private beta, starting in Ghana. Businesses can sign up in the business portal today, and we're opening to travelers and more countries step by step.",
+      "KwanPay is opening in stages, starting in Ghana. Businesses can sign up in the business portal today, and we're opening to travelers and more countries step by step.",
   },
   {
     question: "How do I add money to my wallet?",
@@ -65,8 +65,7 @@ export default function FAQ() {
           <Eyebrow>FAQ</Eyebrow>
           <Heading>Questions, answered.</Heading>
           <Lead>
-            What to know about KwanPay during the private beta. Can&apos;t find
-            your answer?
+            What to know about KwanPay. Can&apos;t find your answer?
           </Lead>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/contact" variant="primary">

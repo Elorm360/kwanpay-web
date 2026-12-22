@@ -242,7 +242,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _available == null
-                    ? 'Paid in test dollars during the private beta. KwanPay covers the fee and confirms the payment before it shows as paid.'
+                    ? 'Paid in test dollars. KwanPay covers the fee and confirms the payment before it shows as paid.'
                     : 'Test dollars available: USD ${_available!.toStringAsFixed(2)}${_cedisNote(_available!)}. KwanPay covers the fee and confirms the payment before it shows as paid.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.caption.copyWith(
