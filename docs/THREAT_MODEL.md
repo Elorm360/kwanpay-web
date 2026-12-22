@@ -64,7 +64,7 @@ Status keys: **In place** (built and tested), **Planned** (in this sprint),
 | Threat | Mitigation | Status |
 |---|---|---|
 | A user edits balances, payments or KYC tier directly | Clients cannot insert, update or delete money, KYC or business tables; all changes go through functions that check the caller; ledger entries are append-only and journals must balance | In place |
-| A balance drifts from the ledger, by a fault or by tampering | `ledger_verify()` runs every night and the result is stored; every admin page warns if it finds a problem or stops running | In place. **Gap**: the warning is only seen when an admin signs in |
+| A balance drifts from the ledger, by a fault or by tampering | `ledger_verify()` runs every night and the result is stored; every admin page warns if it finds a problem or stops running | In place. It also alerts admins' phones and fails the hourly outside check, which emails |
 | A payment request is altered after the traveler scans it | Requests cannot be edited; mistakes are cancelled and replaced | In place |
 | A payment is marked paid without a matching on-chain payment | Verification on Horizon checks success, hash memo, Circle issuer, sender, destination and amount before confirming | In place (sprint 1 flow); Planned for requests |
 | Hidden code injected into build config (as in the earlier `postcss.config.mjs` incident) | CI guard scans config files for long lines, hidden whitespace payloads and dynamic-code primitives; secrets scan (gitleaks); main branch protection | In place |
@@ -95,7 +95,7 @@ Status keys: **In place** (built and tested), **Planned** (in this sprint),
 | Spam sign-ups or auth emails | Supabase rate limits on auth emails | In place |
 | A business floods the system with payment requests | Requests expire (5 minutes to 7 days) | In place. **Gap**: per-business rate limit |
 | Horizon is slow or down | Verification can be retried; payments stay Pending, never marked paid without proof | In place |
-| The fee-sponsor account is drained by abuse | Sponsorship only for verified KwanPay users and approved actions; balance alerts | Planned |
+| The fee-sponsor account is drained by abuse | Sponsorship only for verified KwanPay users and approved actions, with a daily cap; an alert when the balance runs low (`docs/ALERTS.md`) | In place |
 
 ### Elevation of privilege
 

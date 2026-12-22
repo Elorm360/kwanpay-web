@@ -1,0 +1,23 @@
+# Checks KwanPay from outside, every hour. When this fails, GitHub emails the
+# person who last changed the schedule below. See docs/ALERTS.md.
+name: Health
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    name: KwanPay is working
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the live site
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            --retry 3 --retry-delay 20 --retry-all-errors \
+            https://www.kwanpay.app/api/health ||
+            { echo "::error::KwanPay reports a problem. Open https://www.kwanpay.app/admin/alerts"; exit 1; }

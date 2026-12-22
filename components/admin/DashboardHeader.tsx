@@ -8,6 +8,7 @@ const SECTIONS = [
   { key: "kyc", href: "/admin/kyc", label: "KYC review" },
   { key: "businesses", href: "/admin/businesses", label: "Businesses" },
   { key: "wallets", href: "/admin/wallets", label: "Wallets" },
+  { key: "alerts", href: "/admin/alerts", label: "Alerts" },
   { key: "feedback", href: "/admin/feedback", label: "Feedback" },
 ] as const;
 
@@ -18,6 +19,7 @@ const INTRO: Record<Section, string> = {
   kyc: "Check ID documents and raise account limits.",
   businesses: "Approve tourism businesses so they can take USDC payments.",
   wallets: "Look up a wallet, see its money, and put it on hold.",
+  alerts: "See what is broken, and choose who is told.",
   feedback: "Read what testers report from the app, and mark it done.",
 };
 

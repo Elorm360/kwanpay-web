@@ -4,9 +4,6 @@ import { z } from "zod";
 /** How far back one wallet's page looks. */
 export const WALLET_HISTORY_LIMIT = 100;
 
-/** The check runs every 24 hours; past this, it has stopped running. */
-const CHECK_OVERDUE_HOURS = 36;
-
 export type WalletSummary = {
   id: string;
   wallet_id: string;
@@ -93,27 +90,6 @@ export const walletHoldSchema = z
       .max(500, "Keep the reason under 500 characters."),
   })
   .strict();
-
-export type LedgerAlert = { tone: "problem" | "overdue"; message: string };
-
-/** What every admin page should warn about, if anything. */
-export function ledgerAlert(
-  latest: Pick<LedgerCheck, "checked_at" | "problem_count"> | null,
-  now = new Date(),
-): LedgerAlert | null {
-  if (latest && latest.problem_count > 0) {
-    const n = latest.problem_count;
-    return {
-      tone: "problem",
-      message: `The books don't agree: ${n} ${n === 1 ? "problem" : "problems"} found in the last check.`,
-    };
-  }
-  const hours = latest ? (now.getTime() - new Date(latest.checked_at).getTime()) / 3_600_000 : Infinity;
-  if (hours > CHECK_OVERDUE_HOURS) {
-    return { tone: "overdue", message: "The nightly check of the books has stopped running." };
-  }
-  return null;
-}
 
 /** "GHS 1,234.50", with a minus for money out. */
 export function walletMoney(amount: number, currency: string): string {
