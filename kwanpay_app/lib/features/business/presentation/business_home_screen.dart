@@ -7,6 +7,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/money_error.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../statements/statement_screen.dart';
+import '../../statements/statement_service.dart';
 import '../data/business_models.dart';
 import '../data/business_service.dart';
 import 'new_request_screen.dart';
@@ -78,6 +80,19 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
       MaterialPageRoute(builder: (_) => NewRequestScreen(businessName: business.name)),
     );
     await _load();
+  }
+
+  void _statements(OwnedBusiness business) {
+    final service = StatementService();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StatementScreen(
+          since: business.createdAt ?? DateTime.now(),
+          load: (month) => service.forBusiness(business, month),
+        ),
+      ),
+    );
   }
 
   Future<void> _open(BusinessPaymentRequest request) async {
@@ -190,6 +205,11 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
       Row(
         children: [
           Expanded(child: Text('Payment history', style: AppTextStyles.title)),
+          TextButton.icon(
+            onPressed: () => _statements(business),
+            icon: const Icon(Icons.description_outlined, size: 18),
+            label: const Text('Statements'),
+          ),
         ],
       ),
       const SizedBox(height: AppSpacing.sm),

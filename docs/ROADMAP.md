@@ -90,8 +90,12 @@ Milestones, in order; each ships on its own with tests.
 3. [x] **Receipts and notifications**: receipt view and shareable PDF per
    transaction, in-app notification feed, push notifications (FCM,
    Android). See `docs/NOTIFICATIONS.md`
-4. [ ] **Statements**: search and date filters in Activity; monthly statement
-   export (PDF/CSV) generated from the ledger
+4. [ ] **Statements**
+   - [x] Monthly statements, PDF and CSV, for businesses (portal and app) and
+     travelers (app). Months are Ghana time (GMT). Built from paid payment
+     requests and completed transactions; money for closed codes is listed
+     apart and never counted in the total
+   - [ ] Search and date filters in Activity
 5. [ ] **Admin wallet tools** (web admin): user and wallet lookup, ledger
    view per user, transaction review, manual hold/release with audit trail,
    nightly `ledger_verify()` alert
