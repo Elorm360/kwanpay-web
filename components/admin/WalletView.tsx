@@ -37,7 +37,7 @@ export default function WalletView({ wallet, canRelease }: { wallet: WalletDetai
               value={wallet.business ? `${wallet.business.display_name} (${wallet.business.status})` : "None"}
             />
             <Fact
-              label="Balances"
+              label="KwanPay balances"
               value={
                 wallet.balances.length
                   ? wallet.balances.map((b) => (
@@ -45,21 +45,28 @@ export default function WalletView({ wallet, canRelease }: { wallet: WalletDetai
                         {walletMoney(b.available, b.currency)}
                       </span>
                     ))
-                  : "Nothing held"
+                  : "None"
               }
             />
             <Fact
               label="Digital dollar account"
               value={
                 wallet.address ? (
-                  <a
-                    href={`${TESTNET_EXPLORER}/account/${wallet.address}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="break-all font-mono text-xs underline"
-                  >
-                    {wallet.address}
-                  </a>
+                  <>
+                    <span className="block text-lg font-bold tabular-nums">
+                      {wallet.digitalDollars === null
+                        ? "Couldn't be read just now"
+                        : walletMoney(wallet.digitalDollars, "USDC")}
+                    </span>
+                    <a
+                      href={`${TESTNET_EXPLORER}/account/${wallet.address}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="break-all font-mono text-xs underline"
+                    >
+                      {wallet.address}
+                    </a>
+                  </>
                 ) : (
                   "Not opened yet"
                 )
