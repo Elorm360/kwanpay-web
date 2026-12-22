@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -131,9 +132,28 @@ class PushService {
   /// A notification was tapped while the app was in the background.
   Stream<void> get onTapped => isSupported ? FirebaseMessaging.onMessageOpenedApp : const Stream.empty();
 
-  /// One arrived while the app is open. Android shows nothing then, so the
-  /// app says it itself. Gives the title.
-  Stream<String> get onArrived => isSupported
-      ? FirebaseMessaging.onMessage.map((m) => m.notification?.title ?? '')
-      : const Stream.empty();
+  static const _phone = MethodChannel('app.kwanpay/notifications');
+
+  /// One arrived while the app is open. Android shows nothing by itself then.
+  Stream<RemoteMessage> get onArrived =>
+      isSupported ? FirebaseMessaging.onMessage : const Stream.empty();
+
+  /// Shows [message] as a normal phone notification (MainActivity does it).
+  /// Tapping it comes back through [onTapped], like any other.
+  Future<bool> show(RemoteMessage message) async {
+    final notification = message.notification;
+    if (notification == null) return false;
+    try {
+      await _phone.invokeMethod<void>('show', {
+        'messageId': message.messageId,
+        'tag': notification.android?.tag,
+        'title': notification.title,
+        'body': notification.body,
+      });
+      return true;
+    } catch (error) {
+      debugPrint('The notification could not be shown: $error');
+      return false;
+    }
+  }
 }
