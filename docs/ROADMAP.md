@@ -87,8 +87,9 @@ Milestones, in order; each ships on its own with tests.
    - Left: phone verification (needs an SMS provider); set the limit figures
      against Bank of Ghana e-money rules before launch (they are test
      placeholders)
-3. [ ] **Receipts and notifications**: receipt view and shareable PDF per
-   transaction, in-app notification feed, push notifications (FCM)
+3. [x] **Receipts and notifications**: receipt view and shareable PDF per
+   transaction, in-app notification feed, push notifications (FCM,
+   Android). See `docs/NOTIFICATIONS.md`
 4. [ ] **Statements**: search and date filters in Activity; monthly statement
    export (PDF/CSV) generated from the ledger
 5. [ ] **Admin wallet tools** (web admin): user and wallet lookup, ledger
@@ -139,8 +140,8 @@ award review needs.
       Horizon and marked paid. First paid request 28 Nov 2026 (tx
       `fdffd419…`, Enono's Eatery). Payments from any Stellar wallet are
       detected too (tx `14e94834…`, a non-KwanPay account), and request
-      payments appear in the traveler's Activity. Next: a scheduled check
-      so payments are picked up even with the portal closed
+      payments appear in the traveler's Activity. A one-minute background
+      check (`payment-worker`) picks up payments with the portal closed
 - [ ] Merchant dashboard on the web (payments, payouts, exports)
 - [ ] Settlement to merchant Mobile Money or bank accounts
 

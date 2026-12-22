@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/notifications/push_service.dart';
+
 class AuthService {
   final _supabase = Supabase.instance.client;
 
@@ -164,6 +166,7 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    await PushService.instance.forgetPhone();
     await _supabase.auth.signOut();
   }
 }

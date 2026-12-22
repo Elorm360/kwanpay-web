@@ -12,8 +12,12 @@ class DashboardHeader extends StatelessWidget {
   /// it instead of a generic welcome line.
   final bool loading;
 
+  /// Sits beside the profile tile (the notification bell on Home).
+  final Widget? action;
+
   const DashboardHeader({
     super.key,
+    this.action,
     required this.userName,
     this.loading = false,
   });
@@ -63,6 +67,7 @@ class DashboardHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.md),
+          ?action,
           Container(
             width: 56,
             height: 56,

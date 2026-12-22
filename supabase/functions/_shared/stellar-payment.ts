@@ -17,7 +17,10 @@ import {
   TransactionBuilder,
 } from "npm:@stellar/stellar-base@13.1.0";
 import { Buffer } from "node:buffer";
-import { horizonAccount, HorizonError, type Party, signWithDfns, submit, TESTNET } from "./stellar-activation.ts";
+import { horizonAccount, type Party, signWithDfns, submit } from "./stellar-activation.ts";
+import { HorizonError, TESTNET, verifyUsdcPayment } from "./stellar-read.ts";
+
+export { verifyUsdcPayment };
 
 type Json = Record<string, unknown>;
 
@@ -45,51 +48,6 @@ export async function findPaymentByMemo(address: string, memoHex: string): Promi
     if (Buffer.from(tx.memo, "base64").toString("hex") === memoHex) return String(tx.hash);
   }
   return null;
-}
-
-/// Checks on Horizon that [txHash] succeeded with memo [memoHex] and holds a
-/// Testnet USDC payment of [amount] to [to], from [from] (or from anyone
-/// when [from] is null). Returns the sending account. Throws if not.
-export async function verifyUsdcPayment(
-  txHash: string,
-  memoHex: string,
-  from: string | null,
-  to: string,
-  amount: number,
-): Promise<string> {
-  const [txRes, opsRes] = await Promise.all([
-    fetch(`${TESTNET.horizon}/transactions/${txHash}`),
-    fetch(`${TESTNET.horizon}/transactions/${txHash}/operations?limit=20`),
-  ]);
-  if (!txRes.ok || !opsRes.ok) throw new HorizonError("Horizon did not find the payment");
-  const tx = await txRes.json();
-  if (tx.successful !== true) throw new HorizonError("The payment did not succeed on Stellar");
-  if (tx.memo_type !== "hash" || Buffer.from(String(tx.memo ?? ""), "base64").toString("hex") !== memoHex) {
-    throw new HorizonError("The payment memo does not match the request");
-  }
-  const ops = ((await opsRes.json())?._embedded?.records ?? []) as Json[];
-  const match = ops.find((op) =>
-    op.type === "payment" && op.asset_code === "USDC" && op.asset_issuer === TESTNET.usdcIssuer &&
-    (from === null || op.from === from) && op.to === to &&
-    Math.round(Number(op.amount) * 100) === Math.round(amount * 100)
-  );
-  if (!match) throw new HorizonError("Horizon does not show the expected USDC payment");
-  return String(match.from);
-}
-
-/// Successful transactions sent to [address] carrying hash memo [memoHex],
-/// newest first, from its recent history. Finds a payment for a request
-/// whichever wallet sent it.
-export async function findIncomingByMemo(address: string, memoHex: string): Promise<Json[]> {
-  const res = await fetch(`${TESTNET.horizon}/accounts/${address}/transactions?order=desc&limit=100`);
-  if (res.status === 404) return [];
-  if (!res.ok) throw new HorizonError(`Horizon returned ${res.status} for the account's transactions`);
-  const data = await res.json();
-  const records = (data?._embedded?.records ?? []) as Json[];
-  return records.filter((tx) =>
-    tx.successful === true && tx.memo_type === "hash" && typeof tx.memo === "string" &&
-    Buffer.from(tx.memo, "base64").toString("hex") === memoHex
-  );
 }
 
 export function usdcBalance(account: Json): number {
