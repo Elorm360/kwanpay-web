@@ -64,6 +64,7 @@ Status keys: **In place** (built and tested), **Planned** (in this sprint),
 | Threat | Mitigation | Status |
 |---|---|---|
 | A user edits balances, payments or KYC tier directly | Clients cannot insert, update or delete money, KYC or business tables; all changes go through functions that check the caller; ledger entries are append-only and journals must balance | In place |
+| A balance drifts from the ledger, by a fault or by tampering | `ledger_verify()` runs every night and the result is stored; every admin page warns if it finds a problem or stops running | In place. **Gap**: the warning is only seen when an admin signs in |
 | A payment request is altered after the traveler scans it | Requests cannot be edited; mistakes are cancelled and replaced | In place |
 | A payment is marked paid without a matching on-chain payment | Verification on Horizon checks success, hash memo, Circle issuer, sender, destination and amount before confirming | In place (sprint 1 flow); Planned for requests |
 | Hidden code injected into build config (as in the earlier `postcss.config.mjs` incident) | CI guard scans config files for long lines, hidden whitespace payloads and dynamic-code primitives; secrets scan (gitleaks); main branch protection | In place |
@@ -74,6 +75,7 @@ Status keys: **In place** (built and tested), **Planned** (in this sprint),
 |---|---|---|
 | A user disputes a payment | Each payment has a KwanPay reference bound to an on-chain transaction by its memo; receipts show both | In place |
 | An admin denies approving KYC or a business | `reviewed_by` and `reviewed_at` recorded on every decision; lead changes written to an audit table | In place |
+| An admin denies putting a wallet on hold or releasing it | `wallet_admin_events` records who, when and why in the same step as the change; rows cannot be edited or deleted, even by the server | In place |
 | No record of who changed system settings | Supabase dashboard actions are not audited by KwanPay | **Gap** |
 
 ### Information disclosure
@@ -103,6 +105,7 @@ Status keys: **In place** (built and tested), **Planned** (in this sprint),
 | A `SECURITY DEFINER` function is abused through a malicious `search_path` | Every such function pins `search_path = ''` and uses schema-qualified names | In place |
 | A business owner acts on another business's requests | Ownership checked inside every function (tested) | In place |
 | Wallet limits are bypassed | Limits enforced by a database trigger on every outgoing transaction | In place |
+| A stolen or suspicious wallet keeps paying | An operator can put it on hold with a reason: a trigger refuses every outgoing transaction, and on-chain payments are checked before they are sent; only an admin or owner can release it | In place |
 | Old code paths are abused | The retired payment-gateway Edge Functions (Fiatsend, Fincra, Flutterwave, Moolre) are removed from the code and database but **still deployed** in Supabase | **Gap**: delete them and their secrets in the Supabase dashboard |
 
 ## 3. What are we going to do about it?
