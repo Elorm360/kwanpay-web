@@ -174,7 +174,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          'Private beta · Starting in Ghana',
+                          'Starting in Ghana',
                           style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.55)),
                         ),
                       ],

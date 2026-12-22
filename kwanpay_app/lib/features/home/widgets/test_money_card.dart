@@ -178,7 +178,7 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
               const SizedBox(height: AppSpacing.md),
             ],
             Text(
-              'During the private beta you pay businesses with free test dollars. They have no real value, so nothing is ever charged.',
+              'For now, you pay businesses with free test dollars. They have no real value, so nothing is ever charged.',
               style: AppTextStyles.caption.copyWith(color: Colors.white),
             ),
             if (!ready || _balance == 0) ...[

@@ -124,7 +124,7 @@ class ReceiptDetails {
     }
     if (TransactionProviders.isDevelopmentNetwork(tx.provider)) {
       lines.add(
-        const ReceiptLine('Money', 'Test dollars (private beta, no real value)'),
+        const ReceiptLine('Money', 'Test dollars (no real value)'),
       );
     }
 

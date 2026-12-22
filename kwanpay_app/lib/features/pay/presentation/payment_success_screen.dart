@@ -64,7 +64,7 @@ class PaymentSuccessScreen extends ConsumerWidget {
               if (txHash != null && txHash!.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  "Paid with test dollars during the private beta. Your cedi balance wasn't used.",
+                  "Paid with test dollars. Your cedi balance wasn't used.",
                   textAlign: TextAlign.center,
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.textSecondary,

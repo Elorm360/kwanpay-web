@@ -14,7 +14,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Use"
-      updated="November 25, 2026"
+      updated="December 22, 2026"
       intro={
         <p>
           These terms apply to your use of this website, operated by{" "}
@@ -25,10 +25,10 @@ export default function TermsPage() {
       }
       sections={[
         {
-          heading: "Private beta",
+          heading: "Early access",
           body: (
             <p>
-              KwanPay is in private beta. Features, availability, supported
+              KwanPay is in early access. Features, availability, supported
               countries and timelines described on this site, including the{" "}
               <Link href="/roadmap">roadmap</Link>, are plans and may change.
               Joining early access does not guarantee access by a particular

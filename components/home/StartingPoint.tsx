@@ -12,7 +12,7 @@ const places = [
 const timeline = [
   {
     when: "Now",
-    what: "Private beta: your wallet, paying businesses by scanning a code, ID verification and receipts.",
+    what: "Early access: your wallet, paying businesses by scanning a code, ID verification and receipts.",
   },
   {
     when: "Next",

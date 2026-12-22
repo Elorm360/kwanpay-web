@@ -144,7 +144,7 @@ export default function Footer() {
           <p>
             © {year} {LEGAL_ENTITY} All rights reserved.
           </p>
-          <p>Currently in private beta in Ghana.</p>
+          <p>Starting in Ghana.</p>
         </div>
       </div>
     </footer>

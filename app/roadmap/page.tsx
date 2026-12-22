@@ -24,7 +24,7 @@ const stages: Stage[] = [
   {
     key: "live",
     label: "Live now",
-    title: "Private beta",
+    title: "Early access",
     summary: "Running today with test money, so we can get every detail right before real money moves.",
     icon: Check,
     state: "live",
