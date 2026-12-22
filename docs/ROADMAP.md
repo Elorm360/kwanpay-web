@@ -96,7 +96,7 @@ Milestones, in order; each ships on its own with tests.
      requests and completed transactions; money for closed codes is listed
      apart and never counted in the total
    - [ ] Search and date filters in Activity
-5. [ ] **Admin wallet tools** (web admin): user and wallet lookup, ledger
+5. [x] **Admin wallet tools** (web admin): user and wallet lookup, ledger
    view per user, transaction review, manual hold/release with audit trail,
    nightly `ledger_verify()` alert
 

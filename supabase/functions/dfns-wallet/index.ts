@@ -543,6 +543,10 @@ async function activateWallet(req: Request) {
   }
 }
 
+// Raised by claim_payment_request too, word for word.
+const WALLET_ON_HOLD =
+  "Your wallet is on hold, so you can't send or pay right now. Contact KwanPay for help.";
+
 // Sends a recorded KwanPay USDC payment from the user's DFNS wallet. The
 // amount and destination come from the pending transaction, never from the
 // client. Returns the Stellar hash; the app then calls
@@ -571,6 +575,14 @@ async function payUsdc(req: Request, body: Record<string, unknown>) {
   }
   const amount = Number(txn.amount);
   if (!(amount > 0)) return json({ error: "Invalid payment amount" }, 400);
+
+  // The payment may have been started before the wallet was put on hold.
+  const { data: held, error: holdError } = await admin.rpc("wallet_is_held", { p_wallet_id: user.id });
+  if (holdError) {
+    console.error("hold check failed:", holdError);
+    return json({ error: "We couldn't start this payment. Try again in a moment." }, 503);
+  }
+  if (held) return json({ error: WALLET_ON_HOLD }, 409);
 
   const { data: wallet } = await admin
     .from("user_stellar_wallets")
@@ -794,6 +806,7 @@ async function payRequest(req: Request, body: Record<string, unknown>) {
   });
   if (claimError) {
     const known = [
+      WALLET_ON_HOLD,
       "Someone is already paying this request. Try again in a moment.",
       "This request has already been paid",
       "This request was cancelled",

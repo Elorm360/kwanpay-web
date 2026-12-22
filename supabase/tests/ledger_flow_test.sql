@@ -83,6 +83,9 @@ begin
   ) then raise exception 'T6: payouts_in_flight should net to zero'; end if;
 
   -- 7. Guards ---------------------------------------------------------------
+  -- Raise the limit, so the balance is what stops this and not the KYC tier.
+  insert into public.user_kyc (user_id, tier) values (a, 2)
+  on conflict (user_id) do update set tier = 2;
   failed := false;
   begin
     perform public.transfer_funds('KWPLEDGERB', 1000, 'KWP-TXN-LEDGERTEST-7', 'GHS');

@@ -7,6 +7,7 @@ const SECTIONS = [
   { key: "leads", href: "/admin", label: "Leads" },
   { key: "kyc", href: "/admin/kyc", label: "KYC review" },
   { key: "businesses", href: "/admin/businesses", label: "Businesses" },
+  { key: "wallets", href: "/admin/wallets", label: "Wallets" },
   { key: "feedback", href: "/admin/feedback", label: "Feedback" },
 ] as const;
 
@@ -16,6 +17,7 @@ const INTRO: Record<Section, string> = {
   leads: "Manage leads, follow-ups, and your operations team.",
   kyc: "Check ID documents and raise account limits.",
   businesses: "Approve tourism businesses so they can take USDC payments.",
+  wallets: "Look up a wallet, see its money, and put it on hold.",
   feedback: "Read what testers report from the app, and mark it done.",
 };
 
@@ -56,7 +58,7 @@ export default function DashboardHeader({
 
       <nav
         aria-label="Admin sections"
-        className="mt-8 flex gap-2 border-b border-slate-300"
+        className="mt-8 flex flex-wrap gap-x-2 border-b border-slate-300"
       >
         {SECTIONS.map((section) => {
           const current = section.key === active;
