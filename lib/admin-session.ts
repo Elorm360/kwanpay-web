@@ -10,6 +10,8 @@ export type AdminSession = {
   email: string;
   displayName: string;
   role: AdminRole;
+  /** Set only after the second step; tokens without it are refused. */
+  twoStep: true;
   expiresAt: number;
   /** When the session was issued; checked against sessions_valid_after. */
   issuedAt?: number;
@@ -104,6 +106,7 @@ export async function verifyAdminSessionToken(
       !payload.email ||
       !payload.displayName ||
       !payload.role ||
+      payload.twoStep !== true ||
       !Number.isFinite(payload.expiresAt) ||
       payload.expiresAt <= now
     ) {
