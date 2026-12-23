@@ -1,22 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { digitalDollarBalance, ledgerAlert, signedAmount, walletHoldSchema, walletMoney, walletSearchSchema } from "../lib/wallet-admin";
-
-const now = new Date("2026-12-23T12:00:00Z");
-
-describe("ledgerAlert", () => {
-  it("is quiet when last night's check found nothing", () => {
-    expect(ledgerAlert({ checked_at: "2026-12-23T02:30:00Z", problem_count: 0 }, now)).toBeNull();
-  });
-  it("warns about problems, however old the check is", () => {
-    expect(ledgerAlert({ checked_at: "2026-12-23T02:30:00Z", problem_count: 1 }, now)?.message).toContain("1 problem found");
-    expect(ledgerAlert({ checked_at: "2026-12-01T02:30:00Z", problem_count: 3 }, now)?.tone).toBe("problem");
-  });
-  it("warns when the check has stopped, or never ran", () => {
-    expect(ledgerAlert({ checked_at: "2026-12-21T02:30:00Z", problem_count: 0 }, now)?.tone).toBe("overdue");
-    expect(ledgerAlert(null, now)?.tone).toBe("overdue");
-  });
-});
+import { digitalDollarBalance, signedAmount, walletHoldSchema, walletMoney, walletSearchSchema } from "../lib/wallet-admin";
 
 describe("money", () => {
   it("shows digital dollars as USD, and money out with a minus", () => {

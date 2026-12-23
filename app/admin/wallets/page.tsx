@@ -14,7 +14,13 @@ export const dynamic = "force-dynamic";
 export default async function WalletsPage() {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/login");
-  if (!hasAdminRole(admin.role, "operator")) return <OperatorOnly admin={admin} />;
+  if (!hasAdminRole(admin.role, "operator")) {
+    return (
+      <OperatorOnly admin={admin} active="wallets">
+        Wallets show people&apos;s names and money, so they are limited to operators and above.
+      </OperatorOnly>
+    );
+  }
 
   let wallets, check;
   try {

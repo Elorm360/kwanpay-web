@@ -73,6 +73,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   void _open(AppNotification n) {
+    // For KwanPay's own team: there is no receipt behind it.
+    if (n.kind == 'system_alert') return;
     if (n.isForBusiness) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessHomeScreen()));
       return;
@@ -173,6 +175,7 @@ class _NotificationRow extends StatelessWidget {
     final n = notification;
     final (icon, color) = switch (n.kind) {
       'payment_unmatched' => (Icons.error_outline_rounded, AppColors.error),
+      'system_alert' => (Icons.campaign_rounded, AppColors.primary),
       'payment_sent' => (Icons.credit_card_rounded, AppColors.primary),
       _ => (Icons.south_west_rounded, AppColors.success),
     };

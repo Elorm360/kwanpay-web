@@ -15,7 +15,13 @@ const UUID = /^[0-9a-f-]{36}$/i;
 export default async function WalletPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await getCurrentAdmin();
   if (!admin) redirect("/admin/login");
-  if (!hasAdminRole(admin.role, "operator")) return <OperatorOnly admin={admin} />;
+  if (!hasAdminRole(admin.role, "operator")) {
+    return (
+      <OperatorOnly admin={admin} active="wallets">
+        Wallets show people&apos;s names and money, so they are limited to operators and above.
+      </OperatorOnly>
+    );
+  }
 
   const { id } = await params;
   if (!UUID.test(id)) notFound();
