@@ -8,6 +8,10 @@ type Factor = { id: string; factor_type: string; status: string };
 const fake = vi.hoisted(() => ({
   factors: [] as { id: string; factor_type: string; status: string }[],
   hash: null as string | null,
+  byEmail: false,
+  emails: 0,
+  emailUser: "a1",
+  maySend: true,
   passwordOk: true,
   limited: false,
   serviceDown: false,
@@ -25,6 +29,14 @@ const client = {
       fake.passwordOk
         ? { data: { user: { id: ADMIN.id } }, error: null }
         : { data: { user: null }, error: { message: "no" } },
+    signInWithOtp: async () => {
+      fake.emails++;
+      return { error: null };
+    },
+    verifyOtp: async ({ token }: { token: string }) =>
+      token === "654321"
+        ? { data: { user: { id: fake.emailUser } }, error: null }
+        : { data: { user: null }, error: { code: "otp_expired" } },
     signOut: async () => void fake.signedOut++,
     mfa: {
       listFactors: async () =>
@@ -52,19 +64,21 @@ const service = {
     if (right) {
       fake.hash = null;
       fake.factors = [];
+      fake.byEmail = false;
     }
     return { data: right, error: null };
   },
   from: () => ({
     select: () => ({
       eq: () => ({
-        single: async () => ({ data: { recovery_code_hash: fake.hash }, error: null }),
+        single: async () => ({ data: { recovery_code_hash: fake.hash, two_step_email: fake.byEmail }, error: null }),
         maybeSingle: async () => ({ data: ADMIN, error: null }),
       }),
     }),
-    update: (values: { recovery_code_hash?: string }) => ({
+    update: (values: { recovery_code_hash?: string; two_step_email?: boolean }) => ({
       eq: async () => {
         if (values.recovery_code_hash) fake.hash = values.recovery_code_hash;
+        if (values.two_step_email) fake.byEmail = true;
         return { error: null };
       },
     }),
@@ -88,12 +102,12 @@ vi.mock("@/lib/shared-rate-limit", () => ({
 
 const SECRET = "test-secret-that-is-long-enough-for-session-signing";
 const verified: Factor = { id: "f0", factor_type: "totp", status: "verified" };
-const step = (input: { code?: string; recoveryCode?: string } = {}) =>
-  secondStep(client as never, service as never, ADMIN.id, input);
+const step = (input: Parameters<typeof secondStep>[3] = {}) =>
+  secondStep(client as never, service as never, ADMIN, input, async () => fake.maySend);
 
 beforeEach(() => {
   Object.assign(fake, {
-    factors: [], hash: null, passwordOk: true, limited: false, serviceDown: false, signedOut: 0,
+    factors: [], hash: null, byEmail: false, emails: 0, emailUser: "a1", maySend: true, passwordOk: true, limited: false, serviceDown: false, signedOut: 0,
     cookies: new Map(), cleared: [],
   });
   process.env.ADMIN_SESSION_SECRET = SECRET;
@@ -110,28 +124,65 @@ describe("recovery codes", () => {
 });
 
 describe("secondStep", () => {
-  it("sets up a new admin, then hands over one recovery code", async () => {
-    expect(await step()).toMatchObject({ step: "setup", secret: "SECRET" });
-    expect(await step({ code: "000000" })).toEqual({ step: "wrong" });
-    const done = await step({ code: "123456" });
+  it("sets up the app, then hands over one recovery code", async () => {
+    expect(await step()).toEqual({ step: "choose" });
+    expect(await step({ method: "app" })).toMatchObject({ step: "setup", secret: "SECRET" });
+    expect(await step({ method: "app", code: "000000" })).toEqual({ step: "wrong" });
+    const done = await step({ method: "app", code: "123456" });
     expect(done).toMatchObject({ step: "done", recoveryCode: expect.any(String) });
     expect(fake.hash).toBe(hashRecoveryCode((done as { recoveryCode: string }).recoveryCode));
+  });
+
+  it("sets up codes by email the same way, and remembers", async () => {
+    expect(await step({ method: "email" })).toEqual({ step: "code", via: "email" });
+    expect(await step({ method: "email", code: "000000" })).toEqual({ step: "wrong" });
+    expect(fake.byEmail).toBe(false);
+    expect(await step({ method: "email", code: "654321" })).toMatchObject({
+      step: "done",
+      recoveryCode: expect.any(String),
+    });
+    expect(await step()).toEqual({ step: "code", via: "email" });
+    expect(await step({ code: "654321" })).toEqual({ step: "done", recoveryCode: null });
+    expect(fake.emails).toBe(2);
+  });
+
+  it("does not let a password alone change the method", async () => {
+    fake.hash = "x";
+    fake.factors = [verified];
+    expect(await step({ method: "email" })).toEqual({ step: "code", via: "app" });
+    expect(await step({ method: "email", code: "654321" })).toEqual({ step: "wrong" });
+    expect(fake.emails).toBe(0);
+
+    fake.factors = [];
+    fake.byEmail = true;
+    expect(await step({ method: "app" })).toEqual({ step: "code", via: "email" });
+    expect(await step({ method: "app", code: "123456" })).toEqual({ step: "wrong" });
+    expect(fake.factors).toEqual([]);
+  });
+
+  it("refuses another person's email code, and too many emails", async () => {
+    fake.byEmail = true;
+    fake.emailUser = "someone-else";
+    expect(await step({ code: "654321" })).toEqual({ step: "wrong" });
+    fake.maySend = false;
+    expect(await step()).toEqual({ step: "busy" });
+    expect(fake.emails).toBe(0);
   });
 
   it("asks for a code once set up, and never offers setup again", async () => {
     fake.factors = [verified];
     fake.hash = "x";
-    expect(await step()).toEqual({ step: "code" });
+    expect(await step()).toEqual({ step: "code", via: "app" });
     expect(await step({ code: "123456" })).toEqual({ step: "done", recoveryCode: null });
   });
 
-  it("replaces a lost phone with the recovery code, once", async () => {
+  it("clears a lost phone with the recovery code, once", async () => {
     const code = newRecoveryCode();
     fake.factors = [verified];
     fake.hash = hashRecoveryCode(code);
     expect(await step({ recoveryCode: newRecoveryCode() })).toEqual({ step: "wrong" });
     expect(fake.factors).toEqual([verified]);
-    expect(await step({ recoveryCode: code })).toMatchObject({ step: "setup" });
+    expect(await step({ recoveryCode: code })).toEqual({ step: "choose" });
     expect(await step({ recoveryCode: code })).toEqual({ step: "wrong" });
   });
 });
@@ -151,7 +202,7 @@ describe("POST /api/admin/login", () => {
   it("gives a session only after the right code", async () => {
     fake.factors = [verified];
     fake.hash = "x";
-    expect((await login()).body).toEqual({ success: true, step: "code" });
+    expect((await login()).body).toEqual({ success: true, step: "code", via: "app" });
     expect((await login({ code: "000000" })).status).toBe(401);
     expect(fake.cookies.size).toBe(0);
     expect(fake.cleared).toEqual([]);
@@ -163,12 +214,14 @@ describe("POST /api/admin/login", () => {
   });
 
   it("gives none during setup, recovery, a wrong password, too many tries or an outage", async () => {
-    expect((await login()).body.step).toBe("setup");
+    expect((await login()).body.step).toBe("choose");
+    expect((await login({ method: "app" })).body.step).toBe("setup");
+    expect((await login({ method: "email" })).body.step).toBe("code");
 
     const code = newRecoveryCode();
     fake.factors = [verified];
     fake.hash = hashRecoveryCode(code);
-    expect((await login({ recoveryCode: code })).body.step).toBe("setup");
+    expect((await login({ recoveryCode: code })).body.step).toBe("choose");
 
     fake.factors = [verified];
     fake.passwordOk = false;

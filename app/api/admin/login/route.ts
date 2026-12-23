@@ -7,7 +7,7 @@ import {
   ADMIN_SESSION_MAX_AGE_SECONDS,
   createAdminSessionToken,
 } from "@/lib/admin-session";
-import { secondStep, type SecondStep } from "@/lib/admin-two-step";
+import { secondStep, TWO_STEP_METHODS, type SecondStep } from "@/lib/admin-two-step";
 import type { AdminUser } from "@/lib/admin-types";
 import {
   LOGIN_MAX_FAILURES,
@@ -35,6 +35,7 @@ const loginSchema = z.object({
   email: z.string().trim().email().transform((value) => value.toLowerCase()),
   password: z.string().min(1).max(256),
   // The second step repeats the password, so nothing is kept in between.
+  method: z.enum(TWO_STEP_METHODS).optional(),
   code: z.string().trim().regex(/^\d{6}$/).optional(),
   recoveryCode: z.string().trim().min(1).max(64).optional(),
 });
@@ -218,7 +219,10 @@ export async function POST(req: Request) {
 
   let second: SecondStep;
   try {
-    second = await secondStep(supabase, supabaseAdmin, admin.id, result.data);
+    second = await secondStep(supabase, supabaseAdmin, admin, result.data, async () => {
+      const sends = await hitRateLimit(`two-step-email:${admin.id}`, LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS);
+      return !sends.limited;
+    });
   } catch (error) {
     console.error("ADMIN SECOND STEP ERROR:", error);
     return NextResponse.json(
@@ -230,6 +234,7 @@ export async function POST(req: Request) {
     await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   }
 
+  if (second.step === "busy") return tooManyAttempts(LOGIN_WINDOW_SECONDS);
   if (second.step === "wrong") {
     await recordLoginFailure(ipKey);
     return NextResponse.json(

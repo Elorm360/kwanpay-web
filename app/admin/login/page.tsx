@@ -6,7 +6,8 @@ import QRCode from "qrcode";
 
 import { adminPasswordProblem } from "@/lib/admin-password";
 
-type Mode = "signin" | "code" | "setup" | "recovery" | "saved" | "request" | "reset";
+type Mode = "signin" | "choose" | "code" | "setup" | "recovery" | "saved" | "request" | "reset";
+type Method = "app" | "email";
 
 const inputClass =
   "w-full rounded-2xl border border-slate-300 px-5 py-4 outline-none focus:border-[#1E2340]";
@@ -32,6 +33,7 @@ export default function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [via, setVia] = useState<Method>("app");
   const [recoveryCode, setRecoveryCode] = useState("");
   const [setup, setSetup] = useState<{ qr: string; secret: string } | null>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -67,7 +69,10 @@ export default function AdminLogin() {
   }
 
   /** Every step sends the password again, so the server keeps nothing. */
-  function signIn(e: React.FormEvent, extra: { code?: string; recoveryCode?: string } = {}) {
+  function signIn(
+    e: React.SyntheticEvent,
+    extra: { method?: Method; code?: string; recoveryCode?: string } = {}
+  ) {
     e.preventDefault();
     void run(async () => {
       const { ok, data } = await post("/api/admin/login", { email, password, ...extra });
@@ -76,7 +81,13 @@ export default function AdminLogin() {
         setError(data.error ?? "Unable to sign in.");
         return;
       }
-      if (data.step === "code") return go("code");
+      if (data.step === "choose") return go("choose");
+      if (data.step === "code") {
+        setVia(data.via);
+        go("code");
+        if (data.via === "email") setNotice(`We sent a code to ${email}. It can take a minute.`);
+        return;
+      }
       if (data.step === "setup") {
         setSetup({ qr: await QRCode.toDataURL(data.uri, { width: 200, margin: 1 }), secret: data.secret });
         go("setup");
@@ -131,9 +142,10 @@ export default function AdminLogin() {
 
   const title = {
     signin: "KwanPay Admin",
+    choose: "Add a second step",
     code: "Enter your code",
-    setup: "Set up two-step sign-in",
-    recovery: "Lost your phone?",
+    setup: "Set up your app",
+    recovery: "Can't get a code?",
     saved: "Save your recovery code",
     request: "Reset your password",
     reset: "Choose a new password",
@@ -141,12 +153,16 @@ export default function AdminLogin() {
 
   const intro = {
     signin: "Sign in with your administrator account.",
-    code: "Open your authenticator app and enter the code for KwanPay Admin.",
-    setup: "From now on, signing in needs your password and a code from your phone.",
+    choose: "Signing in needs your password and a code. How do you want to get your codes?",
+    code:
+      via === "app"
+        ? "Open your authenticator app and enter the code for KwanPay Admin."
+        : "Enter the 6-digit code from the email.",
+    setup: "The app shows a new code every 30 seconds, even with no internet.",
     recovery:
-      "Enter your recovery code. It removes the old phone, and you set up a new one next.",
+      "Enter your recovery code. It clears your old set-up, and you choose again next.",
     saved:
-      "If you lose your phone, this code gets you back in. It works once and won't be shown again.",
+      "If you can't get your codes one day, this gets you back in. It works once and won't be shown again.",
     request:
       "Enter your administrator email and we will send you a code to set a new password.",
     reset: "Enter the code from the email and your new password.",
@@ -207,8 +223,35 @@ export default function AdminLogin() {
           </form>
         )}
 
+        {mode === "choose" && (
+          <div className="mt-8 space-y-4">
+            {(
+              [
+                ["app", "Authenticator app", "Safest. A free app on your phone makes the codes."],
+                ["email", "Code by email", `We email ${email} a code each time. Only as safe as that inbox.`],
+              ] as const
+            ).map(([method, label, detail]) => (
+              <button
+                key={method}
+                type="button"
+                disabled={loading}
+                onClick={(e) => signIn(e, { method })}
+                className="w-full rounded-2xl border border-slate-300 px-5 py-4 text-left hover:border-[#1E2340] disabled:opacity-60"
+              >
+                <span className="block font-bold text-[#1E2340]">{label}</span>
+                <span className="mt-1 block text-sm leading-6 text-slate-600 [overflow-wrap:anywhere]">{detail}</span>
+              </button>
+            ))}
+            {error && (
+              <p role="alert" className="text-sm font-medium text-red-600">
+                {error}
+              </p>
+            )}
+          </div>
+        )}
+
         {mode === "code" && (
-          <form onSubmit={(e) => signIn(e, { code })} className="mt-8 space-y-5">
+          <form onSubmit={(e) => signIn(e, { method: via, code })} className="mt-8 space-y-5">
             <input
               key={mode}
               inputMode="numeric"
@@ -231,9 +274,19 @@ export default function AdminLogin() {
             <button disabled={loading} className={primaryClass}>
               {loading ? "Checking…" : "Sign in"}
             </button>
-            <p className="flex justify-center gap-6">
+            <p className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+              {via === "email" ? (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={(e) => signIn(e, { method: "email" })}
+                  className={linkClass}
+                >
+                  Send a new code
+                </button>
+              ) : null}
               <button type="button" onClick={() => go("recovery")} className={linkClass}>
-                Lost your phone?
+                {via === "app" ? "Lost your phone?" : "Can't open your email?"}
               </button>
               <button type="button" onClick={() => go("signin")} className={linkClass}>
                 Start again
@@ -243,7 +296,7 @@ export default function AdminLogin() {
         )}
 
         {mode === "setup" && setup && (
-          <form onSubmit={(e) => signIn(e, { code })} className="mt-8 space-y-5">
+          <form onSubmit={(e) => signIn(e, { method: "app", code })} className="mt-8 space-y-5">
             <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-600">
               <li>Install Google Authenticator or Microsoft Authenticator on your phone.</li>
               <li>In the app, add an account and scan this QR code.</li>
@@ -278,6 +331,11 @@ export default function AdminLogin() {
             <button disabled={loading} className={primaryClass}>
               {loading ? "Checking…" : "Turn on and sign in"}
             </button>
+            <p className="text-center">
+              <button type="button" onClick={() => go("choose")} className={linkClass}>
+                Choose another way
+              </button>
+            </p>
           </form>
         )}
 
@@ -301,11 +359,11 @@ export default function AdminLogin() {
               </p>
             )}
             <button disabled={loading} className={primaryClass}>
-              {loading ? "Checking…" : "Set up a new phone"}
+              {loading ? "Checking…" : "Continue"}
             </button>
             <p className="text-center">
               <button type="button" onClick={() => go("code")} className={linkClass}>
-                I have my phone
+                Back to the code
               </button>
             </p>
           </form>

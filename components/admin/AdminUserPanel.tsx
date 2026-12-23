@@ -179,8 +179,8 @@ export default function AdminUserPanel({
           <h3 className="text-lg font-bold text-[#1E2340]">Two-step sign-in</h3>
           <p className="mt-2 text-sm leading-6 text-slate-500">
             {isCurrentAdmin
-              ? "Changing phones? Reset this, then sign in again and set it up on the new one."
-              : "If they lost their phone, reset this. They are signed out, and set it up again next time."}
+              ? "Changing phones, or want codes another way? Reset this, then sign in again and choose."
+              : "If they can't get their codes, reset this. They are signed out, and set it up again next time."}
           </p>
           {resetDone ? (
             <p role="status" className="mt-4 text-sm font-semibold text-[#18794E]">

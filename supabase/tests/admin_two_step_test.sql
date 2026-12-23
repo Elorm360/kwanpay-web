@@ -15,6 +15,7 @@ begin
     (helper, 'helper@test.invalid', 'Test Helper', 'admin', repeat('b', 64));
   insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
   select gen_random_uuid(), u, 'x', 'totp', 'verified', now(), now() from unnest(array[boss, helper]) u;
+  update public.admin_users set two_step_email = true where id = boss;
   insert into public.alert_recipients (user_id) values (boss);
 
   -- A wrong code, or someone else's, changes nothing.
@@ -38,6 +39,8 @@ begin
   if not exists (select 1 from public.notifications where user_id = boss and title = 'Admin two-step sign-in was reset') then
     raise exception 'T2 nobody was told';
   end if;
+
+  if (select two_step_email from public.admin_users where id = boss) then raise exception 'T2 email codes were not cleared'; end if;
 
   -- Only an owner resets someone's.
   begin
