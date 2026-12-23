@@ -7,9 +7,13 @@ import {
   ADMIN_SESSION_MAX_AGE_SECONDS,
   createAdminSessionToken,
 } from "@/lib/admin-session";
+import { secondStep, TWO_STEP_METHODS, type SecondStep } from "@/lib/admin-two-step";
 import type { AdminUser } from "@/lib/admin-types";
 import {
+  LOGIN_MAX_FAILURES,
+  LOGIN_WINDOW_SECONDS,
   clearLoginLimit,
+  hitRateLimit,
   peekLoginLimit,
   recordLoginFailure,
 } from "@/lib/shared-rate-limit";
@@ -30,6 +34,10 @@ function tooManyAttempts(retryAfterSeconds: number) {
 const loginSchema = z.object({
   email: z.string().trim().email().transform((value) => value.toLowerCase()),
   password: z.string().min(1).max(256),
+  // The second step repeats the password, so nothing is kept in between.
+  method: z.enum(TWO_STEP_METHODS).optional(),
+  code: z.string().trim().regex(/^\d{6}$/).optional(),
+  recoveryCode: z.string().trim().min(1).max(64).optional(),
 });
 
 export async function POST(req: Request) {
@@ -43,7 +51,7 @@ export async function POST(req: Request) {
   const result = loginSchema.safeParse(await req.json().catch(() => null));
   if (!result.success) {
     return NextResponse.json(
-      { success: false, error: "Enter a valid email and password." },
+      { success: false, error: "Check what you typed and try again." },
       { status: 400 }
     );
   }
@@ -180,7 +188,10 @@ export async function POST(req: Request) {
 
   const supabase = getSupabase();
   const { data: authData, error: authError } =
-    await supabase.auth.signInWithPassword(result.data);
+    await supabase.auth.signInWithPassword({
+      email: result.data.email,
+      password: result.data.password,
+    });
 
   if (
     authError ||
@@ -197,7 +208,48 @@ export async function POST(req: Request) {
   }
 
   const admin = profile as AdminUser;
-  await Promise.all([clearLoginLimit(ipKey), clearLoginLimit(emailKey)]);
+
+  // Tries are counted before they are checked, so sending many at once
+  // gains nothing. A password reset does not clear this count.
+  const codeKey = `two-step:${admin.id}`;
+  if (result.data.code || result.data.recoveryCode) {
+    const tries = await hitRateLimit(codeKey, LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS);
+    if (tries.limited) return tooManyAttempts(tries.retryAfterSeconds);
+  }
+
+  let second: SecondStep;
+  try {
+    second = await secondStep(supabase, supabaseAdmin, admin, result.data, async () => {
+      const sends = await hitRateLimit(`two-step-email:${admin.id}`, LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS);
+      return !sends.limited;
+    });
+  } catch (error) {
+    console.error("ADMIN SECOND STEP ERROR:", error);
+    return NextResponse.json(
+      { success: false, error: "The second step is not working. Try again." },
+      { status: 503 }
+    );
+  } finally {
+    // This Supabase session has done its job; do not leave it usable.
+    await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  }
+
+  if (second.step === "busy") return tooManyAttempts(LOGIN_WINDOW_SECONDS);
+  if (second.step === "wrong") {
+    await recordLoginFailure(ipKey);
+    return NextResponse.json(
+      { success: false, error: "That code is wrong or has expired." },
+      { status: 401 }
+    );
+  }
+  if (second.step !== "done") {
+    return NextResponse.json(
+      { success: true, ...second },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  await Promise.all([ipKey, emailKey, codeKey].map(clearLoginLimit));
   await supabaseAdmin
     .from("admin_users")
     .update({ last_login_at: new Date().toISOString() })
@@ -208,6 +260,7 @@ export async function POST(req: Request) {
     email: admin.email,
     displayName: admin.display_name,
     role: admin.role,
+    twoStep: true,
   });
   const cookieStore = await cookies();
 
@@ -220,7 +273,7 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json(
-    { success: true },
+    { success: true, ...second },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

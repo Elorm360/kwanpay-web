@@ -54,7 +54,7 @@ Status keys: **In place** (built and tested), **Planned** (in this sprint),
 |---|---|---|
 | Someone signs in as another user | Supabase Auth with email verification codes; password reset by code; rate-limited auth emails | In place |
 | Someone poses as a KwanPay admin | Admin session is an HMAC-signed cookie checked against an active `admin_users` row on every request; login rate-limited per IP and account; password reset only for active admins, by code | In place |
-| Admin account takeover through a weak or leaked password | Supabase leaked-password protection | **Gap**: not enabled; MFA for admins not built |
+| Admin account takeover through a weak or leaked password | Two-step sign-in for every admin: a password alone never gives a session, code tries are limited per account, a password alone cannot change the method, and resets alert admins' phones (`docs/ADMIN_SIGN_IN.md`) | In place. **Gap**: leaked-password protection not enabled; an admin who chooses codes by email is only as safe as that inbox, which can also reset the password |
 | A fake QR code points travelers to an attacker's account | The app resolves the request by memo through KwanPay and pays only the destination stored for that approved business, not whatever the QR says; mismatches are refused | Planned |
 | A fake business registers to receive payments | Businesses start `pending`; only an active admin can approve; suspension available | In place |
 | Phishing SEP-7 links using KwanPay's name | Signed SEP-7 URIs (`origin_domain` + signature from KwanPay's `stellar.toml`) | **Gap**: needs a KwanPay domain and signing key |
@@ -119,7 +119,7 @@ Before the pilot (this sprint):
 
 Before any mainnet use:
 
-5. Admin MFA; per-business request rate limits; signed SEP-7 URIs from a KwanPay domain.
+5. Per-business request rate limits; signed SEP-7 URIs from a KwanPay domain.
 6. Independent security review or penetration test.
 
 ## 4. Did we do a good job?

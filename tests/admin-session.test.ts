@@ -14,6 +14,7 @@ const ADMIN = {
   email: "owner@kwanpay.com",
   displayName: "KwanPay Owner",
   role: "owner" as const,
+  twoStep: true as const,
 };
 
 describe("admin session tokens", () => {
@@ -33,6 +34,13 @@ describe("admin session tokens", () => {
     await expect(
       verifyAdminSessionToken(token, "different-secret", NOW)
     ).resolves.toBeNull();
+  });
+
+  it("rejects sessions that skipped the second step", async () => {
+    const { twoStep, ...passwordOnly } = ADMIN;
+    expect(twoStep).toBe(true);
+    const token = await createAdminSessionToken(SECRET, passwordOnly as typeof ADMIN, NOW);
+    await expect(verifyAdminSessionToken(token, SECRET, NOW)).resolves.toBeNull();
   });
 
   it("rejects expired tokens", async () => {

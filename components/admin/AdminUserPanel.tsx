@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { AdminUser } from "@/lib/admin-types";
@@ -17,7 +18,10 @@ export default function AdminUserPanel({
   onDeleted: (id: string) => Promise<boolean>;
   onUpdated: (id: string, changes: Partial<AdminUser>) => Promise<boolean>;
 }) {
+  const router = useRouter();
   const [copied, setCopied] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +44,27 @@ export default function AdminUserPanel({
     });
     if (!updated) setError("Unable to update administrator access.");
     setBusy(false);
+  }
+
+  async function resetTwoStep() {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/admin/users/${user.id}/two-step`, { method: "DELETE" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? "Unable to reset. Try again.");
+      if (isCurrentAdmin) {
+        router.push("/admin/login");
+        router.refresh();
+        return;
+      }
+      setResetting(false);
+      setResetDone(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to reset. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function deleteUser() {
@@ -147,6 +172,48 @@ export default function AdminUserPanel({
           )}
           {error && (
             <p className="mt-3 text-sm font-medium text-red-600">{error}</p>
+          )}
+        </div>
+
+        <div className="mt-8 border-t border-slate-200 pt-8">
+          <h3 className="text-lg font-bold text-[#1E2340]">Two-step sign-in</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-500">
+            {isCurrentAdmin
+              ? "Changing phones, or want codes another way? Reset this, then sign in again and choose."
+              : "If they can't get their codes, reset this. They are signed out, and set it up again next time."}
+          </p>
+          {resetDone ? (
+            <p role="status" className="mt-4 text-sm font-semibold text-[#18794E]">
+              Reset. They set it up again when they next sign in.
+            </p>
+          ) : resetting ? (
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={resetTwoStep}
+                className="rounded-full bg-red-700 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                {isCurrentAdmin ? "Reset and sign me out" : "Reset and sign them out"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setResetting(false)}
+                className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setResetting(true)}
+              className="mt-4 rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-40"
+            >
+              Reset two-step sign-in
+            </button>
           )}
         </div>
 
