@@ -1,5 +1,6 @@
-# Checks KwanPay from outside, every hour. When this fails, GitHub emails the
-# person who last changed the schedule below. See docs/ALERTS.md.
+# A backup to UptimeRobot, which checks every five minutes: GitHub often starts
+# this hours late. When it fails, GitHub emails the person who last changed the
+# schedule below. See docs/ALERTS.md.
 name: Health
 
 on:

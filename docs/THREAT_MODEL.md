@@ -64,7 +64,7 @@ Status keys: **In place** (built and tested), **Planned** (in this sprint),
 | Threat | Mitigation | Status |
 |---|---|---|
 | A user edits balances, payments or KYC tier directly | Clients cannot insert, update or delete money, KYC or business tables; all changes go through functions that check the caller; ledger entries are append-only and journals must balance | In place |
-| A balance drifts from the ledger, by a fault or by tampering | `ledger_verify()` runs every night and the result is stored; every admin page warns if it finds a problem or stops running | In place. It also alerts admins' phones and fails the hourly outside check, which emails |
+| A balance drifts from the ledger, by a fault or by tampering | `ledger_verify()` runs every night and the result is stored; every admin page warns if it finds a problem or stops running | In place. It also alerts admins' phones and fails the outside checks, which email |
 | A payment request is altered after the traveler scans it | Requests cannot be edited; mistakes are cancelled and replaced | In place |
 | A payment is marked paid without a matching on-chain payment | Verification on Horizon checks success, hash memo, Circle issuer, sender, destination and amount before confirming | In place (sprint 1 flow); Planned for requests |
 | Hidden code injected into build config (as in the earlier `postcss.config.mjs` incident) | CI guard scans config files for long lines, hidden whitespace payloads and dynamic-code primitives; secrets scan (gitleaks); main branch protection | In place |

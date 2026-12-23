@@ -154,7 +154,7 @@ award review needs.
 - [ ] Regulatory path confirmed (licensed partner or own PSP license)
 - [ ] External security review and penetration test
 - [~] Monitoring, alerting and incident runbooks. Done: problem alerts to
-      admins' phones and an hourly outside check (`docs/ALERTS.md`). Left:
+      admins' phones and an outside check every five minutes (`docs/ALERTS.md`). Left:
       incident runbooks
 - [ ] Play Store and App Store releases; public beta
 
