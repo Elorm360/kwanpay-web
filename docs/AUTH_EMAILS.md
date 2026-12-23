@@ -3,6 +3,7 @@
 The app confirms sign-ups and resets passwords with **6-digit codes**, not
 links, so the whole flow stays inside the app. Supabase's default emails
 contain only a link, so each template below must be pasted in once.
+Supabase can keep sending the old text for 10 minutes after a change.
 
 Supabase dashboard → project **kwanpay - db** → **Authentication** →
 **Emails** (Templates).
