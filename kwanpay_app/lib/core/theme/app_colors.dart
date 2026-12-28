@@ -8,6 +8,8 @@ class AppColors {
   static const Color accent = Color(0xFFD98E3B);       // Amber Route
   static const Color accentInk = Color(0xFF8F5718);    // Amber text at small sizes (docs/DESIGN.md)
   static const Color markTile = Color(0xFF2A3154);     // Slightly lighter indigo tile
+  static const Color accentTint = Color(0xFFF6E6D3);   // Behind amber icons and initials
+  static const Color roadLine = Color(0xFFE9C79C);     // The road between stops, on light backgrounds
 
   // Backgrounds
   static const Color paper = Color(0xFFEDEFF0);

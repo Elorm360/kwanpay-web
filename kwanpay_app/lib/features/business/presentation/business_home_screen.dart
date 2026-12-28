@@ -13,6 +13,7 @@ import '../data/business_models.dart';
 import '../data/business_service.dart';
 import 'new_request_screen.dart';
 import 'request_code_screen.dart';
+import '../../../core/widgets/road_card.dart';
 
 /// The business side of the app: what an owner sees, from "in review" to
 /// taking payments. Registration and approval stay on the website.
@@ -281,12 +282,8 @@ class _TodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
+    return RoadCard(
+      pulse: summary.received,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

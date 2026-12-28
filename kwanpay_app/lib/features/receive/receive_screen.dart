@@ -8,20 +8,19 @@ import '../../core/providers/wallet_dashboard_provider.dart';
 import '../../core/services/people_service.dart';
 import '../../core/services/stellar/recoverable_wallet_service.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/destination.dart';
 import '../../core/utils/money_error.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/road.dart';
-import '../home/presentation/add_funds_screen.dart';
+import '../../core/widgets/road_card.dart';
+import '../../core/widgets/road_sheet.dart';
+import '../home/widgets/money_menus.dart';
 import '../people/choose_tag_screen.dart';
 import '../people/requests_screen.dart';
-import 'ask_screen.dart';
-import 'wallet_address_screen.dart';
 
-/// Your own card first, ready to be scanned; every other way in below it.
+/// Your own card, ready to be scanned.
 class ReceiveScreen extends ConsumerStatefulWidget {
   const ReceiveScreen({super.key});
 
@@ -39,21 +38,29 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
 
   Future<void> _setAmount() async {
     final controller = TextEditingController(text: _amount?.toStringAsFixed(2) ?? '');
-    final text = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Amount in USDC'),
-        content: TextField(
+    final text = await showRoadSheet<String>(
+      context,
+      title: 'How much?',
+      message: "It's filled in for them when they scan your code.",
+      children: (sheet) => [
+        TextField(
           controller: controller,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(hintText: '2.50'),
+          decoration: const InputDecoration(hintText: '2.50', suffixText: 'USDC'),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, ''), child: const Text('No amount')),
-          TextButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Set')),
-        ],
-      ),
+        const SizedBox(height: AppSpacing.md),
+        PrimaryButton(text: 'Set', onPressed: () => Navigator.pop(sheet, controller.text)),
+        const SizedBox(height: AppSpacing.sm),
+        TextButton(
+          onPressed: () => Navigator.pop(sheet, ''),
+          style: TextButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            foregroundColor: AppColors.textPrimary,
+          ),
+          child: const Text('No amount'),
+        ),
+      ],
     );
     if (text == null || !mounted) return;
     final amount = parseAmount(text);
@@ -62,24 +69,17 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
   }
 
   /// Opens the wallet if it isn't yet, so money has somewhere to land.
-  Future<RecoverableWallet?> _wallet() async {
-    if (_settingUp) return null;
+  Future<void> _setUp() async {
+    if (_settingUp) return;
     setState(() => _settingUp = true);
     try {
-      final wallet = await RecoverableWalletService().ready();
+      await RecoverableWalletService().ready();
       ref.invalidate(testDollarsProvider);
-      return wallet;
     } catch (error) {
       if (mounted) _say(moneyErrorMessage(error));
-      return null;
     } finally {
       if (mounted) setState(() => _settingUp = false);
     }
-  }
-
-  Future<void> _showAddress() async {
-    final address = (await _wallet())?.address;
-    if (address != null && mounted) _open(WalletAddressScreen(address: address));
   }
 
   @override
@@ -89,7 +89,7 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
     final needsWallet = balance.hasValue && balance.value == null;
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(title: const Text('Bring money in')),
+      appBar: AppBar(title: const Text('Your code')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -106,21 +106,26 @@ class _ReceiveScreenState extends ConsumerState<ReceiveScreen> {
               const SizedBox(height: AppSpacing.md),
               const Text("Your wallet isn't set up yet, so you can't receive money.", style: AppTextStyles.body),
               const SizedBox(height: AppSpacing.sm),
-              PrimaryButton(text: _settingUp ? 'Setting up…' : 'Set up my wallet', onPressed: _wallet),
+              PrimaryButton(text: _settingUp ? 'Setting up…' : 'Set up my wallet', onPressed: _setUp),
             ],
             const SizedBox(height: AppSpacing.lg),
-            RoadStop(
-              title: 'Ask someone',
-              subtitle: 'Send a request to their tag',
-              onTap: () => tag.valueOrNull == null
-                  ? _say('Choose your KwanPay tag first.')
-                  : _open(const AskScreen()),
+            RoadPanel(
+              child: Column(
+                children: [
+                  RoadStop(
+                    title: 'Ask someone',
+                    subtitle: 'Send a request to their tag',
+                    onTap: () => askForMoney(context, ref),
+                  ),
+                  RoadStop(
+                    title: 'My requests',
+                    subtitle: "Who you've asked, and who asked you",
+                    onTap: () => _open(const RequestsScreen()),
+                    last: true,
+                  ),
+                ],
+              ),
             ),
-            RoadStop(title: 'My requests', subtitle: "Who you've asked, and who asked you", onTap: () => _open(const RequestsScreen())),
-            RoadStop(title: 'USDC wallet', subtitle: 'From another wallet app', onTap: _showAddress),
-            RoadStop(title: 'Free test money', subtitle: 'To try KwanPay out', onTap: () => _open(const AddFundsScreen())),
-            const RoadStop(title: 'Mobile Money', subtitle: 'MTN, Telecel or AirtelTigo', trailing: SoonBadge()),
-            const RoadStop(title: 'Bank transfer', subtitle: 'From a bank account', trailing: SoonBadge(), last: true),
           ],
         ),
       ),
@@ -149,11 +154,8 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final mine = tag.valueOrNull;
     final link = mine == null ? null : personLink(mine, amount: amount);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(AppRadius.extraLarge),
-      ),
+    return RoadCard(
+      road: false,
       padding: const EdgeInsets.all(12),
       child: Column(
         children: [

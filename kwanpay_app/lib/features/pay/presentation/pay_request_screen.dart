@@ -7,7 +7,6 @@ import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/services/stellar/payment_request_service.dart';
 import '../../../core/services/stellar/recoverable_wallet_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/cedis.dart';
@@ -18,6 +17,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../home/presentation/add_funds_screen.dart';
 import 'payment_success_screen.dart';
 import 'qr_scanner_screen.dart';
+import '../../../core/widgets/road_card.dart';
 
 /// Pay a business's KwanPay payment request: scan its QR code or type the
 /// request code, check who is asking and for how much, then pay from the
@@ -285,12 +285,7 @@ class _RequestCard extends StatelessWidget {
       request.businessCity,
       request.businessCountry,
     ].whereType<String>().where((s) => s.isNotEmpty).join(', ');
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
+    return RoadCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

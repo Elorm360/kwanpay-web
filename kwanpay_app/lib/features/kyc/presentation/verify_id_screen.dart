@@ -12,6 +12,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/money_error.dart';
 import '../../../core/widgets/kwan_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/road_sheet.dart';
 
 enum _Shot { front, back, selfie }
 
@@ -54,33 +55,31 @@ class _VerifyIdScreenState extends ConsumerState<VerifyIdScreen> {
   Future<void> _take(_Shot shot) async {
     ImageSource? source = ImageSource.camera;
     if (shot != _Shot.selfie) {
-      source = await showModalBottomSheet<ImageSource>(
-        context: context,
-        showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: const Text('Take a photo'),
-                onTap: () => Navigator.pop(context, ImageSource.camera),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('Choose from your photos'),
-                onTap: () => Navigator.pop(context, ImageSource.gallery),
-              ),
-            ],
+      source = null;
+      await showRoadOptions(
+        context,
+        title: 'Add a photo',
+        options: [
+          RoadOption(
+            icon: Icons.photo_camera_outlined,
+            title: 'Take a photo',
+            subtitle: 'Use the camera',
+            onTap: () async => source = ImageSource.camera,
           ),
-        ),
+          RoadOption(
+            icon: Icons.photo_library_outlined,
+            title: 'Choose from your photos',
+            subtitle: 'One you already took',
+            onTap: () async => source = ImageSource.gallery,
+          ),
+        ],
       );
       if (source == null) return;
     }
 
     try {
       final file = await _picker.pickImage(
-        source: source,
+        source: source!,
         maxWidth: 1600,
         maxHeight: 1600,
         imageQuality: 80,

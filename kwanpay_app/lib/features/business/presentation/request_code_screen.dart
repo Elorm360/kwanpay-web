@@ -13,6 +13,7 @@ import '../../../core/utils/money_error.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/business_models.dart';
 import '../data/business_service.dart';
+import '../../../core/widgets/road_sheet.dart';
 
 /// One payment code: shown big for the traveler to scan, checked every few
 /// seconds while it's waiting, and marked Paid once KwanPay has verified it.
@@ -82,16 +83,13 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
   }
 
   Future<void> _cancel() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel this payment code?'),
-        content: const Text('The traveler will no longer be able to pay it.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel code')),
-        ],
-      ),
+    final confirmed = await confirmSheet(
+      context,
+      title: 'Cancel this payment code?',
+      message: 'The traveler will no longer be able to pay it.',
+      yes: 'Cancel code',
+      no: 'Keep it',
+      danger: true,
     );
     if (confirmed != true || !mounted) return;
     setState(() {

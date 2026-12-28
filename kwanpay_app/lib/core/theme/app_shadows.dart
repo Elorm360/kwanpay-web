@@ -10,5 +10,10 @@ class AppShadows {
       offset: const Offset(0, 8),
     ),
   ];
+
+  /// Under the dark card, so it sits above the page.
+  static const List<BoxShadow> raised = [
+    BoxShadow(color: Color(0x401E2340), blurRadius: 28, offset: Offset(0, 14)),
+  ];
 }
 

@@ -8,11 +8,11 @@ import '../../../core/providers/test_dollars_provider.dart';
 import '../../../core/services/stellar/recoverable_wallet_service.dart';
 import '../../../core/services/stellar/stellar_assets.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/cedis.dart';
 import '../../../core/utils/money_error.dart';
+import '../../../core/widgets/road_card.dart';
 
 /// Private beta only: the test dollars used to try paying a business.
 /// Setting up the wallet brings free test dollars with it; one tap claims
@@ -121,12 +121,8 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
     final rate = ref.watch(cediRateProvider).valueOrNull;
     final cedis = approxCedis(_balance, rate);
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
+    return RoadCard(
+      road: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

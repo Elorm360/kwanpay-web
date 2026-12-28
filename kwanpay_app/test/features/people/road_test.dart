@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fakes.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({'road_hint_seen': true}));
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   void phone(WidgetTester tester, {double textScale = 1}) {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -108,34 +108,65 @@ void main() {
       expect(find.text('−2.50'), findsOneWidget);
     });
 
-    testWidgets('dragging right sends, left receives, and a small drag does nothing', (tester) async {
+    testWidgets('Send slides up its ways to pay, and a tag goes on to who and how much', (tester) async {
       phone(tester);
       await tester.pumpWidget(app(const HomeScreen()));
       await tester.pumpAndSettle();
-      final road = find.byKey(const Key('road-switch'));
-
-      await tester.timedDrag(road, const Offset(40, -10), const Duration(milliseconds: 300));
+      await tester.tap(find.text('Send'));
       await tester.pumpAndSettle();
-      expect(find.byType(HomeScreen), findsOneWidget);
-
-      await tester.timedDrag(road, const Offset(190, -50), const Duration(milliseconds: 400));
+      expect(find.text('Where is it going?'), findsOneWidget);
+      expect(find.text('Scan a QR code'), findsOneWidget);
+      await tester.tap(find.text('KwanPay tag'));
       await tester.pumpAndSettle();
       expect(find.byType(SendScreen), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+    });
 
-      await tester.timedDrag(road, const Offset(-190, 50), const Duration(milliseconds: 400));
+    testWidgets('Receive slides up its ways in, also with very large text', (tester) async {
+      phone(tester, textScale: 2);
+      await tester.pumpWidget(app(const HomeScreen(), transactions: [transfer(incoming: true)]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Receive'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('My tag and QR code'));
       await tester.pumpAndSettle();
       expect(find.byType(ReceiveScreen), findsOneWidget);
     });
 
-    testWidgets('the words do the same as dragging, also with very large text', (tester) async {
-      phone(tester, textScale: 2);
-      await tester.pumpWidget(app(const HomeScreen(), transactions: [transfer(incoming: true)]));
+    testWidgets("ways that aren't ready say so and do nothing", (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app(const HomeScreen()));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Send'));
       await tester.pumpAndSettle();
-      expect(find.byType(SendScreen), findsOneWidget);
+      expect(find.text('Soon'), findsNWidgets(3));
+      await tester.tap(find.text('Mobile Money'));
+      await tester.pumpAndSettle();
+      expect(find.text('Where is it going?'), findsOneWidget);
+    });
+
+    testWidgets('requesting money without a tag chooses one first', (tester) async {
+      phone(tester);
+      final people = FakePeople(tag: null);
+      await tester.pumpWidget(app(const HomeScreen(), people: people));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Receive'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Request money'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'ama_k');
+      await tester.tap(find.text('Save tag'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AskScreen), findsOneWidget);
+    });
+
+    testWidgets('hiding the balance hides the cedis too', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app(const HomeScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Hide balance'));
+      await tester.pumpAndSettle();
+      expect(find.text('45.00'), findsNothing);
+      expect(find.textContaining('540'), findsNothing);
     });
 
     testWidgets("a balance that can't be read says so, and never shows zero", (tester) async {

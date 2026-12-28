@@ -9,7 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../statements/statement_screen.dart';
 import '../../statements/statement_service.dart';
-import '../widgets/recent_activity.dart';
+import '../widgets/road_activity.dart';
 
 class ActivityScreen extends ConsumerStatefulWidget {
   const ActivityScreen({super.key});
@@ -203,11 +203,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   ),
                 )
               else
-                RecentActivity(
-                  transactions: transactions,
-                  title: 'All activity',
-                  groupByDay: true,
-                ),
+                RoadActivity(transactions: transactions),
             ],
           ),
         ),
