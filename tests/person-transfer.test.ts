@@ -43,7 +43,7 @@ describe("settleOldTransfers", () => {
     expect(await settleOldTransfers(rpc, look({ find }), three)).toEqual({ sent: 1, failed: 1 });
     expect(rpc.mock.calls).toEqual([
       ["complete_person_transfer", { p_reference: "KWP-TXN-1", p_tx_hash: "hash" }],
-      ["fail_person_transfer", { p_reference: "KWP-TXN-2" }],
+      ["fail_person_transfer", { p_reference: "KWP-TXN-2", p_only_old: true }],
     ]);
   });
 });

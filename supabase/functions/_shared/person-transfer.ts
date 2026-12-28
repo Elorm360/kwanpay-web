@@ -42,7 +42,10 @@ export async function settleOldTransfers(rpc: Rpc, look: Look, transfers: Person
         sent++;
         continue;
       }
-      const { error } = await rpc("fail_person_transfer", { p_reference: transfer.reference });
+      const { error } = await rpc("fail_person_transfer", {
+        p_reference: transfer.reference,
+        p_only_old: true,
+      });
       if (error) throw new Error(`fail_person_transfer: ${error.message}`);
       failed++;
     } catch (failure) {

@@ -106,6 +106,10 @@ begin
   end if;
   select * into r from public.start_person_transfer(a, 'zz_kofi2', 5, 'KWP-TXN-TAGTEST-1');
   if not r.may_send then raise exception 'T5 an expired send could not be retried'; end if;
+  perform public.fail_person_transfer('KWP-TXN-TAGTEST-1', true);
+  if (select status from public.person_transfers where reference = 'KWP-TXN-TAGTEST-1') <> 'pending' then
+    raise exception 'T5 the worker failed a send that was just retried';
+  end if;
 
   -- 6. Completed once, for both people, with one notification
   perform public.complete_person_transfer('KWP-TXN-TAGTEST-1', h1);
@@ -183,7 +187,7 @@ begin
   -- 10. The app's role can't reach the money functions or the tables
   if has_function_privilege('authenticated', 'public.start_person_transfer(uuid,text,numeric,text,text,uuid)', 'execute')
     or has_function_privilege('authenticated', 'public.complete_person_transfer(text,text)', 'execute')
-    or has_function_privilege('authenticated', 'public.fail_person_transfer(text)', 'execute')
+    or has_function_privilege('authenticated', 'public.fail_person_transfer(text,boolean)', 'execute')
     or has_function_privilege('authenticated', 'public.person_name(uuid)', 'execute')
     or has_function_privilege('anon', 'public.find_tag(text)', 'execute')
     or has_table_privilege('authenticated', 'public.person_transfers', 'select')

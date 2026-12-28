@@ -388,13 +388,15 @@ begin
 end;
 $function$;
 
--- Only when the payment certainly did not and cannot happen.
-create function public.fail_person_transfer(p_reference text)
+-- Only when the payment certainly did not and cannot happen. The payment
+-- worker passes p_only_old, so it can't fail one that was just retried.
+create function public.fail_person_transfer(p_reference text, p_only_old boolean default false)
 returns void language plpgsql security definer set search_path to ''
 as $function$
 begin
   update public.person_transfers set status = 'failed'
-  where reference = upper(trim(p_reference)) and status = 'pending';
+  where reference = upper(trim(p_reference)) and status = 'pending'
+    and (not p_only_old or last_try_at < now() - interval '6 minutes');
   if found then
     update public.transactions set status = 'Failed' where reference = upper(trim(p_reference));
   end if;
@@ -475,9 +477,9 @@ $function$;
 revoke all on function public.tag_key(text), public.retire_tag(), public.tag_is_reserved(text), public.set_my_tag(text),
   public.person_name(uuid), public.find_tag(text), public.request_money(text, numeric, text), public.my_money_requests(),
   public.close_money_request(uuid), public.start_person_transfer(uuid, text, numeric, text, text, uuid),
-  public.complete_person_transfer(text, text), public.fail_person_transfer(text), public.person_transfers_due(),
+  public.complete_person_transfer(text, text), public.fail_person_transfer(text, boolean), public.person_transfers_due(),
   public.recent_people() from public, anon, authenticated;
 grant execute on function public.set_my_tag(text), public.find_tag(text), public.request_money(text, numeric, text),
   public.my_money_requests(), public.close_money_request(uuid), public.recent_people() to authenticated;
 grant execute on function public.tag_key(text), public.start_person_transfer(uuid, text, numeric, text, text, uuid),
-  public.complete_person_transfer(text, text), public.fail_person_transfer(text), public.person_transfers_due() to service_role;
+  public.complete_person_transfer(text, text), public.fail_person_transfer(text, boolean), public.person_transfers_due() to service_role;

@@ -105,7 +105,7 @@ Milestones, in order; each ships on its own with tests.
 - [x] One balance in USDC with cedis next to it; Home, Send and Receive
       rebuilt around the road (see `docs/DESIGN.md`)
 - [x] Tags (`@lily28`), personal QR codes, sending to a tag, and asking a tag
-      for money (`20261228200000_tags_sends_and_requests`)
+      for money (`20261228182127_tags_sends_and_requests`)
 - [x] Receive from another USDC wallet by address
 - [ ] List money from other wallets in Activity
 - [ ] Send to another USDC wallet, with extra checks
