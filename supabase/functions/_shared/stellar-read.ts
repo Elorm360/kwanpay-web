@@ -18,6 +18,13 @@ export class HorizonError extends Error {
   }
 }
 
+/// The memo every KwanPay payment carries: SHA-256 of its reference.
+export async function memoHashHex(reference: string): Promise<string> {
+  const bytes = new TextEncoder().encode(reference.trim().toUpperCase());
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /// Checks on Horizon that [txHash] succeeded with memo [memoHex] and holds a
 /// Testnet USDC payment of [amount] to [to], from [from] (or from anyone
 /// when [from] is null). Returns the sending account. Throws if not.

@@ -90,7 +90,7 @@ void main() {
   group('a business statement', () {
     test('adds in cents, so small amounts never drift', () {
       final s = business(List.generate(1000, (_) => paid(amount: '0.10')));
-      expect(s.totals.single.amount, 'USD 100.00');
+      expect(s.totals.single.amount, 'USDC 100.00');
     });
 
     test('keeps money for closed codes out of the total', () {
@@ -98,8 +98,8 @@ void main() {
         [paid()],
         [stray(), stray(reason: 'cancelled', refunded: '2026-12-24')],
       );
-      expect(s.totals.single.amount, 'USD 12.50');
-      expect(s.strayTotal, 'USD 8.00');
+      expect(s.totals.single.amount, 'USDC 12.50');
+      expect(s.strayTotal, 'USDC 8.00');
       expect(s.strays.map((l) => l.description), [
         'Paid after the code expired',
         'Paid after the code was cancelled, since returned',
@@ -132,8 +132,8 @@ void main() {
         tx(type: 'Receive', amount: 20),
       ]);
       expect(s.totals.map((t) => '${t.label} ${t.amount}'), [
-        'Money in USD 20.00',
-        'Money out USD 12.50',
+        'Money in USDC 20.00',
+        'Money out USDC 12.50',
         'Money in GHS 100.00',
         'Money out GHS 0.00',
       ]);
@@ -153,7 +153,7 @@ void main() {
       );
       expect(
         rows[1],
-        '"2026-12-22","16:18","Payment","Lunch for two","BOOK-1","12.50","USD",'
+        '"2026-12-22","16:18","Payment","Lunch for two","BOOK-1","12.50","USDC",'
         '"KWP-REQ-A","abc123","Test money"',
       );
       expect(rows[2], contains('"Code no longer open"'));

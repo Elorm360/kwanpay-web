@@ -54,6 +54,26 @@ class ReceiptDetails {
 
     String title;
     switch (tx.type) {
+      // Sent to a KwanPay tag: "Name · @tag · note".
+      case TransactionTypes.send || TransactionTypes.receive
+          when TransactionProviders.isDevelopmentNetwork(tx.provider):
+        final sent = tx.type == TransactionTypes.send;
+        final parts = tx.description.split(' · ');
+        final name = parts.first.isEmpty ? 'a KwanPay user' : parts.first;
+        title = sent
+            ? (done ? 'Sent to $name' : 'Transfer to $name')
+            : 'Received from $name';
+        final hasTag = parts.length > 1 && parts[1].startsWith('@');
+        if (hasTag) {
+          lines.add(ReceiptLine(sent ? 'To' : 'From', '$name (${parts[1]})'));
+        }
+        final note = parts.skip(hasTag ? 2 : 1).join(' · ');
+        if (note.isNotEmpty) lines.add(ReceiptLine('For', note));
+        if (sent && done && (tx.providerReference ?? '').isNotEmpty) {
+          lines.add(
+            ReceiptLine('Payment record', tx.providerReference!, copyable: true),
+          );
+        }
       case TransactionTypes.send:
         final to = tx.providerReference ?? '';
         final who = counterpartyName ?? (to.isEmpty ? 'a KwanPay wallet' : to);

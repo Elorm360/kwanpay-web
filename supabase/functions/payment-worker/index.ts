@@ -4,14 +4,17 @@
 //
 // 1. Looks on Stellar for payments to open requests, so a payment is
 //    recorded even when nobody has the code on screen.
-// 2. Sends unsent notifications to people's phones through Firebase.
+// 2. Settles sends between people whose answer was lost: sent if the
+//    network has them, failed if it doesn't.
+// 3. Sends unsent notifications to people's phones through Firebase.
 //
 // Deployed with verify_jwt off: callers prove themselves with the
 // x-worker-secret header, which only the database holds (Vault).
 
 import { createClient } from "jsr:@supabase/supabase-js@2.119.2";
 import { type CheckableRequest, checkRequestOnStellar } from "../_shared/request-check.ts";
-import { recentTransactions } from "../_shared/stellar-read.ts";
+import { memoHashHex, paymentsWithMemo, recentTransactions, verifyUsdcPayment } from "../_shared/stellar-read.ts";
+import { type PersonTransfer, settleOldTransfers } from "../_shared/person-transfer.ts";
 import { firebaseAccessToken, firebaseAccount, type PushMessage, sendPush } from "../_shared/fcm.ts";
 
 const json = (body: Record<string, unknown>, status = 200) =>
@@ -44,6 +47,24 @@ async function checkPayments(admin: Admin) {
     }
   }
   return { checked, paid };
+}
+
+async function settleTransfers(admin: Admin) {
+  const { data, error } = await admin.rpc("person_transfers_due");
+  if (error) {
+    console.error("person_transfers_due failed:", error);
+    return;
+  }
+  await settleOldTransfers((name, args) => admin.rpc(name, args), {
+    find: async (source, reference) => {
+      const memo = await memoHashHex(reference);
+      const [tx] = paymentsWithMemo(await recentTransactions(source), memo);
+      return tx ? String(tx.hash) : null;
+    },
+    verify: async (txHash, t) => {
+      await verifyUsdcPayment(txHash, await memoHashHex(t.reference), t.source, t.destination, Number(t.amount));
+    },
+  }, (data ?? []) as PersonTransfer[]);
 }
 
 async function sendNotifications(admin: Admin) {
@@ -96,6 +117,7 @@ Deno.serve(async (req) => {
 
   // Payments first: what they record is then sent in the same run.
   const payments = await checkPayments(admin);
+  await settleTransfers(admin);
   try {
     return json({ ...payments, ...await sendNotifications(admin) });
   } catch (failure) {

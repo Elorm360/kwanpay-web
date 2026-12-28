@@ -169,100 +169,35 @@ class _Currencies extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget chip(String code, bool selected) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: selected
-            ? AppColors.accent
-            : Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Text(
-        code,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: selected ? AppColors.primary : Colors.white,
-        ),
-      ),
-    );
-
-    return Column(
+    return const Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Total balance',
+        Text(
+          'Your balance',
           style: TextStyle(fontSize: 12, color: Colors.white70),
         ),
-        const SizedBox(height: 4),
-        const Text(
-          'GHS 1,240.00',
+        SizedBox(height: 4),
+        Text(
+          '45.00',
           style: TextStyle(
-            fontSize: 30,
+            fontSize: 38,
             fontWeight: FontWeight.w800,
             color: Colors.white,
             fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            chip('GHS', true),
-            const SizedBox(width: 8),
-            chip('USD', false),
-            const SizedBox(width: 8),
-            chip('NGN', false),
-          ],
+        Text(
+          'USDC · about GHS 540',
+          style: TextStyle(fontSize: 13, color: Colors.white70),
         ),
-        const SizedBox(height: 20),
+        SizedBox(height: 20),
         _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Convert',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 10),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  children: const [
-                    Text(
-                      'GHS 152.00',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8),
-                      child: Icon(
-                        Icons.arrow_forward,
-                        size: 18,
-                        color: AppColors.accent,
-                      ),
-                    ),
-                    Text(
-                      'USD 10.00',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Rate shown before you confirm',
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
-            ],
+          child: _Row(
+            icon: Icons.alternate_email_rounded,
+            title: '@lily28',
+            meta: 'Taxi share',
+            amount: '2.50',
           ),
         ),
       ],

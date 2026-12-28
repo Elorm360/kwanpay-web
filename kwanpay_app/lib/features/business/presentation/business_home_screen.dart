@@ -13,6 +13,7 @@ import '../data/business_models.dart';
 import '../data/business_service.dart';
 import 'new_request_screen.dart';
 import 'request_code_screen.dart';
+import '../../../core/widgets/road_card.dart';
 
 /// The business side of the app: what an owner sees, from "in review" to
 /// taking payments. Registration and approval stay on the website.
@@ -281,19 +282,15 @@ class _TodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
+    return RoadCard(
+      pulse: summary.received,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Received today', style: AppTextStyles.caption.copyWith(color: Colors.white70)),
           const SizedBox(height: 4),
           Text(
-            'USD ${summary.received.toStringAsFixed(2)}',
+            'USDC ${summary.received.toStringAsFixed(2)}',
             style: AppTextStyles.headline.copyWith(color: Colors.white),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -356,7 +353,7 @@ class _RequestRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'USD ${request.amount.toStringAsFixed(2)}${request.bookingReference != null ? ' · ${request.bookingReference}' : ''}',
+                    'USDC ${request.amount.toStringAsFixed(2)}${request.bookingReference != null ? ' · ${request.bookingReference}' : ''}',
                     style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),

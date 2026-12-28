@@ -18,21 +18,11 @@ import {
 } from "npm:@stellar/stellar-base@13.1.0";
 import { Buffer } from "node:buffer";
 import { horizonAccount, type Party, signWithDfns, submit } from "./stellar-activation.ts";
-import { HorizonError, TESTNET, verifyUsdcPayment } from "./stellar-read.ts";
+import { HorizonError, memoHashHex, TESTNET, verifyUsdcPayment } from "./stellar-read.ts";
 
-export { verifyUsdcPayment };
+export { memoHashHex, verifyUsdcPayment };
 
 type Json = Record<string, unknown>;
-
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/// The memo every KwanPay payment carries: SHA-256 of its reference.
-export function memoHashHex(reference: string): Promise<string> {
-  return sha256Hex(reference.trim().toUpperCase());
-}
 
 /// A successful transaction involving [address] whose memo is [memoHex], if
 /// one exists among its recent transactions. Lets a retry find a payment

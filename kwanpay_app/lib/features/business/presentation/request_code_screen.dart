@@ -13,6 +13,7 @@ import '../../../core/utils/money_error.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/business_models.dart';
 import '../data/business_service.dart';
+import '../../../core/widgets/road_sheet.dart';
 
 /// One payment code: shown big for the traveler to scan, checked every few
 /// seconds while it's waiting, and marked Paid once KwanPay has verified it.
@@ -82,16 +83,13 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
   }
 
   Future<void> _cancel() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel this payment code?'),
-        content: const Text('The traveler will no longer be able to pay it.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel code')),
-        ],
-      ),
+    final confirmed = await confirmSheet(
+      context,
+      title: 'Cancel this payment code?',
+      message: 'The traveler will no longer be able to pay it.',
+      yes: 'Cancel code',
+      no: 'Keep it',
+      danger: true,
     );
     if (confirmed != true || !mounted) return;
     setState(() {
@@ -137,7 +135,7 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
         children: [
           Text('${widget.businessName} asks for', style: AppTextStyles.caption),
           const SizedBox(height: 2),
-          Text('USD ${_request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
+          Text('USDC ${_request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
           if (_request.description != null) Text(_request.description!, style: AppTextStyles.body),
           if (_request.bookingReference != null)
             Text(
@@ -159,7 +157,7 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
                 child: QrImageView(
                   data: _request.paymentUri,
                   size: 260,
-                  semanticsLabel: 'Payment code for USD ${_request.amount.toStringAsFixed(2)}',
+                  semanticsLabel: 'Payment code for USDC ${_request.amount.toStringAsFixed(2)}',
                 ),
               ),
             ),
@@ -263,7 +261,7 @@ class _Paid extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Text('Payment received', style: AppTextStyles.headline),
           Text(
-            'USD ${request.amount.toStringAsFixed(2)}${request.paidAt != null ? ' at ${time(request.paidAt!)}' : ''}',
+            'USDC ${request.amount.toStringAsFixed(2)}${request.paidAt != null ? ' at ${time(request.paidAt!)}' : ''}',
             style: AppTextStyles.body,
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -317,7 +315,7 @@ class _FullScreenCode extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(businessName, style: AppTextStyles.title),
-                      Text('USD ${request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
+                      Text('USDC ${request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
                       if (request.description != null)
                         Text(request.description!, style: AppTextStyles.body),
                       const SizedBox(height: AppSpacing.md),

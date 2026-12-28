@@ -10,6 +10,9 @@ import '../../../core/services/stellar/recoverable_wallet_service.dart';
 import '../../../core/utils/money_error.dart';
 import '../models/listed_business.dart';
 import 'pay_request_screen.dart';
+import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/road_card.dart';
+import '../../../core/widgets/road_sheet.dart';
 
 /// Pay: scan or type a business's payment code, or find a business on
 /// KwanPay. Every listed business has been through onboarding (registered,
@@ -74,84 +77,38 @@ class _PayScreenState extends State<PayScreen> {
       );
 
   void _showBusiness(ListedBusiness business) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: context.colorSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.large)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _BusinessAvatar(business: business, size: 52),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(business.name, style: AppTextStyles.title.copyWith(color: context.colorTextPrimary)),
-                        const SizedBox(height: 2),
-                        Text(
-                          [business.categoryLabel, business.place].where((s) => s.isNotEmpty).join(' · '),
-                          style: AppTextStyles.caption.copyWith(color: context.colorTextSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const _VerifiedNote(),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                'To pay ${business.name}, ask them for their KwanPay code. '
-                "You'll see the amount they set before anything is paid.",
-                style: AppTextStyles.body.copyWith(height: 1.45, color: context.colorTextPrimary),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.accent,
-                    foregroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.medium)),
-                  ),
-                  icon: const Icon(Icons.qr_code_scanner_rounded),
-                  label: const Text('Scan their code', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                    _openCode(scan: true);
-                  },
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.medium)),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                    _openCode();
-                  },
-                  child: const Text('Type the code they sent', style: TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              ),
-            ],
-          ),
+    showRoadSheet<void>(
+      context,
+      title: business.name,
+      message: [business.categoryLabel, business.place].where((s) => s.isNotEmpty).join(' · '),
+      children: (sheet) => [
+        const _VerifiedNote(),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          "Ask them for their KwanPay code. You'll see the amount they set before anything is paid.",
+          style: AppTextStyles.body.copyWith(height: 1.45),
         ),
-      ),
+        const SizedBox(height: AppSpacing.lg),
+        PrimaryButton(
+          text: 'Scan their code',
+          onPressed: () {
+            Navigator.pop(sheet);
+            _openCode(scan: true);
+          },
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        TextButton(
+          onPressed: () {
+            Navigator.pop(sheet);
+            _openCode();
+          },
+          style: TextButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            foregroundColor: AppColors.textPrimary,
+          ),
+          child: const Text('Type the code they sent'),
+        ),
+      ],
     );
   }
 
@@ -321,49 +278,51 @@ class _DemoPaymentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.primary,
-      borderRadius: BorderRadius.circular(AppRadius.large),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        onTap: busy ? null : onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md + 2),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(AppRadius.small),
+    return RoadCard(
+      road: false,
+      padding: EdgeInsets.zero,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: busy ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md + 2),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.accent.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(AppRadius.small),
+                  ),
+                  child: busy
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                        )
+                      : const Icon(Icons.local_cafe_outlined, color: AppColors.accent),
                 ),
-                child: busy
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
-                      )
-                    : const Icon(Icons.local_cafe_outlined, color: AppColors.accent),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      busy ? 'Getting a code from the café…' : 'New here? Try a demo payment',
-                      style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700, color: Colors.white),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Pay KwanPay Demo Café with your test money and see how paying works.',
-                      style: AppTextStyles.caption.copyWith(color: Colors.white70),
-                    ),
-                  ],
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        busy ? 'Getting a code from the café…' : 'New here? Try a demo payment',
+                        style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700, color: Colors.white),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Pay KwanPay Demo Café with your test money and see how paying works.',
+                        style: AppTextStyles.caption.copyWith(color: Colors.white70),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white54),
-            ],
+                const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+              ],
+            ),
           ),
         ),
       ),
@@ -428,9 +387,9 @@ class _ActionTile extends StatelessWidget {
 
 class _BusinessAvatar extends StatelessWidget {
   final ListedBusiness business;
-  final double size;
+  static const size = 44.0;
 
-  const _BusinessAvatar({required this.business, this.size = 44});
+  const _BusinessAvatar({required this.business});
 
   @override
   Widget build(BuildContext context) {

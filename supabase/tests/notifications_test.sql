@@ -44,11 +44,11 @@ begin
   perform public.mark_payment_request_paid('KWP-REQ-00000000000000AA', repeat('a', 64), payer, key_payer);
   perform public.mark_payment_request_paid('KWP-REQ-00000000000000AA', repeat('a', 64), payer, key_payer);
   select * into n from public.notifications where user_id = owner;
-  if n.title is distinct from 'You received USD 12.50' or n.body is distinct from 'BOOK-1 · Lunch for two' then
+  if n.title is distinct from 'You received USDC 12.50' or n.body is distinct from 'BOOK-1 · Lunch for two' then
     raise exception 'T2 owner: % / %', n.title, n.body;
   end if;
   select * into n from public.notifications where user_id = payer;
-  if n.title is distinct from 'Payment made' or n.body is distinct from 'You paid USD 12.50 to Notify Test Shop.' then
+  if n.title is distinct from 'Payment made' or n.body is distinct from 'You paid USDC 12.50 to Notify Test Shop.' then
     raise exception 'T2 payer: % / %', n.title, n.body;
   end if;
   select count(*) into c from public.notifications where user_id in (payer, owner);
@@ -96,7 +96,7 @@ begin
   insert into public.unmatched_payments (request_id, business_id, tx_hash, from_address, amount, reason, received_at)
   values (req, shop, repeat('d', 64), key_payer, 4, 'expired', now());
   if (select body from public.notifications where user_id = owner and kind = 'payment_unmatched')
-     is distinct from 'USD 4.00 arrived for a code that had expired. Check it in your business portal.' then
+     is distinct from 'USDC 4.00 arrived for a code that had expired. Check it in your business portal.' then
     raise exception 'T6 unmatched: wrong or missing';
   end if;
 

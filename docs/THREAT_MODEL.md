@@ -64,7 +64,7 @@ Status keys: **In place** (built and tested), **Planned** (in this sprint),
 | Threat | Mitigation | Status |
 |---|---|---|
 | A user edits balances, payments or KYC tier directly | Clients cannot insert, update or delete money, KYC or business tables; all changes go through functions that check the caller; ledger entries are append-only and journals must balance | In place |
-| A balance drifts from the ledger, by a fault or by tampering | `ledger_verify()` runs every night and the result is stored; every admin page warns if it finds a problem or stops running | In place. It also alerts admins' phones and fails the hourly outside check, which emails |
+| A balance drifts from the ledger, by a fault or by tampering | `ledger_verify()` runs every night and the result is stored; every admin page warns if it finds a problem or stops running | In place. It also alerts admins' phones and fails the outside checks, which email |
 | A payment request is altered after the traveler scans it | Requests cannot be edited; mistakes are cancelled and replaced | In place |
 | A payment is marked paid without a matching on-chain payment | Verification on Horizon checks success, hash memo, Circle issuer, sender, destination and amount before confirming | In place (sprint 1 flow); Planned for requests |
 | Hidden code injected into build config (as in the earlier `postcss.config.mjs` incident) | CI guard scans config files for long lines, hidden whitespace payloads and dynamic-code primitives; secrets scan (gitleaks); main branch protection | In place |
@@ -107,6 +107,18 @@ Status keys: **In place** (built and tested), **Planned** (in this sprint),
 | Wallet limits are bypassed | Limits enforced by a database trigger on every outgoing transaction | In place |
 | A stolen or suspicious wallet keeps paying | An operator can put it on hold with a reason: a trigger refuses every outgoing transaction, and on-chain payments are checked before they are sent; only an admin or owner can release it | In place |
 | Old code paths are abused | The retired payment-gateway Edge Functions (Fiatsend, Fincra, Flutterwave, Moolre) are removed from the code and database but **still deployed** in Supabase | **Gap**: delete them and their secrets in the Supabase dashboard |
+
+### Sending to a KwanPay tag
+
+| Threat | Protection | Left over |
+| --- | --- | --- |
+| A tag that looks like KwanPay or its staff | Reserved words are refused, also with digits for letters; `lily_28` and `lily28` can't both exist | Tags that resemble another person's. The sender sees the full name before sending |
+| Money meant for an old tag reaches someone new | Tags given up, or left by a deleted account, are never reusable | None known |
+| Paying twice after a lost answer | One reference per payment, recorded before money moves; a retry inside 6 minutes only looks (a network payment expires after 5); one send at a time per person | None known |
+| Saying "arrived" when it didn't | Marked sent only after the network payment is checked: memo, sender, receiver, asset, amount | None known |
+| Collecting names through tag search | Signed-in only, exact tag only, 60 searches per 10 minutes each | A patient person can still look up names of tags they can guess |
+| Harassment through requests | 3 open per pair, 3 declines a day, 20 a day in total; notes are plain text | No way to block a person yet |
+| Draining the account that pays network fees | 30 sends per 10 minutes each | Many accounts together; the sponsor balance alert covers this |
 
 ## 3. What are we going to do about it?
 

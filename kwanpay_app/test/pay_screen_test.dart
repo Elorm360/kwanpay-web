@@ -54,7 +54,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Reviewed and approved by KwanPay'), findsOneWidget);
-    expect(find.textContaining("ask them for their KwanPay code"), findsOneWidget);
+    expect(find.textContaining("Ask them for their KwanPay code"), findsOneWidget);
     expect(find.text('Scan their code'), findsOneWidget);
     expect(find.text('Type the code they sent'), findsOneWidget);
   });

@@ -1,19 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/providers/wallet_dashboard_provider.dart';
-import '../../auth/widgets/dashboard_header.dart';
+import '../../../core/models/person.dart';
 import '../../../core/providers/cedi_rate_provider.dart';
 import '../../../core/providers/test_dollars_provider.dart';
+import '../../../core/providers/wallet_dashboard_provider.dart';
+import '../../../core/services/people_service.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_shadows.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/cedis.dart';
+import '../../../core/widgets/road_card.dart';
 import '../../notifications/notification_bell.dart';
 import '../../notifications/notifications_provider.dart';
-import '../../pay/widgets/pay_options_sheet.dart';
-import '../widgets/balance_card.dart';
-import '../widgets/recent_activity.dart';
-import 'add_funds_screen.dart';
+import '../../people/choose_tag_screen.dart';
+import '../../people/requests_screen.dart';
+import '../../receive/receive_screen.dart';
+import '../../send/presentation/send_screen.dart';
+import '../widgets/money_menus.dart';
+import '../widgets/no_activity.dart';
+import '../widgets/road_activity.dart';
 
+/// Who you are, what you have, then the two things you can do with it.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -21,155 +31,400 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen>
-    with TickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _openAddFunds() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const AddFundsScreen(),
-      ),
-    );
-
-    await _refresh();
-  }
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _hidden = false;
 
   Future<void> _refresh() async {
     ref.invalidate(testDollarsProvider);
     ref.invalidate(notificationsProvider);
+    ref.invalidate(moneyRequestsProvider);
+    ref.invalidate(recentPeopleProvider);
     await ref.read(walletDashboardProvider.notifier).refresh();
   }
 
-  Future<void> _pay() async {
-    await showPayOptions(context);
-    await _refresh();
+  Future<void> _go(Widget screen) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    if (mounted) await _refresh();
   }
 
-  Widget _buildAnimatedSection({
-    required Widget child,
-    required double beginInterval,
-    required double endInterval,
-  }) {
-    return FadeTransition(
-      opacity: CurvedAnimation(
-        parent: _controller,
-        curve: Interval(
-          beginInterval,
-          endInterval,
-          curve: Curves.easeOutCubic,
-        ),
-      ),
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.15),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: Interval(
-              beginInterval,
-              endInterval,
-              curve: Curves.easeOutCubic,
-            ),
-          ),
-        ),
-        child: child,
-      ),
-    );
+  Future<void> _menu(Future<bool> menu) async {
+    if (await menu && mounted) await _refresh();
   }
 
   @override
   Widget build(BuildContext context) {
     final dashboard = ref.watch(walletDashboardProvider);
-    final userName = dashboard.profile?.fullName ?? '';
-    final testDollars = ref.watch(testDollarsProvider);
+    final waiting = (ref.watch(moneyRequestsProvider).valueOrNull ?? const <MoneyRequest>[])
+        .where((r) => r.incoming && r.isOpen)
+        .toList();
+    final people = ref.watch(recentPeopleProvider).valueOrNull ?? const <Person>[];
+    final transactions = dashboard.transactions;
 
-    return Scaffold(
-      backgroundColor: AppColors.paper,
-      body: SafeArea(
-        child: RefreshIndicator(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: AppColors.paper,
+        body: RefreshIndicator(
           color: AppColors.accent,
+          edgeOffset: MediaQuery.paddingOf(context).top,
           onRefresh: _refresh,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(
-              top: AppSpacing.lg,
-              bottom: AppSpacing.xxl,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              MediaQuery.paddingOf(context).top + AppSpacing.sm,
+              20,
+              AppSpacing.xl,
             ),
-            child: Column(
-              children: [
-                _buildAnimatedSection(
-                  beginInterval: 0.00,
-                  endInterval: 0.20,
-                  child: DashboardHeader(
-                    userName: userName,
-                    loading: dashboard.loading,
-                    action: const NotificationBell(),
-                  ),
+            children: [
+              Row(
+                children: [
+                  Expanded(child: _Me(name: dashboard.profile?.fullName ?? '', onTap: _go)),
+                  const NotificationBell(),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _Balance(hidden: _hidden, onToggle: () => setState(() => _hidden = !_hidden)),
+              const SizedBox(height: 20),
+              _Actions(
+                onReceive: () => _menu(showReceiveMenu(context, ref)),
+                onSend: () => _menu(showSendMenu(context)),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final request in waiting.take(2)) ...[
+                      RequestCard(request: request),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                    if (waiting.length > 2)
+                      TextButton(
+                        onPressed: () => _go(const RequestsScreen()),
+                        child: Text('See all ${waiting.length} requests'),
+                      ),
+                    if (people.isNotEmpty) ...[
+                      if (waiting.isNotEmpty) const SizedBox(height: AppSpacing.md),
+                      const Text('Send again', style: AppTextStyles.title),
+                      const SizedBox(height: AppSpacing.sm),
+                      _People(people: people, onPick: (tag) => _go(SendScreen(tag: tag))),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    if (transactions.isEmpty)
+                      NoActivity(
+                        loading: dashboard.loading,
+                        error: dashboard.error,
+                        onRetry: () => ref.read(walletDashboardProvider.notifier).refresh(),
+                      )
+                    else
+                      RoadActivity(
+                        title: 'Recent activity',
+                        transactions: transactions.take(5).toList(),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.md),
-                _buildAnimatedSection(
-                  beginInterval: 0.15,
-                  endInterval: 0.40,
-                  child: BalanceCard(
-                    testDollars: testDollars.valueOrNull,
-                    testDollarsLoading: testDollars.isLoading,
-                    walletBalances: {
-                      for (final code in const ['GHS', 'USD', 'NGN'])
-                        code: dashboard.balanceFor(code),
-                    },
-                    pendingCedis: dashboard.pendingAmountFor('GHS'),
-                    walletId: dashboard.wallet?.walletId,
-                    onPay: _pay,
-                    onAddMoney: _openAddFunds,
-                    cediRate: ref.watch(cediRateProvider).valueOrNull,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                _buildAnimatedSection(
-                  beginInterval: 0.30,
-                  endInterval: 1.00,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    child: RecentActivity(
-                      transactions: dashboard.transactions,
-                      limit: 5,
-                      loading: dashboard.loading,
-                      error: dashboard.error,
-                      onRetry: () => ref
-                          .read(walletDashboardProvider.notifier)
-                          .refresh(),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Your name and tag. Opens your code, or choosing a tag if you have none.
+class _Me extends ConsumerWidget {
+  final String name;
+  final void Function(Widget screen) onTap;
+  const _Me({required this.name, required this.onTap});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tag = ref.watch(myTagProvider);
+    final mine = tag.valueOrNull;
+    // Only offer to choose once we know there isn't one.
+    final unknown = mine == null && (tag.isLoading || tag.hasError);
+    final first = name.trim().split(' ').first;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: () => onTap(mine == null && !unknown ? const ChooseTagScreen() : const ReceiveScreen()),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: AppColors.primary,
+                child: first.isEmpty
+                    ? const Icon(Icons.person_rounded, color: Colors.white)
+                    : ExcludeSemantics(
+                        child: Text(
+                          first.characters.first.toUpperCase(),
+                          style: AppTextStyles.title.copyWith(color: AppColors.accent, fontSize: 20),
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      first.isEmpty ? 'Welcome' : 'Hi, $first',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption,
+                    ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            unknown ? 'KwanPay' : (mine == null ? 'Choose your tag' : '@$mine'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700, fontSize: 18),
+                          ),
+                        ),
+                        if (!unknown) ...[
+                          const SizedBox(width: 6),
+                          Icon(
+                            mine == null ? Icons.arrow_forward_rounded : Icons.qr_code_2_rounded,
+                            size: 20,
+                            color: AppColors.accentInk,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Balance extends ConsumerWidget {
+  final bool hidden;
+  final VoidCallback onToggle;
+  const _Balance({required this.hidden, required this.onToggle});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final balance = ref.watch(testDollarsProvider);
+    final soft = AppTextStyles.body.copyWith(color: Colors.white70);
+    if (!balance.hasValue && balance.hasError) {
+      return RoadCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("We can't show your balance right now.", style: AppTextStyles.title.copyWith(color: Colors.white)),
+            const SizedBox(height: AppSpacing.xs),
+            Text('Your money is safe.', style: soft),
+            TextButton(
+              onPressed: () => ref.invalidate(testDollarsProvider),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: AppColors.accent),
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
+      );
+    }
+    // No wallet yet means nothing in it.
+    final amount = balance.hasValue ? (balance.value ?? 0.0) : null;
+    final cedis = amount == null ? null : approxCedis(amount, ref.watch(cediRateProvider).valueOrNull);
+    return RoadCard(
+      pulse: amount,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // The label goes under with very large text.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: Text('Your balance', style: soft)),
+                    IconButton(
+                      tooltip: hidden ? 'Show balance' : 'Hide balance',
+                      onPressed: onToggle,
+                      iconSize: 20,
+                      icon: Icon(
+                        hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+                const CardPill('Test money'),
+              ],
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              label: hidden
+                  ? 'Balance hidden'
+                  : amount == null
+                  ? 'Loading your balance'
+                  : 'Balance ${amount.toStringAsFixed(2)} USDC',
+              excludeSemantics: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    hidden || amount == null ? '••••' : groupedAmount(amount),
+                    style: AppTextStyles.headline.copyWith(
+                      color: Colors.white,
+                      fontSize: 54,
+                      height: 1.1,
+                      letterSpacing: -1.8,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'USDC',
+                    style: AppTextStyles.title.copyWith(color: Colors.white70, fontSize: 20, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          // Keeps its line while hidden, so the card doesn't change size.
+          Text(hidden ? '' : cedis ?? '', style: soft),
+        ],
+      ),
+    );
+  }
+}
+
+/// Receive and Send, below the card. One above the other with large text.
+class _Actions extends StatelessWidget {
+  final VoidCallback onReceive;
+  final VoidCallback onSend;
+  const _Actions({required this.onReceive, required this.onSend});
+
+  @override
+  Widget build(BuildContext context) {
+    final receive = _ActionButton(label: 'Receive', icon: Icons.south_west_rounded, onTap: onReceive);
+    final send = _ActionButton(label: 'Send', icon: Icons.north_east_rounded, onTap: onSend, strong: true);
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+      return Column(children: [receive, const SizedBox(height: 12), send]);
+    }
+    return Row(
+      children: [
+        Expanded(child: receive),
+        const SizedBox(width: 14),
+        Expanded(child: send),
+      ],
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool strong;
+  final VoidCallback onTap;
+
+  const _ActionButton({required this.label, required this.icon, required this.onTap, this.strong = false});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: AppShadows.card),
+    child: Material(
+      color: strong ? AppColors.accent : AppColors.surface,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Semantics(
+          button: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: strong ? AppColors.primary : AppColors.accentTint,
+                  ),
+                  child: Icon(icon, size: 22, color: strong ? AppColors.accent : AppColors.accentInk),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: AppTextStyles.body.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _People extends StatelessWidget {
+  final List<Person> people;
+  final void Function(String tag) onPick;
+  const _People({required this.people, required this.onPick});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final person in people)
+        Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => onPick(person.tag),
+            child: Semantics(
+              button: true,
+              label: 'Send to ${person.name}',
+              excludeSemantics: true,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: AppColors.accentTint,
+                      child: Text(
+                        person.name.characters.first.toUpperCase(),
+                        style: AppTextStyles.title.copyWith(color: AppColors.accentInk),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(person.handle, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.caption),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      for (var i = people.length; i < 3; i++) const Spacer(),
+    ],
+  );
 }

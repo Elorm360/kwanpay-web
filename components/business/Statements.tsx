@@ -5,7 +5,7 @@ import { ArrowLeft, CalendarDays, Download, Inbox, Loader2, Printer } from "luci
 
 import SelectInput from "@/components/forms/SelectInput";
 import type { PortalBusiness } from "@/components/business/BusinessPortal";
-import { formatUsd } from "@/lib/payment-requests";
+import { formatUsdc } from "@/lib/payment-requests";
 import {
   buildStatement,
   monthLabel,
@@ -192,7 +192,7 @@ export default function Statements({ business, onBack }: { business: PortalBusin
               <div>
                 <dt className="text-sm text-muted">Total received</dt>
                 <dd className="mt-0.5 text-3xl font-extrabold tabular-nums tracking-tight text-ink">
-                  {formatUsd(statement.total)}
+                  {formatUsdc(statement.total)}
                 </dd>
               </div>
               <div>
@@ -209,7 +209,7 @@ export default function Statements({ business, onBack }: { business: PortalBusin
               <div className="mt-8">
                 <h3 className="font-bold text-ink">Paid for codes that were no longer open</h3>
                 <p className="mt-1 text-sm text-muted">
-                  {formatUsd(statement.strayTotal)}, not counted in the total above.
+                  {formatUsdc(statement.strayTotal)}, not counted in the total above.
                 </p>
                 <Lines caption="Payments for codes that were no longer open" lines={statement.strays} />
               </div>
@@ -245,7 +245,7 @@ function Lines({ caption, lines }: { caption: string; lines: StatementLine[] }) 
               <span className="block font-mono text-xs text-muted">{line.reference}</span>
             </td>
             <td className="whitespace-nowrap py-3 text-right font-semibold tabular-nums text-ink">
-              {formatUsd(line.amount)}
+              {formatUsdc(line.amount)}
             </td>
           </tr>
         ))}

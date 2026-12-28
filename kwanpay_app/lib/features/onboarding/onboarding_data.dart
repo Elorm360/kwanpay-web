@@ -10,9 +10,9 @@ const onboardingPages = [
   ),
   OnboardingModel(
     art: OnboardingArt.currencies,
-    title: 'Cedis and dollars, side by side',
+    title: 'One balance, sent by tag',
     subtitle:
-        'Hold GHS, USD and NGN in one wallet, and see the exact rate before you convert.',
+        'Keep your money in digital dollars and see it in cedis. Send to a friend with just their tag, like @lily28.',
   ),
   OnboardingModel(
     art: OnboardingArt.accounted,

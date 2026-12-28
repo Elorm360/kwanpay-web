@@ -153,7 +153,7 @@ class Statement {
             description: _text(row['description']) ?? 'Payment',
             booking: _text(row['booking_reference']) ?? '',
             amount: _amount(row['amount']),
-            currency: 'USD',
+            currency: 'USDC',
             reference: _text(row['reference']) ?? '',
             record: _text(row['paid_tx_hash']) ?? '',
           ),
@@ -168,7 +168,7 @@ class Statement {
                 '${row['reason'] == 'cancelled' ? 'was cancelled' : 'expired'}'
                 '${row['refunded_at'] == null ? '' : ', since returned'}',
             amount: _amount(row['amount']),
-            currency: 'USD',
+            currency: 'USDC',
             reference: _text((row['payment_requests'] as Map?)?['reference']) ?? '',
             record: _text(row['tx_hash']) ?? '',
           ),
@@ -200,7 +200,7 @@ class Statement {
   /// has its own totals.
   List<StatementTotal> get totals {
     if (business) {
-      return [StatementTotal('Total received', formatMoney(_sum(lines), 'USD'))];
+      return [StatementTotal('Total received', formatMoney(_sum(lines), 'USDC'))];
     }
     return [
       for (final currency in {for (final line in lines) line.currency})
@@ -219,7 +219,7 @@ class Statement {
     ];
   }
 
-  String get strayTotal => formatMoney(_sum(strays), 'USD');
+  String get strayTotal => formatMoney(_sum(strays), 'USDC');
 
   /// "KwanPay-statement-Enonos-Eatery-2026-12", with no extension.
   String get fileName {

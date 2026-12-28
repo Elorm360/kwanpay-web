@@ -74,3 +74,31 @@ Money amounts use tabular figures so columns line up.
   Failed, Cancelled.
 - **Empty, loading and error states** are designed for every list and
   screen, not left blank.
+
+## The road
+
+"Kwan" means road, and the logo is one: a filled dot where money starts, an
+open ring where it lands. The app's money screens use the same idea, in
+`lib/core/widgets/road.dart`.
+
+- **Filled dot = money in, ring = money out.** Everywhere, including Activity.
+- **The dark card (`RoadCard`)** holds what matters most on a screen: the
+  balance, your code, a payment, a day's takings, your name. A road runs along
+  the bottom, and a light travels it when the card appears or the balance
+  changes, unless the phone asks for less motion. Cards full of text use
+  `road: false`. Buttons never go inside the balance card: who you are is
+  above it, Receive and Send are below it.
+- **Pop-ups (`road_sheet.dart`)** always slide up from the bottom, never
+  appear in the middle: `showRoadOptions` for a menu, `confirmSheet` for a
+  yes or no, `showRoadSheet` for anything else. Menus are stops on a road.
+- **Lists (`RoadPanel`)** sit in white panels with the same corners.
+- **Sending (`RoadSlider`)**: slide the coin from you to them. Letting go
+  early sends nothing, and only a touch that starts on the coin counts. There
+  is always a normal button: automatic with a screen reader, one tap away for
+  everyone else.
+- **Choices (`RoadStop`)**: past payments and links are stops down a road. Ones that
+  aren't ready say "Soon" and can't be tapped.
+- **One balance.** Money is shown in USDC with cedis next to it. The old
+  cedi, dollar and naira balances are hidden, not deleted.
+- **Say only what is known.** "It arrived" appears only when the network
+  confirms it; otherwise "On its way", with a warning not to send again.

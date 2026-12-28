@@ -8,11 +8,11 @@ import '../../../core/providers/test_dollars_provider.dart';
 import '../../../core/services/stellar/recoverable_wallet_service.dart';
 import '../../../core/services/stellar/stellar_assets.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/cedis.dart';
 import '../../../core/utils/money_error.dart';
+import '../../../core/widgets/road_card.dart';
 
 /// Private beta only: the test dollars used to try paying a business.
 /// Setting up the wallet brings free test dollars with it; one tap claims
@@ -81,7 +81,7 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
       if (!mounted) return;
       setState(() {
         _notice = sent > 0
-            ? 'USD ${sent.toStringAsFixed(2)} in test dollars added.'
+            ? 'USDC ${sent.toStringAsFixed(2)} in test dollars added.'
             : _balance > 0
                 ? null
                 : 'You already received your free test dollars. Use the Stellar faucet below for more.';
@@ -121,12 +121,8 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
     final rate = ref.watch(cediRateProvider).valueOrNull;
     final cedis = approxCedis(_balance, rate);
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
+    return RoadCard(
+      road: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -167,12 +163,12 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
           else ...[
             if (ready) ...[
               Text(
-                cedis ?? 'USD ${_balance.toStringAsFixed(2)}',
+                cedis ?? 'USDC ${_balance.toStringAsFixed(2)}',
                 style: AppTextStyles.headline.copyWith(color: Colors.white),
               ),
               if (cedis != null)
                 Text(
-                  'USD ${_balance.toStringAsFixed(2)} in test dollars',
+                  'USDC ${_balance.toStringAsFixed(2)} in test dollars',
                   style: AppTextStyles.caption.copyWith(color: Colors.white70),
                 ),
               const SizedBox(height: AppSpacing.md),

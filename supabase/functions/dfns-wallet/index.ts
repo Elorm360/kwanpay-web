@@ -22,6 +22,10 @@
 // POST { "action": "pay-request", "reference": "KWP-REQ-..." }
 //   Pays a business's QR payment request from the traveler's DFNS wallet,
 //   verifies it on Horizon and marks the request paid.
+// POST { "action": "send-to-tag", "reference": "KWP-TXN-...", "tag", "amount",
+//        "note"?, "requestId"? }
+//   Sends USDC to another KwanPay user. Repeating a reference checks on the
+//   first try; it can never pay twice. See ../_shared/person-transfer.ts.
 // POST { "action": "claim-test-money" } (signed-in user with an opened wallet)
 //   Private beta: sends the tester's one-time free test dollars (Testnet USDC,
 //   no real value), bought with the sponsor's test XLM. Also runs on activation.
@@ -60,6 +64,7 @@ import {
   verifyUsdcPayment,
 } from "../_shared/stellar-payment.ts";
 import { checkRequestOnStellar } from "../_shared/request-check.ts";
+import { certainlyNotSent, completeIfSent, type Look, type PersonTransfer } from "../_shared/person-transfer.ts";
 import { Buffer } from "node:buffer";
 
 const NETWORK = "StellarTestnet";
@@ -865,6 +870,110 @@ async function payRequest(req: Request, body: Record<string, unknown>) {
   }
 }
 
+const lookOnStellar: Look = {
+  find: async (source, reference) => findPaymentByMemo(source, await memoHashHex(reference)),
+  verify: async (txHash, t) => {
+    await verifyUsdcPayment(txHash, await memoHashHex(t.reference), t.source, t.destination, Number(t.amount));
+  },
+};
+
+// Sends USDC from the signed-in user's wallet to another user's, by tag.
+async function sendToTag(req: Request, body: Record<string, unknown>) {
+  const { user, admin } = await signedInUser(req);
+  if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
+  if (typeof body.reference !== "string" || typeof body.tag !== "string" || typeof body.amount !== "number") {
+    return json({ error: "This payment is missing some details. Start again." }, 400);
+  }
+
+  // KwanPay pays the network fee, so one person can't use it up.
+  const { data: limit, error: limitError } = await admin.rpc("rate_limit_hit", {
+    p_key: `send-to-tag:${user.id}`,
+    p_limit: 30,
+    p_window_seconds: 600,
+  });
+  if (limitError) {
+    console.error("send-to-tag limit failed:", limitError);
+    return json({ error: "We couldn't start this payment. Try again in a moment." }, 503);
+  }
+  if (limit?.[0]?.limited) return json({ error: "That's a lot of payments at once. Wait a few minutes." }, 429);
+
+  const { data, error } = await admin.rpc("start_person_transfer", {
+    p_sender: user.id,
+    p_tag: body.tag,
+    p_amount: body.amount,
+    p_reference: body.reference,
+    p_note: typeof body.note === "string" ? body.note : null,
+    p_request_id: typeof body.requestId === "string" ? body.requestId : null,
+  });
+  if (error) {
+    // P0001 is the function's own plain-language refusal.
+    if (error.code === "P0001") return json({ error: error.message }, 409);
+    console.error("start_person_transfer failed:", error);
+    return json({ error: "We couldn't start this payment. Try again in a moment." }, 500);
+  }
+  const { transfer, may_send: maySend } = data[0] as { transfer: PersonTransfer; may_send: boolean };
+  const { reference } = transfer;
+  if (transfer.status === "sent") return json({ status: "sent", reference });
+  if (transfer.status === "failed") {
+    return json({ error: "That payment didn't go through. No money moved. Start again.", status: "failed" }, 409);
+  }
+
+  const rpc = (name: string, args: Record<string, unknown>) => admin.rpc(name, args);
+  const checking = () => json({ status: "checking", reference });
+  const refuse = async (message: string) => {
+    const { error: failError } = await admin.rpc("fail_person_transfer", { p_reference: reference });
+    if (failError) console.error("transfer not marked failed:", reference, failError);
+    return json({ error: message, status: "failed" }, 409);
+  };
+
+  try {
+    // A retry after a lost answer: the first try may have landed.
+    if (await completeIfSent(rpc, lookOnStellar, transfer)) return json({ status: "sent", reference });
+  } catch (failure) {
+    console.error("send-to-tag first look failed:", reference, failure);
+    return checking();
+  }
+  if (!maySend) return checking();
+
+  let txHash: string;
+  try {
+    const { data: wallet } = await admin
+      .from("user_stellar_wallets")
+      .select("provider_wallet_id, address")
+      .eq("user_id", user.id)
+      .single();
+    const account = wallet?.address === transfer.source ? await horizonAccount(transfer.source) : null;
+    if (!account) return await refuse("Your wallet isn't ready yet. Try again in a moment.");
+    const available = usdcBalance(account);
+    if (available < Number(transfer.amount)) {
+      return await refuse(`You have ${available.toFixed(2)} USDC, not enough for this.`);
+    }
+    const sponsor = await ensureSponsor(admin);
+    txHash = await sponsoredUsdcPayment(
+      { walletId: sponsor.provider_wallet_id, address: sponsor.address },
+      { walletId: wallet!.provider_wallet_id, address: transfer.source },
+      transfer.destination,
+      Number(transfer.amount).toFixed(2),
+      reference,
+    );
+  } catch (failure) {
+    console.error("send-to-tag failed:", reference, failure);
+    if (certainlyNotSent(failure)) {
+      return await refuse("That didn't go through. No money moved. Try again in a moment.");
+    }
+    // It may still land. The payment worker settles it either way.
+    return checking();
+  }
+
+  try {
+    await completeIfSent(rpc, lookOnStellar, transfer, txHash);
+    return json({ status: "sent", reference });
+  } catch (failure) {
+    console.error("send-to-tag sent but not recorded:", reference, txHash, failure);
+    return checking();
+  }
+}
+
 // For a business owner's open request: looks on Stellar for a payment to
 // the business's account carrying the request's memo, sent from any wallet
 // (KwanPay or not). If one is there and checks out (Circle USDC, right
@@ -929,6 +1038,7 @@ Deno.serve(async (req) => {
   if (action === "ensure-business-wallet") return ensureBusinessWallet(req);
   if (action === "pay-request") return payRequest(req, body);
   if (action === "check-request") return checkRequest(req, body);
+  if (action === "send-to-tag") return sendToTag(req, body);
   if (action === "claim-test-money") return claimTestMoney(req);
   if (action === "demo-payment") return demoPayment(req);
   return json({ error: "Unknown action" }, 400);

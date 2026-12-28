@@ -7,7 +7,10 @@ import 'notifications_screen.dart';
 
 /// The bell on Home, with how many are unread.
 class NotificationBell extends ConsumerWidget {
-  const NotificationBell({super.key});
+  /// White on Home's indigo; dark everywhere else.
+  final Color color;
+
+  const NotificationBell({super.key, this.color = AppColors.textPrimary});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -15,7 +18,7 @@ class NotificationBell extends ConsumerWidget {
     return IconButton(
       iconSize: 28,
       constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
-      color: AppColors.textPrimary,
+      color: color,
       tooltip: unread == 0 ? 'Notifications' : 'Notifications, $unread new',
       onPressed: () => Navigator.push(
         context,

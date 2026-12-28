@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/test_dollars_provider.dart';
 import '../../core/providers/wallet_dashboard_provider.dart';
+import '../../core/services/people_service.dart';
 import '../home/presentation/activity_screen.dart';
 import '../home/presentation/home_screen.dart';
 import '../home/widgets/premium_bottom_nav.dart';
@@ -14,7 +15,7 @@ import '../notifications/notifications_screen.dart';
 import '../notifications/push_service.dart';
 import '../pay/presentation/pay_screen.dart';
 import '../profile/presentation/profile_screen.dart';
-import '../send/presentation/send_money_screen.dart';
+import '../../core/widgets/road_sheet.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
@@ -32,7 +33,6 @@ class _MainNavigationScreenState
   final List<Widget> pages = [
     const HomeScreen(),
     const PayScreen(),
-    const SendMoneyScreen(),
     const ActivityScreen(),
     const ProfileScreen(),
   ];
@@ -66,18 +66,12 @@ class _MainNavigationScreenState
     if (!await _push.shouldAsk() || !mounted) return;
     await _push.rememberAsked();
     if (!mounted) return;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Know when money moves?'),
-        content: const Text(
-          'KwanPay can tell you when you pay or get paid, even when the app is closed.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Turn on')),
-        ],
-      ),
+    final yes = await confirmSheet(
+      context,
+      title: 'Know when money moves?',
+      message: 'KwanPay can tell you when you pay or get paid, even when the app is closed.',
+      yes: 'Turn on',
+      no: 'Not now',
     );
     if (yes == true) await _push.turnOn();
   }
@@ -85,6 +79,7 @@ class _MainNavigationScreenState
   void _refreshMoney() {
     ref.invalidate(notificationsProvider);
     ref.invalidate(testDollarsProvider);
+    ref.invalidate(moneyRequestsProvider);
     ref.read(walletDashboardProvider.notifier).refresh();
   }
 
@@ -121,7 +116,7 @@ class _MainNavigationScreenState
           });
 
           if (index == 0) ref.invalidate(notificationsProvider);
-          if (index == 0 || index == 3) {
+          if (index == 0 || index == 2) {
             ref.read(walletDashboardProvider.notifier).refresh();
           }
         },

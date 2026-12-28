@@ -1,9 +1,9 @@
-import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/fx_quote.dart';
 import '../models/transaction_model.dart';
+import '../utils/transaction_reference.dart';
 
 class TransactionService {
   final _supabase = Supabase.instance.client;
@@ -76,9 +76,5 @@ class TransactionService {
     throw Exception(fallbackMessage);
   }
 
-  String generateTransactionReference() {
-    final timestamp = DateTime.now().microsecondsSinceEpoch.toRadixString(36).toUpperCase();
-    final nonce = Random.secure().nextInt(1 << 32).toRadixString(36).toUpperCase();
-    return 'KWP-TXN-$timestamp-$nonce';
-  }
+  String generateTransactionReference() => newTransactionReference();
 }

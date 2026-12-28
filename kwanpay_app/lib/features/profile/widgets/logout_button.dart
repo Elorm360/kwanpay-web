@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/road_sheet.dart';
 
 class LogoutButton extends StatelessWidget {
   final VoidCallback onLogout;
@@ -12,46 +13,16 @@ class LogoutButton extends StatelessWidget {
     required this.onLogout,
   });
 
-  void _showLogoutConfirmation(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.medium),
-        ),
-        title: const Text(
-          "Sign Out",
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        content: const Text(
-          "Are you sure you want to sign out of your KwanPay account?",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(
-              "Cancel",
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              onLogout();
-            },
-            child: const Text(
-              "Sign Out",
-              style: TextStyle(
-                color: AppColors.error,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+  Future<void> _confirm(BuildContext context) async {
+    final yes = await confirmSheet(
+      context,
+      title: 'Sign out?',
+      message: 'Your money stays safe in your account. You can sign back in any time.',
+      yes: 'Sign out',
+      no: 'Stay signed in',
+      danger: true,
     );
+    if (yes == true) onLogout();
   }
 
   @override
@@ -62,7 +33,7 @@ class LogoutButton extends StatelessWidget {
         width: double.infinity,
         height: 52,
         child: OutlinedButton(
-          onPressed: () => _showLogoutConfirmation(context),
+          onPressed: () => _confirm(context),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppColors.error),
             foregroundColor: AppColors.error,
@@ -71,7 +42,7 @@ class LogoutButton extends StatelessWidget {
             ),
           ),
           child: const Text(
-            "Log Out",
+            'Sign out',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,

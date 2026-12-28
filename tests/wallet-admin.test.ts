@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { digitalDollarBalance, signedAmount, walletHoldSchema, walletMoney, walletSearchSchema } from "../lib/wallet-admin";
 
 describe("money", () => {
-  it("shows digital dollars as USD, and money out with a minus", () => {
-    expect(walletMoney(1234.5, "USDC")).toBe("USD 1,234.50");
-    expect(walletMoney(signedAmount({ type: "Payment", amount: 9.8 }), "USDC")).toBe("- USD 9.80");
+  it("shows digital dollars as USDC, and money out with a minus", () => {
+    expect(walletMoney(1234.5, "USDC")).toBe("USDC 1,234.50");
+    expect(walletMoney(signedAmount({ type: "Payment", amount: 9.8 }), "USDC")).toBe("- USDC 9.80");
     expect(walletMoney(signedAmount({ type: "Receive", amount: 7 }), "GHS")).toBe("GHS 7.00");
   });
 });
