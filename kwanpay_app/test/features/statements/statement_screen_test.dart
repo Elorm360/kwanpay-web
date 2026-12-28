@@ -11,7 +11,7 @@ Statement statement(StatementMonth month, {int payments = 1, int strays = 0}) {
     type: 'Payment',
     description: description,
     amount: 10,
-    currency: 'USD',
+    currency: 'USDC',
   );
   return Statement(
     owner: "Enono's Eatery",
@@ -52,12 +52,12 @@ void main() {
     addTearDown(tester.view.reset);
     await open(tester, (m) async => statement(m, payments: 2, strays: 1));
     await tester.pump();
-    expect(find.text('USD 20.00'), findsOneWidget);
+    expect(find.text('USDC 20.00'), findsOneWidget);
     expect(find.text('Lunch ${current.key} 0'), findsOneWidget);
     expect(find.text('Share PDF'), findsOneWidget);
     expect(find.text('Share spreadsheet'), findsOneWidget);
     expect(
-      find.text('USD 10.00, not counted in the total above.'),
+      find.text('USDC 10.00, not counted in the total above.'),
       findsOneWidget,
     );
     expect(find.textContaining('test money'), findsOneWidget);

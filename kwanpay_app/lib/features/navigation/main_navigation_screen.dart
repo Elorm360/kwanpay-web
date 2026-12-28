@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/test_dollars_provider.dart';
 import '../../core/providers/wallet_dashboard_provider.dart';
+import '../../core/services/people_service.dart';
 import '../home/presentation/activity_screen.dart';
 import '../home/presentation/home_screen.dart';
 import '../home/widgets/premium_bottom_nav.dart';
@@ -14,7 +15,6 @@ import '../notifications/notifications_screen.dart';
 import '../notifications/push_service.dart';
 import '../pay/presentation/pay_screen.dart';
 import '../profile/presentation/profile_screen.dart';
-import '../send/presentation/send_money_screen.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
@@ -32,7 +32,6 @@ class _MainNavigationScreenState
   final List<Widget> pages = [
     const HomeScreen(),
     const PayScreen(),
-    const SendMoneyScreen(),
     const ActivityScreen(),
     const ProfileScreen(),
   ];
@@ -85,6 +84,7 @@ class _MainNavigationScreenState
   void _refreshMoney() {
     ref.invalidate(notificationsProvider);
     ref.invalidate(testDollarsProvider);
+    ref.invalidate(moneyRequestsProvider);
     ref.read(walletDashboardProvider.notifier).refresh();
   }
 
@@ -121,7 +121,7 @@ class _MainNavigationScreenState
           });
 
           if (index == 0) ref.invalidate(notificationsProvider);
-          if (index == 0 || index == 3) {
+          if (index == 0 || index == 2) {
             ref.read(walletDashboardProvider.notifier).refresh();
           }
         },

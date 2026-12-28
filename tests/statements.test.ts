@@ -79,7 +79,7 @@ describe("statementCsv", () => {
     const rows = statementCsv(buildStatement("2026-12", [paid()], [stray()])).trimEnd().split("\r\n");
     expect(rows).toHaveLength(3);
     expect(rows[1]).toBe(
-      '"2026-12-22","16:18","Payment","Lunch for two","BOOK-1","12.50","USD","KWP-REQ-AAAA","abc123","Test money"',
+      '"2026-12-22","16:18","Payment","Lunch for two","BOOK-1","12.50","USDC","KWP-REQ-AAAA","abc123","Test money"',
     );
     expect(rows[2]).toContain('"Code no longer open"');
   });

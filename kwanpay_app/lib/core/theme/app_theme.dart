@@ -44,6 +44,7 @@ class AppTheme {
             vertical: 16,
           ),
           textStyle: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
             fontSize: 17,
             fontWeight: FontWeight.w600,
           ),
@@ -132,6 +133,7 @@ class AppTheme {
             vertical: 16,
           ),
           textStyle: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
             fontSize: 17,
             fontWeight: FontWeight.w600,
           ),

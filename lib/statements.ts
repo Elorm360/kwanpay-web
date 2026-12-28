@@ -136,7 +136,7 @@ export function statementCsv(statement: Statement): string {
     line.description,
     line.booking,
     line.amount.toFixed(2),
-    "USD",
+    "USDC",
     line.reference,
     line.record,
     "Test money",

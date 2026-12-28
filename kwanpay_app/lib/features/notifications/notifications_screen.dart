@@ -9,6 +9,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/day_label.dart';
 import '../business/presentation/business_home_screen.dart';
 import '../receipts/receipt_screen.dart';
+import '../people/requests_screen.dart';
 import 'app_notification.dart';
 import 'notifications_provider.dart';
 import 'push_service.dart';
@@ -75,6 +76,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   void _open(AppNotification n) {
     // For KwanPay's own team: there is no receipt behind it.
     if (n.kind == 'system_alert') return;
+    if (n.kind == 'money_requested' || n.kind == 'request_declined') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const RequestsScreen()));
+      return;
+    }
     if (n.isForBusiness) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessHomeScreen()));
       return;
@@ -176,6 +181,8 @@ class _NotificationRow extends StatelessWidget {
     final (icon, color) = switch (n.kind) {
       'payment_unmatched' => (Icons.error_outline_rounded, AppColors.error),
       'system_alert' => (Icons.campaign_rounded, AppColors.primary),
+      'money_requested' => (Icons.alternate_email_rounded, AppColors.accentInk),
+      'request_declined' => (Icons.close_rounded, AppColors.textSecondary),
       'payment_sent' => (Icons.credit_card_rounded, AppColors.primary),
       _ => (Icons.south_west_rounded, AppColors.success),
     };

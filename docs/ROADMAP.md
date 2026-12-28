@@ -100,6 +100,18 @@ Milestones, in order; each ships on its own with tests.
    view per user, transaction review, manual hold/release with audit trail,
    nightly `ledger_verify()` alert
 
+### One USDC balance and KwanPay tags
+
+- [x] One balance in USDC with cedis next to it; Home, Send and Receive
+      rebuilt around the road (see `docs/DESIGN.md`)
+- [x] Tags (`@lily28`), personal QR codes, sending to a tag, and asking a tag
+      for money (`20261228200000_tags_sends_and_requests`)
+- [x] Receive from another USDC wallet by address
+- [ ] List money from other wallets in Activity
+- [ ] Send to another USDC wallet, with extra checks
+- [ ] Block a person from asking for money
+- [ ] Mobile Money and bank, once a gateway partner is agreed
+
 ## Phase 3 — Stellar settlement
 
 Goal: cross-border value moves as USDC on Stellar.

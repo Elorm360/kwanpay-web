@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/providers/cedi_rate_provider.dart';
 import '../../../core/providers/test_dollars_provider.dart';
@@ -18,6 +17,7 @@ import '../../../core/widgets/kwan_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../home/presentation/add_funds_screen.dart';
 import 'payment_success_screen.dart';
+import 'qr_scanner_screen.dart';
 
 /// Pay a business's KwanPay payment request: scan its QR code or type the
 /// request code, check who is asking and for how much, then pay from the
@@ -91,7 +91,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
   Future<void> _scan() async {
     final scanned = await Navigator.push<String>(
       context,
-      MaterialPageRoute(builder: (_) => const _QrScannerScreen()),
+      MaterialPageRoute(builder: (_) => const QrScannerScreen()),
     );
     if (scanned != null) await _lookUp(scanned);
   }
@@ -151,7 +151,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
             amount: request.amount,
             currency: displayCurrency(request.assetCode),
             txHash: hash,
-            cediNote: displayCurrency(request.assetCode) == 'USD'
+            cediNote: displayCurrency(request.assetCode) == 'USDC'
                 ? aboutCedis(request.amount, ref.read(cediRateProvider).valueOrNull)
                 : null,
           ),
@@ -243,7 +243,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
               Text(
                 _available == null
                     ? 'Paid in test dollars. KwanPay covers the fee and confirms the payment before it shows as paid.'
-                    : 'Test dollars available: USD ${_available!.toStringAsFixed(2)}${_cedisNote(_available!)}. KwanPay covers the fee and confirms the payment before it shows as paid.',
+                    : 'Test dollars available: USDC ${_available!.toStringAsFixed(2)}${_cedisNote(_available!)}. KwanPay covers the fee and confirms the payment before it shows as paid.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textSecondary,
@@ -308,7 +308,7 @@ class _RequestCard extends StatelessWidget {
             displayAmount(request.amount, request.assetCode),
             style: AppTextStyles.headline.copyWith(color: Colors.white),
           ),
-          if (displayCurrency(request.assetCode) == 'USD' && aboutCedis(request.amount, cediRate) != null)
+          if (displayCurrency(request.assetCode) == 'USDC' && aboutCedis(request.amount, cediRate) != null)
             Text(
               "That is ${aboutCedis(request.amount, cediRate)} at today's rate",
               style: AppTextStyles.body.copyWith(color: Colors.white70),
@@ -329,54 +329,6 @@ class _RequestCard extends StatelessWidget {
           Text(
             request.reference,
             style: AppTextStyles.caption.copyWith(color: Colors.white54),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Full-screen camera that returns the first QR code it reads.
-class _QrScannerScreen extends StatefulWidget {
-  const _QrScannerScreen();
-
-  @override
-  State<_QrScannerScreen> createState() => _QrScannerScreenState();
-}
-
-class _QrScannerScreenState extends State<_QrScannerScreen> {
-  bool _done = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(title: const Text('Scan QR code')),
-      body: Stack(
-        children: [
-          MobileScanner(
-            onDetect: (capture) {
-              if (_done) return;
-              for (final code in capture.barcodes) {
-                final value = code.rawValue;
-                if (value != null && value.isNotEmpty) {
-                  _done = true;
-                  Navigator.pop(context, value);
-                  return;
-                }
-              }
-            },
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Text(
-                "Point the camera at the business's KwanPay QR code",
-                textAlign: TextAlign.center,
-                style: AppTextStyles.body.copyWith(color: Colors.white),
-              ),
-            ),
           ),
         ],
       ),

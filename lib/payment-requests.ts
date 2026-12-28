@@ -44,7 +44,7 @@ export function summarizeToday(requests: RequestLike[], now = new Date()) {
   return { received: Math.round(received * 100) / 100, paidCount, waiting };
 }
 
-/** "USD 25.00": amounts are digital dollars, shown as dollars. */
-export function formatUsd(amount: number) {
-  return `USD ${Number(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** "USDC 25.00". */
+export function formatUsdc(amount: number) {
+  return `USDC ${Number(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

@@ -81,7 +81,7 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
       if (!mounted) return;
       setState(() {
         _notice = sent > 0
-            ? 'USD ${sent.toStringAsFixed(2)} in test dollars added.'
+            ? 'USDC ${sent.toStringAsFixed(2)} in test dollars added.'
             : _balance > 0
                 ? null
                 : 'You already received your free test dollars. Use the Stellar faucet below for more.';
@@ -167,12 +167,12 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
           else ...[
             if (ready) ...[
               Text(
-                cedis ?? 'USD ${_balance.toStringAsFixed(2)}',
+                cedis ?? 'USDC ${_balance.toStringAsFixed(2)}',
                 style: AppTextStyles.headline.copyWith(color: Colors.white),
               ),
               if (cedis != null)
                 Text(
-                  'USD ${_balance.toStringAsFixed(2)} in test dollars',
+                  'USDC ${_balance.toStringAsFixed(2)} in test dollars',
                   style: AppTextStyles.caption.copyWith(color: Colors.white70),
                 ),
               const SizedBox(height: AppSpacing.md),

@@ -109,7 +109,7 @@ begin
   update public.payment_requests set paying_until = now() - interval '11 minutes' where reference = 'KWP-REQ-00000000000000CA';
   perform public.check_system();
   if (select body from public.system_alerts where kind = 'payment_stuck' and resolved_at is null)
-     not like 'USD 5.00, KWP-REQ-00000000000000CA%' then
+     not like 'USDC 5.00, KWP-REQ-00000000000000CA%' then
     raise exception 'T5 an unfinished payment was not told';
   end if;
   perform public.mark_payment_request_paid('KWP-REQ-00000000000000CA', repeat('e', 64), me, 'G' || repeat('C', 55));

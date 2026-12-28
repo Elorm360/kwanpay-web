@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app_links.dart';
@@ -8,6 +7,8 @@ import '../../../core/providers/test_dollars_provider.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/kyc_service.dart';
+import '../../../core/services/people_service.dart';
+import '../../people/choose_tag_screen.dart';
 import '../../kyc/presentation/limits_screen.dart';
 import '../../../core/services/profile_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -91,13 +92,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  void _copyWalletId(String walletId) {
-    Clipboard.setData(ClipboardData(text: walletId));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Wallet ID copied. Share it to receive money.')),
-    );
-  }
-
   Future<void> _navigateToEditProfile() async {
     if (profile == null) return;
 
@@ -118,7 +112,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final dashboard = ref.watch(walletDashboardProvider);
     final kyc = ref.watch(kycStatusProvider).valueOrNull;
-    final wallet = dashboard.wallet;
+    final tag = ref.watch(myTagProvider);
     final defaultMethod = dashboard.defaultPaymentMethod;
 
     return Scaffold(
@@ -197,14 +191,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     },
                   ),
                   ProfileTile(
-                    icon: Icons.account_balance_wallet_outlined,
-                    title: "Your wallet ID",
-                    subtitle: wallet == null
-                        ? "Not created yet"
-                        : "${wallet.walletId} · tap to copy",
-                    onTap: wallet == null
-                        ? null
-                        : () => _copyWalletId(wallet.walletId),
+                    icon: Icons.alternate_email_rounded,
+                    title: "Your KwanPay tag",
+                    subtitle: tag.valueOrNull != null
+                        ? "@${tag.valueOrNull}"
+                        : tag.hasError
+                            ? "Couldn't load. Tap to try again"
+                            : tag.isLoading
+                                ? "Loading..."
+                                : "Choose how friends pay you",
+                    onTap: tag.hasError
+                        ? () => ref.invalidate(myTagProvider)
+                        : !tag.hasValue
+                            ? null
+                            : () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ChooseTagScreen(current: tag.value),
+                                  ),
+                                ),
                   ),
                   ProfileTile(
                     icon: Icons.link_outlined,

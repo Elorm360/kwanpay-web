@@ -21,7 +21,7 @@ import SelectInput from "@/components/forms/SelectInput";
 import TextInput from "@/components/forms/TextInput";
 import type { PortalBusiness } from "@/components/business/BusinessPortal";
 import {
-  formatUsd,
+  formatUsdc,
   shownStatus,
   STATUS_LABEL,
   summarizeToday,
@@ -172,7 +172,7 @@ export default function PaymentRequests({
     <div className="space-y-6">
       {/* Today at a glance */}
       <section aria-label="Today" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat label="Received today" value={formatUsd(today.received)} highlight className="col-span-2 sm:col-span-1" />
+        <Stat label="Received today" value={formatUsdc(today.received)} highlight className="col-span-2 sm:col-span-1" />
         <Stat label="Payments today" value={String(today.paidCount)} />
         <Stat label="Waiting to be paid" value={String(today.waiting)} />
       </section>
@@ -190,7 +190,7 @@ export default function PaymentRequests({
           <ul className="mt-2 space-y-1">
             {unmatched.map((payment) => (
               <li key={payment.id}>
-                {formatUsd(Number(payment.amount))} for{" "}
+                {formatUsdc(Number(payment.amount))} for{" "}
                 <span className="font-mono">{payment.payment_requests?.reference ?? "a code"}</span>, after it{" "}
                 {payment.reason === "cancelled" ? "was cancelled" : "expired"} ·{" "}
                 <a
@@ -287,7 +287,7 @@ export default function PaymentRequests({
                   >
                     <span className="min-w-0">
                       <span className="block font-semibold tabular-nums text-ink">
-                        {formatUsd(r.amount)}
+                        {formatUsdc(r.amount)}
                         {r.booking_reference ? (
                           <span className="font-normal text-muted"> · {r.booking_reference}</span>
                         ) : null}
@@ -401,7 +401,7 @@ function NewRequestForm({ onCreated }: { onCreated: (id: string) => void }) {
         turns to Paid as soon as the payment is confirmed.
       </p>
       <form onSubmit={submit} className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <TextInput label="Amount (USD)" icon={DollarSign} type="number" value={amount} onChange={setAmount} required placeholder="25.00" />
+        <TextInput label="Amount (USDC)" icon={DollarSign} type="number" value={amount} onChange={setAmount} required placeholder="25.00" />
         <SelectInput label="Code valid for" icon={Clock} options={EXPIRY.map(([l]) => l)} value={expiry} onChange={setExpiry} />
         <TextInput label="What it's for" icon={FileText} value={description} onChange={setDescription} optional maxLength={300} placeholder="Airport pickup, 2 people" />
         <TextInput label="Booking reference" icon={Ticket} value={booking} onChange={setBooking} optional maxLength={40} />
@@ -480,7 +480,7 @@ function ActiveRequest({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-charcoal/70">{businessName} asks for</p>
-          <p className="mt-1 text-4xl font-extrabold tabular-nums tracking-tight text-ink">{formatUsd(request.amount)}</p>
+          <p className="mt-1 text-4xl font-extrabold tabular-nums tracking-tight text-ink">{formatUsdc(request.amount)}</p>
           {request.description ? <p className="mt-1 text-charcoal/80">{request.description}</p> : null}
           {request.booking_reference ? (
             <p className="mt-1 text-sm text-charcoal/70">Booking {request.booking_reference}</p>
@@ -498,7 +498,7 @@ function ActiveRequest({
           </span>
           <p className="mt-4 text-2xl font-extrabold text-ink">Payment received</p>
           <p className="mt-1 text-charcoal/80">
-            {formatUsd(request.amount)}
+            {formatUsdc(request.amount)}
             {request.paid_at
               ? ` at ${new Date(request.paid_at).toLocaleTimeString("en-GB", { timeStyle: "short" })}`
               : ""}
@@ -580,7 +580,7 @@ function ActiveRequest({
           </button>
           <div>
             <p className="text-lg font-semibold text-charcoal/80">{businessName}</p>
-            <p className="text-5xl font-extrabold tabular-nums tracking-tight text-ink">{formatUsd(request.amount)}</p>
+            <p className="text-5xl font-extrabold tabular-nums tracking-tight text-ink">{formatUsdc(request.amount)}</p>
             {request.description ? <p className="mt-1 text-charcoal/80">{request.description}</p> : null}
           </div>
           <QrImage src={qr} size={420} />

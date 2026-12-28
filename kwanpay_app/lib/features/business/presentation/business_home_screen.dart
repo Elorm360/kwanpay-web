@@ -293,7 +293,7 @@ class _TodayCard extends StatelessWidget {
           Text('Received today', style: AppTextStyles.caption.copyWith(color: Colors.white70)),
           const SizedBox(height: 4),
           Text(
-            'USD ${summary.received.toStringAsFixed(2)}',
+            'USDC ${summary.received.toStringAsFixed(2)}',
             style: AppTextStyles.headline.copyWith(color: Colors.white),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -356,7 +356,7 @@ class _RequestRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'USD ${request.amount.toStringAsFixed(2)}${request.bookingReference != null ? ' · ${request.bookingReference}' : ''}',
+                    'USDC ${request.amount.toStringAsFixed(2)}${request.bookingReference != null ? ' · ${request.bookingReference}' : ''}',
                     style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),

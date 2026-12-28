@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatUsd, shownStatus, STATUS_LABEL, summarizeToday } from "../lib/payment-requests";
+import { formatUsdc, shownStatus, STATUS_LABEL, summarizeToday } from "../lib/payment-requests";
 
 const now = new Date(2026, 10, 29, 15, 0, 0); // 29 Nov 2026, 15:00 local
 const later = new Date(now.getTime() + 60_000).toISOString();
@@ -49,9 +49,9 @@ describe("summarizeToday", () => {
   });
 });
 
-describe("formatUsd", () => {
+describe("formatUsdc", () => {
   it("formats with two decimals and thousands separators", () => {
-    expect(formatUsd(5)).toBe("USD 5.00");
-    expect(formatUsd(1240.5)).toBe("USD 1,240.50");
+    expect(formatUsdc(5)).toBe("USDC 5.00");
+    expect(formatUsdc(1240.5)).toBe("USDC 1,240.50");
   });
 });

@@ -93,7 +93,7 @@ export const walletHoldSchema = z
 
 /** "GHS 1,234.50", with a minus for money out. */
 export function walletMoney(amount: number, currency: string): string {
-  const code = currency.toUpperCase() === "USDC" ? "USD" : currency.toUpperCase();
+  const code = currency.toUpperCase();
   const digits = Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `${amount < 0 ? "- " : ""}${code} ${digits}`;
 }

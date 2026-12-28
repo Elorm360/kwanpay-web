@@ -123,7 +123,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
             style: AppTextStyles.title,
-            decoration: _field('Amount', hint: '25.00', prefix: 'USD  '),
+            decoration: _field('Amount', hint: '25.00', prefix: 'USDC  '),
           ),
           const SizedBox(height: AppSpacing.md),
           TextField(
