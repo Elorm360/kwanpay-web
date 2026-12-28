@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/primary_button.dart';
 
 /// Full-screen camera that returns the first QR code it reads.
 class QrScannerScreen extends StatefulWidget {
@@ -25,6 +26,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       body: Stack(
         children: [
           MobileScanner(
+            errorBuilder: (context, error) => ScannerProblem(error),
             onDetect: (capture) {
               if (_done) return;
               for (final code in capture.barcodes) {
@@ -49,6 +51,50 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Says why the camera isn't showing, and how to carry on without it.
+class ScannerProblem extends StatelessWidget {
+  final MobileScannerException error;
+
+  const ScannerProblem(this.error, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
+    return ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.no_photography_outlined, color: Colors.white, size: 48),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                denied ? "KwanPay can't use the camera" : "The camera didn't open",
+                textAlign: TextAlign.center,
+                style: AppTextStyles.title.copyWith(color: Colors.white),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                denied
+                    ? 'Allow the camera for KwanPay in your phone settings, then try again. '
+                        'You can also go back and type the tag or code.'
+                    : 'Close other apps that use the camera and try again. '
+                        'You can also go back and type the tag or code.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.body.copyWith(color: Colors.white70),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryButton(text: 'Go back', onPressed: () => Navigator.pop(context)),
+            ],
+          ),
+        ),
       ),
     );
   }

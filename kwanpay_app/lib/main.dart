@@ -14,6 +14,7 @@ import 'core/services/stellar/stellar_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/widgets/app_lock_gate.dart';
+import 'core/widgets/phone_width.dart';
 import 'features/splash/splash_screen.dart';
 
 Future<void> main() async {
@@ -26,7 +27,16 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['Geist font'], text);
   });
 
-  await dotenv.load(fileName: '.env');
+  if (kIsWeb) {
+    // Built in by tool/build_web.sh: many hosts refuse to serve a file
+    // called .env. Both values are public.
+    dotenv.loadFromString(
+      envString: 'SUPABASE_URL=${const String.fromEnvironment('SUPABASE_URL')}\n'
+          'SUPABASE_ANON_KEY=${const String.fromEnvironment('SUPABASE_ANON_KEY')}',
+    );
+  } else {
+    await dotenv.load(fileName: '.env');
+  }
 
   StellarService().validateConfiguration();
 
@@ -89,10 +99,13 @@ class KwanPayApp extends ConsumerWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       navigatorKey: _navigatorKey,
-      builder: (context, child) => AppLockGate(
-        navigatorKey: _navigatorKey,
-        child: child ?? const SizedBox.shrink(),
-      ),
+      builder: (context, child) {
+        final app = AppLockGate(
+          navigatorKey: _navigatorKey,
+          child: child ?? const SizedBox.shrink(),
+        );
+        return kIsWeb ? PhoneWidth(child: app) : app;
+      },
       home: const SplashScreen(),
     );
   }
