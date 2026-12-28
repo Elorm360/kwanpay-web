@@ -27,6 +27,17 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         children: [
           MobileScanner(
             errorBuilder: (context, error) => ScannerProblem(error),
+            overlayBuilder: (context, _) => Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Text(
+                  widget.hint,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body.copyWith(color: Colors.white),
+                ),
+              ),
+            ),
             onDetect: (capture) {
               if (_done) return;
               for (final code in capture.barcodes) {
@@ -38,17 +49,6 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 }
               }
             },
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Text(
-                widget.hint,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.body.copyWith(color: Colors.white),
-              ),
-            ),
           ),
         ],
       ),

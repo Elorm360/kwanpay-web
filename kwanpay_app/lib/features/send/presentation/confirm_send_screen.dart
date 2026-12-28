@@ -118,7 +118,8 @@ class _ConfirmSendScreenState extends ConsumerState<ConfirmSendScreen> {
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           systemOverlayStyle: SystemUiOverlayStyle.light,
-          title: const Text('Check and send'),
+          // The theme's title is dark, for light bars.
+          title: const Text('Check and send', style: TextStyle(color: Colors.white)),
         ),
         body: SafeArea(
           child: ListView(
