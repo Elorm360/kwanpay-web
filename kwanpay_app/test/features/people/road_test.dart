@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kwanpay_app/core/services/people_service.dart';
 import 'package:kwanpay_app/core/utils/destination.dart';
@@ -56,6 +57,12 @@ void main() {
     ),
     people: people,
   );
+
+  testWidgets('the title can be read on the dark confirm screen', (tester) async {
+    await tester.pumpWidget(confirm(FakePeople()));
+    final title = tester.renderObject<RenderParagraph>(find.text('Check and send'));
+    expect(title.text.style?.color, Colors.white);
+  });
 
   group('what was typed or scanned', () {
     test('tags, phone numbers and wallet addresses are told apart', () {

@@ -1,0 +1,2 @@
+*.wasm binary
+kwanpay_app/web/scanner/zxing_reader.js -text

@@ -1,0 +1,9 @@
+# Takes the place of the website's .vercelignore, which leaves this folder out.
+/build/
+/.dart_tool/
+/android/
+/ios/
+/linux/
+/macos/
+/windows/
+.env
