@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/person.dart';
 import '../../core/services/people_service.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/day_label.dart';
 import '../../core/utils/destination.dart';
 import '../../core/utils/money_error.dart';
+import '../../core/widgets/road_card.dart';
 import '../send/presentation/confirm_send_screen.dart';
 
 /// Everyone asking this person for money, and everyone they've asked.
@@ -124,12 +124,7 @@ class _RequestCardState extends ConsumerState<RequestCard> {
     final person = request.person;
     // Someone who has since given up their tag can't be paid by it.
     final canPay = person.tag.isNotEmpty;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-      ),
+    return RoadPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

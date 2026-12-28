@@ -8,20 +8,22 @@ import '../../../core/providers/test_dollars_provider.dart';
 import '../../../core/providers/wallet_dashboard_provider.dart';
 import '../../../core/services/people_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_shadows.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/cedis.dart';
-import '../../../core/widgets/road.dart';
+import '../../../core/widgets/road_card.dart';
 import '../../notifications/notification_bell.dart';
 import '../../notifications/notifications_provider.dart';
 import '../../people/choose_tag_screen.dart';
 import '../../people/requests_screen.dart';
 import '../../receive/receive_screen.dart';
 import '../../send/presentation/send_screen.dart';
-import '../widgets/recent_activity.dart';
+import '../widgets/money_menus.dart';
+import '../widgets/no_activity.dart';
 import '../widgets/road_activity.dart';
 
-/// One balance, one road. Drag the coin left to receive or right to send.
+/// Who you are, what you have, then the two things you can do with it.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -45,6 +47,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (mounted) await _refresh();
   }
 
+  Future<void> _menu(Future<bool> menu) async {
+    if (await menu && mounted) await _refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final dashboard = ref.watch(walletDashboardProvider);
@@ -55,7 +61,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final transactions = dashboard.transactions;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.paper,
         body: RefreshIndicator(
@@ -64,39 +70,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onRefresh: _refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-            padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              MediaQuery.paddingOf(context).top + AppSpacing.sm,
+              20,
+              AppSpacing.xl,
+            ),
             children: [
-              Container(
-                color: AppColors.primary,
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  MediaQuery.paddingOf(context).top + AppSpacing.md,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Align(alignment: Alignment.centerLeft, child: _TagChip(onTap: _go)),
-                        ),
-                        const NotificationBell(color: Colors.white),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _Balance(hidden: _hidden, onToggle: () => setState(() => _hidden = !_hidden)),
-                    const SizedBox(height: AppSpacing.md),
-                    RoadSwitch(
-                      onReceive: () => _go(const ReceiveScreen()),
-                      onSend: () => _go(const SendScreen()),
-                    ),
-                  ],
-                ),
+              Row(
+                children: [
+                  Expanded(child: _Me(name: dashboard.profile?.fullName ?? '', onTap: _go)),
+                  const NotificationBell(),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _Balance(hidden: _hidden, onToggle: () => setState(() => _hidden = !_hidden)),
+              const SizedBox(height: 20),
+              _Actions(
+                onReceive: () => _menu(showReceiveMenu(context, ref)),
+                onSend: () => _menu(showSendMenu(context)),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
+                padding: const EdgeInsets.only(top: AppSpacing.lg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -117,14 +112,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       const SizedBox(height: AppSpacing.md),
                     ],
                     if (transactions.isEmpty)
-                      RecentActivity(
-                        transactions: transactions,
+                      NoActivity(
                         loading: dashboard.loading,
                         error: dashboard.error,
                         onRetry: () => ref.read(walletDashboardProvider.notifier).refresh(),
                       )
                     else
-                      RoadActivity(transactions: transactions.take(5).toList()),
+                      RoadActivity(
+                        title: 'Recent activity',
+                        transactions: transactions.take(5).toList(),
+                      ),
                   ],
                 ),
               ),
@@ -136,39 +133,73 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _TagChip extends ConsumerWidget {
+/// Your name and tag. Opens your code, or choosing a tag if you have none.
+class _Me extends ConsumerWidget {
+  final String name;
   final void Function(Widget screen) onTap;
-  const _TagChip({required this.onTap});
+  const _Me({required this.name, required this.onTap});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tag = ref.watch(myTagProvider);
-    // Only offer to choose once we know there isn't one.
-    if (tag.valueOrNull == null && (tag.isLoading || tag.hasError)) return const SizedBox(height: 48);
     final mine = tag.valueOrNull;
-    return Material(
-      color: AppColors.markTile,
-      borderRadius: BorderRadius.circular(999),
+    // Only offer to choose once we know there isn't one.
+    final unknown = mine == null && (tag.isLoading || tag.hasError);
+    final first = name.trim().split(' ').first;
+    return Semantics(
+      button: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
-        onTap: () => onTap(mine == null ? const ChooseTagScreen() : const ReceiveScreen()),
+        onTap: () => onTap(mine == null && !unknown ? const ChooseTagScreen() : const ReceiveScreen()),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(
-                child: Text(
-                  mine == null ? 'Choose your tag' : '@$mine',
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
-                ),
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: AppColors.primary,
+                child: first.isEmpty
+                    ? const Icon(Icons.person_rounded, color: Colors.white)
+                    : ExcludeSemantics(
+                        child: Text(
+                          first.characters.first.toUpperCase(),
+                          style: AppTextStyles.title.copyWith(color: AppColors.accent, fontSize: 20),
+                        ),
+                      ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Icon(
-                mine == null ? Icons.alternate_email_rounded : Icons.qr_code_2_rounded,
-                size: 20,
-                color: AppColors.accent,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      first.isEmpty ? 'Welcome' : 'Hi, $first',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption,
+                    ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            unknown ? 'KwanPay' : (mine == null ? 'Choose your tag' : '@$mine'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700, fontSize: 18),
+                          ),
+                        ),
+                        if (!unknown) ...[
+                          const SizedBox(width: 6),
+                          Icon(
+                            mine == null ? Icons.arrow_forward_rounded : Icons.qr_code_2_rounded,
+                            size: 20,
+                            color: AppColors.accentInk,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -188,62 +219,170 @@ class _Balance extends ConsumerWidget {
     final balance = ref.watch(testDollarsProvider);
     final soft = AppTextStyles.body.copyWith(color: Colors.white70);
     if (!balance.hasValue && balance.hasError) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("We can't show your balance right now.", style: AppTextStyles.title.copyWith(color: Colors.white)),
-          const SizedBox(height: AppSpacing.xs),
-          Text('Your money is safe.', style: soft),
-          TextButton(
-            onPressed: () => ref.invalidate(testDollarsProvider),
-            style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: AppColors.accent),
-            child: const Text('Try again'),
-          ),
-        ],
+      return RoadCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("We can't show your balance right now.", style: AppTextStyles.title.copyWith(color: Colors.white)),
+            const SizedBox(height: AppSpacing.xs),
+            Text('Your money is safe.', style: soft),
+            TextButton(
+              onPressed: () => ref.invalidate(testDollarsProvider),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: AppColors.accent),
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
       );
     }
     // No wallet yet means nothing in it.
     final amount = balance.hasValue ? (balance.value ?? 0.0) : null;
     final cedis = amount == null ? null : approxCedis(amount, ref.watch(cediRateProvider).valueOrNull);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  hidden || amount == null ? '••••' : amount.toStringAsFixed(2),
-                  semanticsLabel: hidden
-                      ? 'Balance hidden'
-                      : amount == null
-                      ? 'Loading your balance'
-                      : 'Balance ${amount.toStringAsFixed(2)} USDC',
-                  style: AppTextStyles.headline.copyWith(
-                    color: Colors.white,
-                    fontSize: 64,
-                    height: 1.05,
-                    letterSpacing: -2,
-                  ),
+    return RoadCard(
+      pulse: amount,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // The label goes under with very large text.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: Text('Your balance', style: soft)),
+                    IconButton(
+                      tooltip: hidden ? 'Show balance' : 'Hide balance',
+                      onPressed: onToggle,
+                      iconSize: 20,
+                      icon: Icon(
+                        hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
                 ),
+                const CardPill('Test money'),
+              ],
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              label: hidden
+                  ? 'Balance hidden'
+                  : amount == null
+                  ? 'Loading your balance'
+                  : 'Balance ${amount.toStringAsFixed(2)} USDC',
+              excludeSemantics: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    hidden || amount == null ? '••••' : groupedAmount(amount),
+                    style: AppTextStyles.headline.copyWith(
+                      color: Colors.white,
+                      fontSize: 54,
+                      height: 1.1,
+                      letterSpacing: -1.8,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'USDC',
+                    style: AppTextStyles.title.copyWith(color: Colors.white70, fontSize: 20, fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
             ),
-            IconButton(
-              tooltip: hidden ? 'Show balance' : 'Hide balance',
-              onPressed: onToggle,
-              icon: Icon(
-                hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                color: Colors.white70,
-              ),
-            ),
-          ],
-        ),
-        Text(['USDC', if (!hidden) ?cedis, 'test money'].join(' · '), style: soft),
+          ),
+          const SizedBox(height: 2),
+          // Keeps its line while hidden, so the card doesn't change size.
+          Text(hidden ? '' : cedis ?? '', style: soft),
+        ],
+      ),
+    );
+  }
+}
+
+/// Receive and Send, below the card. One above the other with large text.
+class _Actions extends StatelessWidget {
+  final VoidCallback onReceive;
+  final VoidCallback onSend;
+  const _Actions({required this.onReceive, required this.onSend});
+
+  @override
+  Widget build(BuildContext context) {
+    final receive = _ActionButton(label: 'Receive', icon: Icons.south_west_rounded, onTap: onReceive);
+    final send = _ActionButton(label: 'Send', icon: Icons.north_east_rounded, onTap: onSend, strong: true);
+    if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+      return Column(children: [receive, const SizedBox(height: 12), send]);
+    }
+    return Row(
+      children: [
+        Expanded(child: receive),
+        const SizedBox(width: 14),
+        Expanded(child: send),
       ],
     );
   }
+}
+
+class _ActionButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool strong;
+  final VoidCallback onTap;
+
+  const _ActionButton({required this.label, required this.icon, required this.onTap, this.strong = false});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: AppShadows.card),
+    child: Material(
+      color: strong ? AppColors.accent : AppColors.surface,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Semantics(
+          button: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: strong ? AppColors.primary : AppColors.accentTint,
+                  ),
+                  child: Icon(icon, size: 22, color: strong ? AppColors.accent : AppColors.accentInk),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: AppTextStyles.body.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _People extends StatelessWidget {
@@ -267,10 +406,11 @@ class _People extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     CircleAvatar(
                       radius: 26,
-                      backgroundColor: const Color(0xFFF6E6D3),
+                      backgroundColor: AppColors.accentTint,
                       child: Text(
                         person.name.characters.first.toUpperCase(),
                         style: AppTextStyles.title.copyWith(color: AppColors.accentInk),

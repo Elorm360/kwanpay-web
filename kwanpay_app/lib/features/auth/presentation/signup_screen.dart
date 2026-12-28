@@ -12,6 +12,7 @@ import '../../onboarding/setup/after_sign_in.dart';
 import 'email_verification_screen.dart';
 import 'forgot_password_screen.dart';
 import 'login_screen.dart';
+import '../../../core/widgets/road_sheet.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -45,22 +46,12 @@ class _SignupScreenState extends State<SignupScreen> {
     }
     final suggestion = AuthService.suggestEmailFix(email);
     if (suggestion != null) {
-      final useFix = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Check your email'),
-          content: Text('Did you mean $suggestion?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep as typed'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Use suggestion'),
-            ),
-          ],
-        ),
+      final useFix = await confirmSheet(
+        context,
+        title: 'Check your email',
+        message: 'Did you mean $suggestion?',
+        yes: 'Use suggestion',
+        no: 'Keep as typed',
       );
       if (!mounted) return;
       if (useFix == null) return;
@@ -112,35 +103,18 @@ class _SignupScreenState extends State<SignupScreen> {
       // emails are registered. Tell the user plainly instead of sending them
       // to wait for a code that will never arrive.
       if (!authService.isNewSignup(response)) {
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('You already have an account'),
-            content: Text(
-              '$email is already registered. Sign in, or reset your password if you have forgotten it.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initialEmail: email)),
-                  );
-                },
-                child: const Text('Reset password'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  );
-                },
-                child: const Text('Sign in'),
-              ),
-            ],
+        final signIn = await confirmSheet(
+          context,
+          title: 'You already have an account',
+          message: '$email is already registered. Sign in, or reset your password if you have forgotten it.',
+          yes: 'Sign in',
+          no: 'Reset password',
+        );
+        if (signIn == null || !mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => signIn ? const LoginScreen() : ForgotPasswordScreen(initialEmail: email),
           ),
         );
         return;

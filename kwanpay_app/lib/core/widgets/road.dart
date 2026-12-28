@@ -23,17 +23,6 @@ class _Shape {
 
   _Shape(this.height, this.thickness, this.coin, this.path);
 
-  static final home = _Shape(
-    112,
-    36,
-    23,
-    Path()
-      ..moveTo(26, 86)
-      ..cubicTo(62, 86, 80, 86, 105, 70)
-      ..cubicTo(130, 54, 180, 26, 215, 24)
-      ..cubicTo(235, 23, 252, 24, 264, 24),
-  );
-
   static final send = _Shape(
     246,
     48,
@@ -69,10 +58,7 @@ class _RoadPainter extends CustomPainter {
   final _Shape shape;
   final double t;
 
-  /// Paint the travelled part of the road (sending).
-  final bool fill;
-
-  const _RoadPainter(this.shape, this.t, {this.fill = false});
+  const _RoadPainter(this.shape, this.t);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -91,7 +77,7 @@ class _RoadPainter extends CustomPainter {
     for (var d = 12.0; d < metric.length - 10; d += 11) {
       canvas.drawCircle(metric.getTangentForOffset(d)!.position, 1.4, amber);
     }
-    if (fill && t > 0) {
+    if (t > 0) {
       canvas.drawPath(
         metric.extractPath(0, metric.length * t),
         line
@@ -100,13 +86,13 @@ class _RoadPainter extends CustomPainter {
       );
     }
     canvas.drawCircle(shape.at(0), 8, amber);
-    canvas.drawCircle(shape.at(1), fill ? 13 : 8, Paint()..color = AppColors.primary);
+    canvas.drawCircle(shape.at(1), 13, Paint()..color = AppColors.primary);
     canvas.drawCircle(
       shape.at(1),
-      fill ? 13 : 8,
+      13,
       line
         ..color = AppColors.accent
-        ..strokeWidth = fill ? 6 : 4,
+        ..strokeWidth = 6,
     );
 
     final coin = shape.at(t);
@@ -114,151 +100,18 @@ class _RoadPainter extends CustomPainter {
     final arrow = line
       ..color = AppColors.primary
       ..strokeWidth = 3.2;
-    if (fill) {
-      canvas.drawLine(coin + const Offset(-7, 7), coin + const Offset(7, -7), arrow);
-      canvas.drawPath(
-        Path()
-          ..moveTo(coin.dx - 4, coin.dy - 7)
-          ..lineTo(coin.dx + 7, coin.dy - 7)
-          ..lineTo(coin.dx + 7, coin.dy + 4),
-        arrow,
-      );
-    } else {
-      for (final side in const [-1.0, 1.0]) {
-        canvas.drawPath(
-          Path()
-            ..moveTo(coin.dx + 8 * side, coin.dy - 5)
-            ..lineTo(coin.dx + 13 * side, coin.dy)
-            ..lineTo(coin.dx + 8 * side, coin.dy + 5),
-          arrow,
-        );
-      }
-    }
+    canvas.drawLine(coin + const Offset(-7, 7), coin + const Offset(7, -7), arrow);
+    canvas.drawPath(
+      Path()
+        ..moveTo(coin.dx - 4, coin.dy - 7)
+        ..lineTo(coin.dx + 7, coin.dy - 7)
+        ..lineTo(coin.dx + 7, coin.dy + 4),
+      arrow,
+    );
   }
 
   @override
   bool shouldRepaint(_RoadPainter old) => old.t != t || old.shape != shape;
-}
-
-/// Home's control: drag the coin left to receive, right to send. The words
-/// underneath are ordinary buttons that do the same.
-class RoadSwitch extends StatefulWidget {
-  final VoidCallback onReceive;
-  final VoidCallback onSend;
-
-  const RoadSwitch({super.key, required this.onReceive, required this.onSend});
-
-  @override
-  State<RoadSwitch> createState() => _RoadSwitchState();
-}
-
-class _RoadSwitchState extends State<RoadSwitch> with SingleTickerProviderStateMixin {
-  static const _seenKey = 'road_hint_seen';
-
-  late final _move = AnimationController(vsync: this, duration: const Duration(milliseconds: 260));
-  Animation<double>? _path;
-  double _t = 0.5;
-
-  @override
-  void initState() {
-    super.initState();
-    _move.addListener(() => setState(() => _t = _path?.value ?? _t));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _hint());
-  }
-
-  @override
-  void dispose() {
-    _move.dispose();
-    super.dispose();
-  }
-
-  /// The first time only: the coin leans each way to show that it moves.
-  Future<void> _hint() async {
-    if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(_seenKey) ?? false) return;
-      await prefs.setBool(_seenKey, true);
-    } catch (_) {
-      return;
-    }
-    if (!mounted) return;
-    TweenSequenceItem<double> leg(double from, double to) => TweenSequenceItem(
-      tween: Tween(begin: from, end: to).chain(CurveTween(curve: Curves.easeInOut)),
-      weight: 1,
-    );
-    _path = TweenSequence([
-      TweenSequenceItem(tween: ConstantTween(0.5), weight: 1),
-      leg(0.5, 0.64),
-      leg(0.64, 0.36),
-      leg(0.36, 0.5),
-    ]).animate(_move);
-    _move.duration = const Duration(milliseconds: 2400);
-    await _move.forward(from: 0).orCancel.catchError((_) {});
-    _move.duration = const Duration(milliseconds: 260);
-  }
-
-  void _drag(Offset local, double scale) {
-    _move.stop();
-    setState(() => _t = _Shape.home.nearest(local / scale, _t));
-  }
-
-  void _release() {
-    final go = _t >= 0.8 ? widget.onSend : (_t <= 0.2 ? widget.onReceive : null);
-    if (go != null) HapticFeedback.mediumImpact();
-    _path = Tween(begin: _t, end: 0.5).animate(CurvedAnimation(parent: _move, curve: Curves.easeOutCubic));
-    _move.duration = const Duration(milliseconds: 260);
-    _move.forward(from: 0);
-    go?.call();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final style = AppTextStyles.title.copyWith(color: Colors.white, fontSize: 19);
-    return Column(
-      children: [
-        ExcludeSemantics(
-          child: LayoutBuilder(builder: (context, box) {
-            final width = math.min(box.maxWidth, 420.0);
-            final scale = width / _roadWidth;
-            return Center(
-              child: GestureDetector(
-                key: const Key('road-switch'),
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragUpdate: (d) => _drag(d.localPosition, scale),
-                onHorizontalDragEnd: (_) => _release(),
-                onHorizontalDragCancel: _release,
-                child: CustomPaint(
-                  size: Size(width, _Shape.home.height * scale),
-                  painter: _RoadPainter(_Shape.home, _t),
-                ),
-              ),
-            );
-          }),
-        ),
-        // Side by side, or one above the other with very large text.
-        SizedBox(
-          width: double.infinity,
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              TextButton.icon(
-                onPressed: widget.onReceive,
-                icon: const Icon(Icons.arrow_back_rounded, color: AppColors.accent),
-                label: Text('Receive', style: style),
-              ),
-              TextButton.icon(
-                onPressed: widget.onSend,
-                iconAlignment: IconAlignment.end,
-                icon: const Icon(Icons.arrow_forward_rounded, color: AppColors.accent),
-                label: Text('Send', style: style),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// Slide the coin from you to them to send. Nothing happens unless it
@@ -358,7 +211,7 @@ class _RoadSliderState extends State<RoadSlider> with SingleTickerProviderStateM
               },
               child: CustomPaint(
                 size: Size(width, _Shape.send.height * scale),
-                painter: _RoadPainter(_Shape.send, widget.busy ? 1 : _t, fill: true),
+                painter: _RoadPainter(_Shape.send, widget.busy ? 1 : _t),
               ),
             );
           }),
@@ -474,15 +327,16 @@ class _StopPainter extends CustomPainter {
     const centre = Offset(12, 21);
     if (!last) {
       canvas.drawLine(
-        centre,
-        Offset(12, size.height + 21),
+        centre + const Offset(0, 8),
+        Offset(12, size.height + 13),
         Paint()
-          ..color = const Color(0xFFE9C79C)
+          ..color = AppColors.roadLine
           ..strokeWidth = 3,
       );
     }
-    canvas.drawCircle(centre, 8, Paint()..color = filled ? AppColors.accent : AppColors.paper);
-    if (!filled) {
+    if (filled) {
+      canvas.drawCircle(centre, 8, Paint()..color = AppColors.accent);
+    } else {
       canvas.drawCircle(
         centre,
         6.5,

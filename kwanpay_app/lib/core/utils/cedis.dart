@@ -12,6 +12,9 @@ double? dollarsToCedis(double dollars, double? cedisPerDollar) {
   return dollars * cedisPerDollar;
 }
 
+/// "1,234.56", for any amount.
+String groupedAmount(double amount) => _grouped(amount);
+
 /// "GH₵ 1,234.56": cedi sign, thousands separators, two decimals.
 String formatCedis(double cedis) => 'GH₵ ${_grouped(cedis)}';
 

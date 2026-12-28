@@ -4,21 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/cedi_rate_provider.dart';
 import '../../../core/providers/test_dollars_provider.dart';
 import '../../../core/services/people_service.dart';
-import '../../../core/services/stellar/payment_request_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/cedis.dart';
 import '../../../core/utils/destination.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/road.dart';
-import '../../pay/presentation/pay_request_screen.dart';
-import '../../pay/presentation/qr_scanner_screen.dart';
 import '../../people/big_field.dart';
 import '../../people/person_lookup.dart';
 import 'confirm_send_screen.dart';
 
-/// "Where to?" One field for any destination, then the amount.
+/// Who to, then how much.
 class SendScreen extends ConsumerStatefulWidget {
   final String? tag;
   final double? amount;
@@ -50,25 +45,6 @@ class _SendScreenState extends ConsumerState<SendScreen> {
     _amount.dispose();
     _note.dispose();
     super.dispose();
-  }
-
-  Future<void> _scan() async {
-    final scanned = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (_) => const QrScannerScreen(hint: 'Point the camera at a KwanPay QR code')),
-    );
-    if (scanned == null || !mounted) return;
-    final to = Destination.parse(scanned);
-    if (to is TagDestination) {
-      _to.text = '@${to.tag}';
-      if (to.amount != null) _amount.text = to.amount!.toStringAsFixed(2);
-      setState(() => _toError = _amountError = null);
-      _lookup.type(_to.text);
-    } else if (paymentRequestKey(scanned) != null) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => PayRequestScreen(initialCode: scanned)));
-    } else {
-      setState(() => _toError = "That isn't a KwanPay code.");
-    }
   }
 
   void _continue() {
@@ -138,17 +114,6 @@ class _SendScreenState extends ConsumerState<SendScreen> {
             BigField(label: "What's it for? (optional)", controller: _note, small: true, maxLength: 140),
             const SizedBox(height: AppSpacing.lg),
             PrimaryButton(text: 'Continue', onPressed: _continue),
-            const SizedBox(height: AppSpacing.xl),
-            Text('Other ways', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: AppSpacing.xs),
-            RoadStop(title: 'Scan a code', subtitle: 'A person or a business', onTap: _scan),
-            const RoadStop(title: 'Mobile Money', subtitle: 'They get cedis on their phone', trailing: SoonBadge()),
-            const RoadStop(
-              title: 'Bank account',
-              subtitle: 'It arrives in their bank',
-              trailing: SoonBadge(),
-              last: true,
-            ),
           ],
         ),
       ),

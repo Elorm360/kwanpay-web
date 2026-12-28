@@ -131,6 +131,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 userName: isLoading
                     ? "Loading..."
                     : profile?.fullName ?? "Traveller",
+                tag: tag.valueOrNull,
                 tierName: kyc?.tierName ?? 'Basic',
               ),
               const SizedBox(height: AppSpacing.lg),

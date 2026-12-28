@@ -15,6 +15,7 @@ import '../notifications/notifications_screen.dart';
 import '../notifications/push_service.dart';
 import '../pay/presentation/pay_screen.dart';
 import '../profile/presentation/profile_screen.dart';
+import '../../core/widgets/road_sheet.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
@@ -65,18 +66,12 @@ class _MainNavigationScreenState
     if (!await _push.shouldAsk() || !mounted) return;
     await _push.rememberAsked();
     if (!mounted) return;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Know when money moves?'),
-        content: const Text(
-          'KwanPay can tell you when you pay or get paid, even when the app is closed.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Turn on')),
-        ],
-      ),
+    final yes = await confirmSheet(
+      context,
+      title: 'Know when money moves?',
+      message: 'KwanPay can tell you when you pay or get paid, even when the app is closed.',
+      yes: 'Turn on',
+      no: 'Not now',
     );
     if (yes == true) await _push.turnOn();
   }
