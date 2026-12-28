@@ -33,8 +33,8 @@ export default async function PersonLinkPage({ params, searchParams }: Props) {
             Pay @{link.tag} with KwanPay
           </h1>
           <p className="mt-6 text-lg leading-8 text-white/70">
-            {link.amount ? `The amount on this code is $${link.amount}. ` : ""}
-            Open the KwanPay app, tap Send, then Scan a code. You&apos;ll see their name before
+            {link.amount ? `The amount on this code is ${link.amount} USDC. ` : ""}
+            Open the KwanPay app, tap Send, then Scan a QR code. You&apos;ll see their name before
             you send anything.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
