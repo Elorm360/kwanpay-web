@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/password_rules.dart';
 import '../../../core/widgets/password_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import 'login_screen.dart';
@@ -15,7 +16,10 @@ import 'login_screen.dart';
 class ResetPasswordScreen extends StatefulWidget {
   final String email;
 
-  const ResetPasswordScreen({super.key, required this.email});
+  /// Replaced in tests.
+  final AuthService? auth;
+
+  const ResetPasswordScreen({super.key, required this.email, this.auth});
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
@@ -25,7 +29,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _codeController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
-  final _authService = AuthService();
+  late final _authService = widget.auth ?? AuthService();
+  late final bool _wasSignedIn;
+
+  /// The emailed code works once. After it's accepted, trying again only
+  /// sends the password.
+  bool _codeAccepted = false;
+  bool _done = false;
 
   bool _isSaving = false;
   int _resendSeconds = 60;
@@ -34,6 +44,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   void initState() {
     super.initState();
+    _wasSignedIn = _authService.isSignedIn;
     _startResendTimer();
   }
 
@@ -52,6 +63,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   void dispose() {
+    // An accepted code signs the person in. Leaving without choosing a
+    // password shouldn't, unless they already were.
+    if (_codeAccepted && !_done && !_wasSignedIn) {
+      _authService.signOut().ignore();
+    }
     _resendTimer?.cancel();
     _codeController.dispose();
     _passwordController.dispose();
@@ -80,7 +96,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final code = _codeController.text.trim();
     final password = _passwordController.text;
 
-    if (code.length != AuthService.emailCodeLength) {
+    if (!_codeAccepted && code.length != AuthService.emailCodeLength) {
       _show('Enter the code from your email.');
       return;
     }
@@ -96,11 +112,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
     setState(() => _isSaving = true);
     try {
-      await _authService.resetPasswordWithCode(
-        email: widget.email,
-        code: code,
-        newPassword: password,
-      );
+      if (!_codeAccepted) {
+        await _authService.acceptResetCode(email: widget.email, code: code);
+        _codeAccepted = true;
+        if (!mounted) {
+          if (!_wasSignedIn) await _authService.signOut();
+          return;
+        }
+      }
+      await _authService.setNewPassword(password);
+      _done = true;
       if (!mounted) return;
       _show('Password updated. Sign in with your new password.');
       Navigator.of(context).pushAndRemoveUntil(
@@ -137,6 +158,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 const SizedBox(height: 32),
                 TextField(
                   controller: _codeController,
+                  enabled: !_codeAccepted,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.oneTimeCode],
@@ -146,8 +168,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ],
                   style: const TextStyle(fontSize: 22, letterSpacing: 6, fontWeight: FontWeight.w600),
                   decoration: InputDecoration(
-                    labelText: 'Code from email',
-                    prefixIcon: const Icon(Icons.pin_outlined),
+                    labelText: _codeAccepted ? 'Code accepted' : 'Code from email',
+                    prefixIcon: Icon(_codeAccepted ? Icons.check_circle_rounded : Icons.pin_outlined),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
@@ -159,10 +181,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   autofillHints: const [AutofillHints.newPassword],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'At least ${AuthService.minPasswordLength} characters, with a letter and a number.',
-                  style: AppTextStyles.caption,
-                ),
+                PasswordRules(_passwordController),
                 const SizedBox(height: 20),
                 PasswordTextField(
                   controller: _confirmController,
@@ -176,14 +195,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     ? const Center(child: CircularProgressIndicator())
                     : PrimaryButton(text: 'Update password', onPressed: _save),
                 const SizedBox(height: 16),
-                Center(
-                  child: TextButton(
-                    onPressed: _resendSeconds > 0 ? null : _resend,
-                    child: Text(
-                      _resendSeconds > 0 ? 'Resend code in ${_resendSeconds}s' : 'Resend code',
+                if (!_codeAccepted)
+                  Center(
+                    child: TextButton(
+                      onPressed: _resendSeconds > 0 ? null : _resend,
+                      child: Text(
+                        _resendSeconds > 0 ? 'Resend code in ${_resendSeconds}s' : 'Resend code',
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
