@@ -44,7 +44,7 @@ Use `.env.example` as the source of truth. Never commit `.env.local`.
 
 ## Database
 
-Apply both files under `supabase/migrations/` in filename order. The second migration creates the operational CRM:
+The files under `supabase/migrations/` rebuild the whole database, in filename order (see `docs/RECOVERY.md`). The admin tables include:
 
 - `leads`: canonical waitlist and demo records, deduplicated by email.
 - `admin_users`: individual Supabase Auth administrators and roles.

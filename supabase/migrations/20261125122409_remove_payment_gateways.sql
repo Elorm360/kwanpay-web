@@ -65,7 +65,8 @@ drop function public.assign_pending_collection_provider(text, text);
 drop function public.assign_pending_payout_provider(text, text);
 drop function public.attach_flutterwave_charge(text, text);
 drop function public.attach_moolre_provider_reference(text, text);
-drop function public.settle_moolre_transaction(text, text, text);
+-- "if exists": made by hand in the live database, so a rebuild lacks it.
+drop function if exists public.settle_moolre_transaction(text, text, text);
 drop function public.settle_ghana_collection(text, text, text, uuid);
 drop function public.initiate_ghana_collection(numeric, text, text, text);
 
