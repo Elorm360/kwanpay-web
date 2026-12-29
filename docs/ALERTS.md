@@ -12,6 +12,7 @@ breaks, and again when it clears.
 | Money has been waiting for a day | A send or withdrawal still Pending after 24 hours |
 | Phone notifications aren't being sent | One is unsent after ten minutes though the person has a phone |
 | The books don't agree / the nightly check has stopped | `ledger_checks` shows a problem, or none in 36 hours |
+| The daily backup has stopped | No backup stored and tested in 36 hours (`docs/BACKUPS.md`) |
 | The outside checks have stopped | No report from `system-monitor` in 30 minutes |
 
 ## Three ways they reach you

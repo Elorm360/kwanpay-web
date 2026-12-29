@@ -151,3 +151,9 @@ jobs:
 
       - name: Test
         run: bash supabase/tests/run.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      - name: Install the Postgres 17 tools
+        run: bash supabase/backup/install-tools.sh
+
+      - name: Back up, wipe and restore
+        run: bash supabase/tests/backup_roundtrip.sh
