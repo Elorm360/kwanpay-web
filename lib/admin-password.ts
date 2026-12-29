@@ -7,8 +7,15 @@ import { z } from "zod";
 export function adminPasswordProblem(password: string, email = "") {
   if (password.length < 12) return "Use at least 12 characters.";
   if (password.length > 128) return "Use 128 characters or fewer.";
-  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-    return "Use letters and at least one number.";
+  // The same as Supabase's "Password Requirements". Its refusal comes after
+  // the emailed code is used up, so check here first.
+  if (
+    !/[A-Z]/.test(password) ||
+    !/[a-z]/.test(password) ||
+    !/[0-9]/.test(password) ||
+    !/[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/.test(password)
+  ) {
+    return "Use a capital letter, a small letter, a number and a symbol.";
   }
   const name = email.split("@")[0]?.toLowerCase() ?? "";
   if (name.length >= 4 && password.toLowerCase().includes(name)) {

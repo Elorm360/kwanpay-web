@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/kwan_text_field.dart';
+import '../../../core/widgets/password_rules.dart';
 import '../../../core/widgets/password_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/services/auth_service.dart';
@@ -188,10 +189,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 autofillHints: const [AutofillHints.newPassword],
               ),
               const SizedBox(height: 8),
-              Text(
-                'At least ${AuthService.minPasswordLength} characters, with a letter and a number.',
-                style: AppTextStyles.caption,
-              ),
+              PasswordRules(passwordController),
               const SizedBox(height: 32),
               isLoading
                   ? const Center(

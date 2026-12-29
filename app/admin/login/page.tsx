@@ -448,7 +448,7 @@ export default function AdminLogin() {
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
             <p className="text-xs text-slate-500">
-              At least 12 characters, with letters and a number.
+              At least 12 characters, with a capital letter, a small letter, a number and a symbol.
             </p>
             {error && (
               <p role="alert" className="text-sm font-medium text-red-600">

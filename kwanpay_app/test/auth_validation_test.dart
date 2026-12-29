@@ -7,13 +7,20 @@ void main() {
       expect(AuthService.passwordProblem('abc123'), isNotNull);
     });
 
-    test('requires a letter and a number', () {
-      expect(AuthService.passwordProblem('abcdefgh'), isNotNull);
-      expect(AuthService.passwordProblem('12345678'), isNotNull);
+    test('asks for what the server asks for, and says what is missing', () {
+      expect(AuthService.passwordProblem('travel2026'), contains('a capital letter; a symbol'));
+      expect(AuthService.passwordProblem('TRAVEL2026!'), contains('a small letter'));
+      expect(AuthService.passwordProblem('Traveling!'), contains('a number'));
+      // The server doesn't count these as symbols.
+      expect(AuthService.passwordProblem('Travel 2026£'), contains('a symbol'));
     });
 
-    test('accepts a sound password', () {
-      expect(AuthService.passwordProblem('travel2026'), isNull);
+    test('accepts a sound password, with any symbol the server counts', () {
+      const symbols = r'''!@#$%^&*()_+-=[]{};'\:"|<>?,./`~''';
+      expect(symbols.length, 32);
+      for (final symbol in symbols.split('')) {
+        expect(AuthService.passwordProblem('Travel2026$symbol'), isNull, reason: symbol);
+      }
     });
   });
 
