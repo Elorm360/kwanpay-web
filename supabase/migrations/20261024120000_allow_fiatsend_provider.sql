@@ -25,8 +25,9 @@ begin
 
   def := pg_get_functiondef('public.settle_provider_transaction(text, text, text)'::regprocedure);
   new_def := replace(def, $q$'flutterwave',$q$, $q$'flutterwave', 'fiatsend',$q$);
-  if new_def = def then raise exception 'settle_provider_transaction: allowlist not found'; end if;
-  execute new_def;
+  -- The list was added to the live function by hand, so a rebuilt database
+  -- doesn't have it. 20261125122409 replaces the whole function anyway.
+  if new_def <> def then execute new_def; end if;
 end;
 $$;
 

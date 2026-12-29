@@ -1,0 +1,13 @@
+# For the Supabase CLI: rebuilding the database on a computer or in CI.
+# The live project's own settings are in its dashboard, not here.
+project_id = "kwanpay"
+
+[db]
+major_version = 17
+
+# These two check the x-worker-secret header themselves.
+[functions.payment-worker]
+verify_jwt = false
+
+[functions.system-monitor]
+verify_jwt = false

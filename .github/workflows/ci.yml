@@ -130,3 +130,24 @@ jobs:
             echo "Checking $file"
             deno check "$file"
           done
+
+  database:
+    name: Database rebuild and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up the Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+
+      # A new, empty database on this runner. It never touches the live one.
+      - name: Rebuild the database from its migrations
+        run: supabase db start
+
+      - name: Test
+        run: bash supabase/tests/run.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres
