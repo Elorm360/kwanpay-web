@@ -5,10 +5,9 @@
 columns, rules, functions and jobs matched.
 
 **This brings back the design, not people's data.** Accounts, balances and
-history come only from a backup, and there are no automatic backups yet
-(Supabase's free plan has none). Wallet keys are held by DFNS, so money in
-wallets isn't lost with the database, but the record of whose wallet is whose
-is. Until backups exist, treat the live database as the only copy.
+history come only from a backup: see `docs/BACKUPS.md`. Wallet keys are held
+by DFNS, so money in wallets isn't lost with the database, but the record of
+whose wallet is whose is.
 
 ## Every change is checked
 
@@ -36,7 +35,7 @@ bash supabase/tests/run.sh postgresql://postgres:postgres@127.0.0.1:54322/postgr
 
 1. Create the project (Postgres 17, West Europe) and run the migrations in
    file-name order.
-2. If there is a backup, restore its data.
+2. Restore the newest backup (`docs/BACKUPS.md`), before anyone signs up.
 3. In Vault, add `project_url` (see `docs/NOTIFICATIONS.md`). The migrations
    make `payment_worker_secret` themselves.
 4. Deploy the Edge Functions. `payment-worker` and `system-monitor` need JWT
