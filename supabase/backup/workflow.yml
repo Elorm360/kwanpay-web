@@ -1,0 +1,92 @@
+# Runs in the private kwanpay-backups repository, not in this one.
+# supabase/backup/setup.mjs copies it there. See docs/BACKUPS.md.
+name: Daily backup
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Check out the lock
+        uses: actions/checkout@v4
+        with:
+          path: store
+          persist-credentials: false
+
+      - name: Check out KwanPay
+        uses: actions/checkout@v4
+        with:
+          repository: Elorm360/kwanpay-web
+          path: kwanpay
+          persist-credentials: false
+
+      - name: Install the Postgres 17 tools
+        run: bash kwanpay/supabase/backup/install-tools.sh
+
+      - name: Copy and lock the data
+        env: &live
+          PGHOST: aws-0-eu-west-1.pooler.supabase.com
+          PGPORT: "5432"
+          PGDATABASE: postgres
+          PGUSER: kwanpay_backup.mjwyyjaldeylynsjuehi
+          PGPASSWORD: ${{ secrets.BACKUP_DB_PASSWORD }}
+          PGSSLMODE: verify-full
+          PGSSLROOTCERT: ${{ github.workspace }}/kwanpay/supabase/backup/supabase-ca.crt
+        run: bash kwanpay/supabase/backup/backup.sh store/backup-lock.crt "$RUNNER_TEMP/backup"
+
+      - name: Store the locked copy
+        run: |
+          set -euo pipefail
+          file=$(ls "$RUNNER_TEMP"/backup/*.backup)
+          tag=$(basename "$file" .backup)
+          gh release create "$tag" "$file" --title "$tag" --notes "Locked. Opens only with the backup key."
+
+      - name: Set up the Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+
+      # On this runner, thrown away afterwards. The live database isn't touched.
+      - name: Rebuild an empty database
+        working-directory: kwanpay
+        run: |
+          bash supabase/backup/match-migrations.sh "$RUNNER_TEMP/backup/open"
+          supabase db start
+
+      - name: Test that the copy restores
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "54322"
+          PGDATABASE: postgres
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: bash kwanpay/supabase/backup/restore.sh "$RUNNER_TEMP/backup/open"
+
+      # Only now does it count. Without this for 36 hours, admins get an alert.
+      - name: Tell KwanPay it worked
+        env: *live
+        run: psql -X -q -v ON_ERROR_STOP=1 -c "select public.record_backup($(stat -c %s "$RUNNER_TEMP"/backup/*.backup))" > /dev/null
+
+      - name: Remove copies older than 35 days
+        run: |
+          set -euo pipefail
+          oldest="kwanpay-$(date -u -d '35 days ago' +%Y-%m-%d)"
+          gh release list --limit 200 --json tagName --jq '.[].tagName' |
+            { grep -E '^kwanpay-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$' || true; } |
+            while read -r tag; do
+              if [[ "$tag" < "$oldest" ]]; then gh release delete "$tag" --cleanup-tag --yes; fi
+            done
