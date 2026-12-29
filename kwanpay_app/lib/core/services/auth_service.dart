@@ -56,18 +56,22 @@ class AuthService {
     await _supabase.auth.resetPasswordForEmail(email);
   }
 
-  /// Exchanges the emailed reset code for a short-lived session, then sets the
-  /// new password. Signs out afterwards so the user signs in fresh.
-  Future<void> resetPasswordWithCode({
-    required String email,
-    required String code,
-    required String newPassword,
-  }) async {
+  bool get isSignedIn => _supabase.auth.currentSession != null;
+
+  /// Exchanges the emailed reset code for a session that may set a new
+  /// password. A code works once, so after this succeeds only
+  /// [setNewPassword] should be tried again.
+  Future<void> acceptResetCode({required String email, required String code}) async {
     await _supabase.auth.verifyOTP(
       type: OtpType.recovery,
       email: email,
       token: code,
     );
+  }
+
+  /// Sets the new password after [acceptResetCode], then signs out so the
+  /// person signs in fresh.
+  Future<void> setNewPassword(String newPassword) async {
     await _supabase.auth.updateUser(UserAttributes(password: newPassword));
     await _supabase.auth.signOut();
   }
@@ -92,7 +96,7 @@ class AuthService {
       case 'same_password':
         return 'Choose a password you have not used before.';
       case 'weak_password':
-        return 'That password is too weak. Use at least $minPasswordLength characters with a letter and a number.';
+        return 'That password is too weak or too common. Choose another.';
       case 'email_address_invalid':
         return 'That email address cannot receive mail. Check it and try again.';
     }
@@ -108,21 +112,30 @@ class AuthService {
     return e.message;
   }
 
-  /// Minimum rules shown to the user before they type, and enforced here.
   static const minPasswordLength = 8;
+
+  /// What a password needs, shown while the person types.
+  /// Must match Authentication → Email → "Password Requirements" in Supabase
+  /// (lowercase, uppercase, digits and symbols), which has the final say.
+  static final List<(String, bool Function(String))> passwordRules = [
+    ('At least $minPasswordLength characters', (p) => p.length >= minPasswordLength),
+    ('A capital letter', RegExp('[A-Z]').hasMatch),
+    ('A small letter', RegExp('[a-z]').hasMatch),
+    ('A number', RegExp('[0-9]').hasMatch),
+    // Exactly the symbols Supabase counts: £ or a space wouldn't pass.
+    ('A symbol, like ! or ?', RegExp(r'''[!@#$%^&*()_+\-=\[\]{};'\\:"|<>?,./`~]''').hasMatch),
+  ];
 
   /// Digits in the codes Supabase emails for sign-up and password reset.
   /// Must match Authentication → Email → "Email OTP Length" (currently 6).
   static const emailCodeLength = 6;
 
   static String? passwordProblem(String password) {
-    if (password.length < minPasswordLength) {
-      return 'Use at least $minPasswordLength characters.';
-    }
-    if (!RegExp(r'[A-Za-z]').hasMatch(password) || !RegExp(r'\d').hasMatch(password)) {
-      return 'Use at least one letter and one number.';
-    }
-    return null;
+    final missing = [
+      for (final (label, met) in passwordRules)
+        if (!met(password)) label.toLowerCase(),
+    ];
+    return missing.isEmpty ? null : 'Your password still needs: ${missing.join('; ')}.';
   }
 
   static bool looksLikeEmail(String email) =>
