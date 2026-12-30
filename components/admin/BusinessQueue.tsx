@@ -1,8 +1,10 @@
 "use client";
 
+import { Store } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Badge, button, Empty, ErrorNote, Fact, field, Tabs, type Tone } from "@/components/admin/ui";
 import {
   BUSINESS_CATEGORY_LABELS,
   type AdminBusiness,
@@ -15,6 +17,13 @@ const TABS: { key: BusinessStatus; label: string }[] = [
   { key: "suspended", label: "Suspended" },
   { key: "rejected", label: "Rejected" },
 ];
+
+const STATUS_TONES: Record<BusinessStatus, Tone> = {
+  pending: "wait",
+  approved: "good",
+  suspended: "bad",
+  rejected: "neutral",
+};
 
 type Decision = "approve" | "reject" | "suspend";
 
@@ -63,28 +72,14 @@ export default function BusinessQueue({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
-        <div className="flex flex-wrap gap-2">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                tab === t.key
-                  ? "bg-[#1E2340] text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              {t.label} ({counts[t.key]})
-            </button>
-          ))}
-        </div>
+    <div className="grid gap-6 items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <section className="rounded-2xl border border-line bg-white p-4 sm:p-6">
+        <Tabs label="Status" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, count: counts[t.key] }))} />
 
         {visible.length === 0 ? (
-          <p className="mt-8 text-sm text-slate-500">
-            {tab === "pending" ? "No businesses are waiting for review." : "None yet."}
-          </p>
+          <Empty icon={Store} title={tab === "pending" ? "Nobody is waiting" : "None yet"}>
+            {tab === "pending" ? "Businesses that apply on the website show up here." : null}
+          </Empty>
         ) : (
           <ul className="mt-6 space-y-2">
             {visible.map((b) => (
@@ -93,12 +88,12 @@ export default function BusinessQueue({
                   onClick={() => setSelectedId(b.id)}
                   className={`w-full rounded-2xl border p-4 text-left ${
                     b.id === selectedId
-                      ? "border-[#1E2340] bg-slate-50"
-                      : "border-slate-200 hover:bg-slate-50"
+                      ? "border-ink bg-slate-50"
+                      : "border-line hover:bg-slate-50"
                   }`}
                 >
-                  <p className="font-semibold text-[#1E2340]">{b.display_name}</p>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="font-semibold text-ink">{b.display_name}</p>
+                  <p className="mt-1 text-sm text-muted">
                     {BUSINESS_CATEGORY_LABELS[b.category] ?? b.category} ·{" "}
                     {[b.city, b.country].filter(Boolean).join(", ")} · applied{" "}
                     {formatDate(b.created_at)}
@@ -113,8 +108,8 @@ export default function BusinessQueue({
       {selected ? (
         <BusinessDetail key={selected.id} business={selected} onUpdated={updated} />
       ) : (
-        <section className="rounded-3xl border border-slate-200 bg-white p-8 text-slate-500">
-          Choose a business to review.
+        <section className="hidden rounded-2xl border border-dashed border-slate-300 p-10 text-center text-muted xl:block">
+          Pick a business from the list to see its details.
         </section>
       )}
     </div>
@@ -172,7 +167,7 @@ function BusinessDetail({
       "Receiving account",
       business.stellar_receiving_key
         ? `${shortKey(business.stellar_receiving_key)} (${
-            business.receiving_key_source === "kwanpay" ? "DFNS wallet from KwanPay" : "their own"
+            business.receiving_key_source === "kwanpay" ? "made by KwanPay" : "their own"
           })`
         : business.status === "approved"
           ? "Created when the owner next opens the business portal"
@@ -184,27 +179,22 @@ function BusinessDetail({
   ];
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#D98E3B]">
-        {business.status}
-      </p>
-      <h2 className="mt-2 text-3xl font-black text-[#1E2340]">{business.display_name}</h2>
+    <section className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 className="text-2xl font-extrabold tracking-tight text-ink">{business.display_name}</h2>
+        <Badge tone={STATUS_TONES[business.status]}>{TABS.find((t) => t.key === business.status)?.label}</Badge>
+      </div>
 
       <dl className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
         {rows
           .filter(([, value]) => value)
           .map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {label}
-              </dt>
-              <dd className="mt-1 break-words text-slate-800">{value}</dd>
-            </div>
+            <Fact key={label} label={label}>{value}</Fact>
           ))}
       </dl>
 
       {actions.length > 0 ? (
-        <div className="mt-8 border-t border-slate-200 pt-6">
+        <div className="mt-8 border-t border-line pt-6">
           {decision && decision !== "approve" ? (
             <div className="space-y-3">
               <label className="block text-sm font-semibold text-slate-700" htmlFor="business-note">
@@ -216,19 +206,19 @@ function BusinessDetail({
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={300}
                 rows={3}
-                className="w-full rounded-2xl border border-slate-300 p-3 text-slate-800"
+                className={`${field} w-full`}
               />
               <div className="flex flex-wrap gap-3">
                 <button
                   disabled={saving}
                   onClick={() => submit(decision)}
-                  className="rounded-full bg-[#1E2340] px-6 py-3 text-sm font-semibold text-white hover:bg-[#2A3154] disabled:opacity-60"
+                  className={button.primary}
                 >
                   {saving ? "Saving…" : decision === "reject" ? "Reject business" : "Suspend business"}
                 </button>
                 <button
                   onClick={() => setDecision(null)}
-                  className="rounded-full px-6 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                  className={button.quiet}
                 >
                   Cancel
                 </button>
@@ -242,7 +232,7 @@ function BusinessDetail({
                     key={action}
                     disabled={saving}
                     onClick={() => submit("approve")}
-                    className="rounded-full bg-[#1E2340] px-6 py-3 text-sm font-semibold text-white hover:bg-[#2A3154] disabled:opacity-60"
+                    className={button.primary}
                   >
                     {saving ? "Saving…" : business.status === "suspended" ? "Restore business" : "Approve business"}
                   </button>
@@ -250,7 +240,7 @@ function BusinessDetail({
                   <button
                     key={action}
                     onClick={() => setDecision(action)}
-                    className="rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold text-[#1E2340] hover:bg-slate-50"
+                    className={button.secondary}
                   >
                     {action === "reject" ? "Reject" : "Suspend"}
                   </button>
@@ -258,7 +248,7 @@ function BusinessDetail({
               )}
             </div>
           )}
-          {error ? <p className="mt-4 text-sm font-semibold text-red-700">{error}</p> : null}
+          <ErrorNote className="mt-4">{error}</ErrorNote>
         </div>
       ) : null}
     </section>

@@ -60,14 +60,14 @@ Public waitlist and demo submissions go through `POST /api/leads`; clients do no
 
 The first login bootstraps an owner only when `admin_users` is empty and the submitted password matches `ADMIN_PASSWORD`. Enter the owner's email plus that password, then remove `ADMIN_PASSWORD` from the environment.
 
-Owners can add individual administrators from the dashboard. Roles are:
+Owners can add individual administrators on the Team page. Roles are:
 
-- `viewer`: read-only CRM access.
-- `operator`: update leads, ownership, notes, and follow-ups.
-- `admin`: operator access reserved for future destructive operations.
+- `viewer`: the numbers and leads, read-only.
+- `operator`: update leads, and work on ID checks, businesses, wallets and feedback.
+- `admin`: operator access, plus releasing held wallets and choosing who gets alerts.
 - `owner`: full access plus administrator account management.
 
-Admin sessions identify the individual user, use signed HTTP-only same-site cookies, and expire after 24 hours. Every admin mutation verifies the active account and role server-side. The dashboard includes combined funnels, operational fields, filtering, pagination, CSV export, conversion metrics, and lead audit history.
+Admin sessions identify the individual user, use signed HTTP-only same-site cookies, and expire after 24 hours. Every admin mutation verifies the active account and role server-side. The Overview shows what is waiting, the key numbers and whether everything works; Leads has filtering, CSV export and each lead's history.
 
 ## Quality checks
 

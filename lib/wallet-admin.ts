@@ -117,6 +117,11 @@ export function adminDateTime(value: string): string {
   });
 }
 
+/** As above, without the time. */
+export function adminDate(value: string): string {
+  return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 const HORIZON = "https://horizon-testnet.stellar.org";
 const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 

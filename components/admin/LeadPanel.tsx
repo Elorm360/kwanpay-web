@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import CopyEmail from "@/components/admin/CopyEmail";
+import Drawer from "@/components/admin/Drawer";
+import { LEAD_STATUS_LABELS } from "@/components/admin/LeadsTable";
+import { button, ErrorNote, Fact, field } from "@/components/admin/ui";
+import { adminDateTime } from "@/lib/wallet-admin";
 import {
   LEAD_PRIORITIES,
   LEAD_STATUSES,
@@ -53,7 +58,6 @@ export default function LeadPanel({
   const [events, setEvents] = useState<LeadAuditEvent[]>([]);
   const [saving, setSaving] = useState(false);
   const [managing, setManaging] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -101,16 +105,6 @@ export default function LeadPanel({
     setSaving(false);
   }
 
-  async function copyEmail() {
-    try {
-      await navigator.clipboard.writeText(lead.email);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setError("Unable to copy the email address.");
-    }
-  }
-
   async function setArchived(archived: boolean) {
     setManaging(true);
     setError(null);
@@ -154,76 +148,27 @@ export default function LeadPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/30">
-      <button
-        type="button"
-        aria-label="Close lead details"
-        className="flex-1 cursor-default"
-        onClick={onClose}
-      />
-      <aside className="h-full w-full max-w-xl overflow-y-auto bg-white p-6 sm:p-8">
-        <div className="flex items-start justify-between gap-6">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D98E3B]">
-              Lead details
-            </p>
-            <h2 className="mt-2 text-3xl font-black text-[#1E2340]">
-              {lead.full_name}
-            </h2>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <a
-                href={`mailto:${lead.email}`}
-                className="text-slate-500 underline-offset-4 hover:underline"
-              >
-                {lead.email}
-              </a>
-              <button
-                type="button"
-                onClick={copyEmail}
-                className="rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-600"
-              >
-                {copied ? "Copied" : "Copy email"}
-              </button>
-            </div>
-            {lead.archived_at && (
-              <p className="mt-3 text-sm font-semibold text-slate-500">
-                Archived {new Date(lead.archived_at).toLocaleString()}
-              </p>
-            )}
+    <Drawer
+      title={lead.full_name}
+      subtitle={
+        <>
+          <CopyEmail email={lead.email} />
+          {lead.archived_at ? <p className="mt-1 text-sm font-semibold text-muted">Archived {adminDateTime(lead.archived_at)}</p> : null}
+        </>
+      }
+      onClose={onClose}
+    >
+      <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl bg-slate-50 p-5">
+        <Fact label="Country">{lead.country}</Fact>
+        <Fact label="Audience">{lead.audience_role}</Fact>
+        {lead.company ? <Fact label="Company">{lead.company}</Fact> : null}
+        {lead.message ? (
+          <div className="col-span-2">
+            <dt className="text-sm text-muted">What they wrote</dt>
+            <dd className="mt-0.5 whitespace-pre-wrap leading-7 text-ink">{lead.message}</dd>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-slate-300 px-4 py-2 text-sm"
-          >
-            Close
-          </button>
-        </div>
-
-        <div className="mt-8 grid grid-cols-2 gap-4 rounded-2xl bg-slate-50 p-5 text-sm">
-          <div>
-            <p className="text-slate-400">Country</p>
-            <p className="mt-1 font-semibold text-slate-700">{lead.country}</p>
-          </div>
-          <div>
-            <p className="text-slate-400">Audience</p>
-            <p className="mt-1 font-semibold text-slate-700">
-              {lead.audience_role}
-            </p>
-          </div>
-          {lead.company && (
-            <div className="col-span-2">
-              <p className="text-slate-400">Company</p>
-              <p className="mt-1 font-semibold text-slate-700">{lead.company}</p>
-            </div>
-          )}
-          {lead.message && (
-            <div className="col-span-2">
-              <p className="text-slate-400">Request message</p>
-              <p className="mt-1 leading-6 text-slate-700">{lead.message}</p>
-            </div>
-          )}
-        </div>
+        ) : null}
+      </dl>
 
         <div className="mt-8 space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -233,11 +178,11 @@ export default function LeadPanel({
                 value={status}
                 disabled={!canEdit}
                 onChange={(event) => setStatus(event.target.value as LeadStatus)}
-                className="mt-2 w-full rounded-2xl border border-slate-300 px-4 py-3 font-normal"
+                className={`${field} mt-2 w-full font-normal`}
               >
                 {LEAD_STATUSES.map((value) => (
                   <option key={value} value={value}>
-                    {value.replace("_", " ")}
+                    {LEAD_STATUS_LABELS[value]}
                   </option>
                 ))}
               </select>
@@ -250,11 +195,11 @@ export default function LeadPanel({
                 onChange={(event) =>
                   setPriority(event.target.value as LeadPriority)
                 }
-                className="mt-2 w-full rounded-2xl border border-slate-300 px-4 py-3 font-normal"
+                className={`${field} mt-2 w-full font-normal`}
               >
                 {LEAD_PRIORITIES.map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {value[0].toUpperCase() + value.slice(1)}
                   </option>
                 ))}
               </select>
@@ -267,7 +212,7 @@ export default function LeadPanel({
               value={owner}
               disabled={!canEdit}
               onChange={(event) => setOwner(event.target.value)}
-              className="mt-2 w-full rounded-2xl border border-slate-300 px-4 py-3 font-normal"
+              className={`${field} mt-2 w-full font-normal`}
             >
               <option value="">Unassigned</option>
               {admins
@@ -287,44 +232,44 @@ export default function LeadPanel({
               value={followUp}
               disabled={!canEdit}
               onChange={(event) => setFollowUp(event.target.value)}
-              className="mt-2 w-full rounded-2xl border border-slate-300 px-4 py-3 font-normal"
+              className={`${field} mt-2 w-full font-normal`}
             />
           </label>
 
           <label className="block text-sm font-semibold text-slate-700">
-            Internal notes
+            Notes for the team
             <textarea
               rows={5}
               value={notes}
               disabled={!canEdit}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Record context, next steps, and conversation notes."
-              className="mt-2 w-full resize-y rounded-2xl border border-slate-300 px-4 py-3 font-normal"
+              placeholder="What you talked about, and what comes next"
+              className={`${field} mt-2 w-full resize-y font-normal`}
             />
           </label>
 
-          {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+          <ErrorNote>{error}</ErrorNote>
           {canEdit && (
             <button
               type="button"
               disabled={saving}
               onClick={save}
-              className="rounded-full bg-[#D98E3B] px-6 py-3 font-semibold text-white disabled:opacity-50"
+              className={button.primary}
             >
-              {saving ? "Saving..." : "Save changes"}
+              {saving ? "Saving…" : "Save changes"}
             </button>
           )}
         </div>
 
-        <div className="mt-10 border-t border-slate-200 pt-8">
-          <h3 className="text-lg font-bold text-[#1E2340]">Activity history</h3>
+        <div className="mt-10 border-t border-line pt-8">
+          <h3 className="text-lg font-bold text-ink">Activity history</h3>
           <div className="mt-5 space-y-4">
             {events.map((event) => (
-              <div key={event.id} className="border-l-2 border-slate-200 pl-4">
-                <p className="text-sm font-semibold capitalize text-slate-700">
+              <div key={event.id} className="border-l-2 border-line pl-4">
+                <p className="text-sm font-semibold text-ink first-letter:uppercase">
                   {event.action.replaceAll("_", " ")}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-sm text-muted">
                   {event.actor_admin_id
                     ? admins.find(
                         (admin) => admin.id === event.actor_admin_id
@@ -336,46 +281,45 @@ export default function LeadPanel({
                         .join(", ")}`
                     : ""}
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
-                  {new Date(event.created_at).toLocaleString()}
+                <p className="mt-1 text-sm text-muted">
+                  {adminDateTime(event.created_at)}
                 </p>
               </div>
             ))}
             {events.length === 0 && (
-              <p className="text-sm text-slate-500">No activity recorded yet.</p>
+              <p className="text-sm text-muted">No activity recorded yet.</p>
             )}
           </div>
         </div>
 
         {canEdit && (
-          <div className="mt-10 border-t border-slate-200 pt-8">
-            <h3 className="text-lg font-bold text-[#1E2340]">
-              Member management
+          <div className="mt-10 border-t border-line pt-8">
+            <h3 className="text-lg font-bold text-ink">
+              {lead.archived_at ? "Bring back this lead" : "Archive this lead"}
             </h3>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
-              Archive members to remove them from the active list while keeping
-              their history.
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Archived leads leave the active list. Their history is kept.
             </p>
             <button
               type="button"
               disabled={managing}
               onClick={() => setArchived(!lead.archived_at)}
-              className="mt-4 rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              className={`${button.secondary} mt-4`}
             >
               {managing
-                ? "Updating..."
+                ? "Saving…"
                 : lead.archived_at
-                  ? "Restore member"
-                  : "Archive member"}
+                  ? "Bring back"
+                  : "Archive"}
             </button>
           </div>
         )}
 
         {canDelete && (
           <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5">
-            <h3 className="font-bold text-red-800">Delete permanently</h3>
+            <h3 className="font-bold text-red-800">Delete for good</h3>
             <p className="mt-2 text-sm leading-6 text-red-700">
-              This removes the member and their activity history. Enter{" "}
+              This removes the lead and their activity history. Enter{" "}
               <strong>{lead.email}</strong> to confirm.
             </p>
             <input
@@ -389,13 +333,12 @@ export default function LeadPanel({
               type="button"
               disabled={managing || deleteConfirmation !== lead.email}
               onClick={deleteLead}
-              className="mt-3 rounded-full bg-red-700 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+              className={`${button.danger} mt-3`}
             >
-              Delete member permanently
+              Delete this lead
             </button>
           </div>
         )}
-      </aside>
-    </div>
+    </Drawer>
   );
 }

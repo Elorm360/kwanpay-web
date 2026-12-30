@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { button } from "@/components/admin/ui";
 import { adminDateTime, type LedgerCheck } from "@/lib/wallet-admin";
 
 export default function LedgerCheckCard({ check }: { check: LedgerCheck | null }) {
@@ -29,12 +30,12 @@ export default function LedgerCheckCard({ check }: { check: LedgerCheck | null }
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6">
-      <h2 className="font-bold text-[#1E2340]">Do the books agree?</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">
+    <section className="rounded-2xl border border-line bg-white p-6">
+      <h2 className="font-bold text-ink">Do the books agree?</h2>
+      <p className="mt-2 text-sm leading-6 text-muted">
         Every night at 2:30 (Ghana time), each balance is compared with the record of every payment behind it.
       </p>
-      <p className={`mt-4 text-lg font-bold ${healthy ? "text-[#18794E]" : check ? "text-red-700" : "text-slate-500"}`}>
+      <p className={`mt-4 text-lg font-bold ${healthy ? "text-success" : check ? "text-red-700" : "text-muted"}`}>
         {!check
           ? "Not checked yet"
           : healthy
@@ -42,7 +43,7 @@ export default function LedgerCheckCard({ check }: { check: LedgerCheck | null }
             : `No, ${check.problem_count} ${check.problem_count === 1 ? "problem" : "problems"} found`}
       </p>
       {check ? (
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-muted">
           Last checked {adminDateTime(check.checked_at)}, {check.checked_by ? "by an admin" : "automatically"}
         </p>
       ) : null}
@@ -70,7 +71,7 @@ export default function LedgerCheckCard({ check }: { check: LedgerCheck | null }
         type="button"
         onClick={run}
         disabled={working}
-        className="mt-5 rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-[#1E2340] hover:border-[#1E2340] disabled:opacity-60"
+        className={`${button.secondary} mt-5`}
       >
         {working ? "Checking…" : "Check now"}
       </button>

@@ -12,8 +12,8 @@ cookie is only made after it, and cookies without it are refused.
 - **Lost phone or inbox:** the link under the code box takes the recovery
   code. It works once and clears the set-up, so the admin chooses again and
   gets a new recovery code.
-- **Another admin's lost phone:** an owner opens them under Administrator
-  accounts and chooses "Reset two-step sign-in".
+- **Another admin's lost phone:** an owner opens them on the Team page
+  and chooses "Reset two-step sign-in".
 - **Changing phones, or between app and email:** an owner does the same on their own account.
 
 Until a new admin first signs in, or after a reset, only the password

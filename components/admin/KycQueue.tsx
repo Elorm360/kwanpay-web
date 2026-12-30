@@ -1,8 +1,10 @@
 "use client";
 
+import { BadgeCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Avatar, Badge, button, Empty, ErrorNote, Fact, field, Tabs, type Tone } from "@/components/admin/ui";
 import {
   KYC_DOCUMENT_LABELS,
   KYC_REJECTION_REASONS,
@@ -104,24 +106,8 @@ export default function KycQueue({
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-6">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Status">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              role="tab"
-              aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                tab === t.key
-                  ? "bg-[#1E2340] text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              {t.label} <span className="opacity-70">{counts[t.key]}</span>
-            </button>
-          ))}
-        </div>
+      <section className="rounded-2xl border border-line bg-white p-4 sm:p-6">
+        <Tabs label="Status" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, count: counts[t.key] }))} />
 
         <label className="mt-4 block">
           <span className="sr-only">Search by name or email</span>
@@ -130,40 +116,36 @@ export default function KycQueue({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or email"
-            className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#1E2340]"
+            className={`${field} w-full`}
           />
         </label>
 
         {visible.length === 0 ? (
-          <p className="mt-10 pb-6 text-center text-sm text-slate-500">
-            {tab === "pending"
-              ? "Nobody is waiting. New ID submissions from the app show up here."
-              : "Nothing here yet."}
-          </p>
+          <Empty icon={BadgeCheck} title={tab === "pending" ? "Nobody is waiting" : "Nothing here yet"}>
+            {tab === "pending" ? "IDs sent from the app show up here." : null}
+          </Empty>
         ) : (
-          <ul className="mt-4 divide-y divide-slate-100">
+          <ul className="mt-4 divide-y divide-line">
             {visible.map((s) => (
               <li key={s.id}>
                 <button
                   onClick={() => setSelectedId(s.id)}
                   aria-current={s.id === selectedId ? "true" : undefined}
                   className={`flex w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors ${
-                    s.id === selectedId ? "bg-[#EDEFF0]" : "hover:bg-slate-50"
+                    s.id === selectedId ? "bg-paper" : "hover:bg-slate-50"
                   }`}
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E2340] text-sm font-bold text-white">
-                    {(s.full_name ?? s.email ?? "?").slice(0, 1).toUpperCase()}
-                  </span>
+                  <Avatar name={s.full_name ?? s.email} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-[#1E2340]">
+                    <span className="block truncate font-semibold text-ink">
                       {s.full_name || "No name on profile"}
                     </span>
-                    <span className="block truncate text-xs text-slate-500">
+                    <span className="block truncate text-sm text-muted">
                       {KYC_DOCUMENT_LABELS[s.document_type] ?? s.document_type}{" "}
                       {maskDocumentNumber(s.document_number)}
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs text-slate-500">
+                  <span className="shrink-0 text-sm text-muted">
                     {s.status === "pending"
                       ? `waiting ${waited(s.created_at, now)}`
                       : formatDate(s.reviewed_at)}
@@ -182,7 +164,7 @@ export default function KycQueue({
           onDecided={applyDecision}
         />
       ) : (
-        <section className="hidden rounded-3xl border border-dashed border-slate-300 p-10 text-center text-slate-500 xl:block">
+        <section className="hidden rounded-2xl border border-dashed border-slate-300 p-10 text-center text-muted xl:block">
           Pick someone from the list to see their documents.
         </section>
       )}
@@ -266,35 +248,30 @@ function ReviewPanel({
   return (
     <section
       aria-label={`Documents from ${submission.full_name ?? "user"}`}
-      className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8"
+      className="rounded-2xl border border-line bg-white p-6 sm:p-8"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="truncate text-2xl font-black text-[#1E2340]">
+          <h2 className="truncate text-2xl font-extrabold text-ink">
             {submission.full_name || "No name on profile"}
           </h2>
-          <p className="mt-1 truncate text-sm text-slate-500">
+          <p className="mt-1 truncate text-sm text-muted">
             {submission.email ?? "No email"}
           </p>
         </div>
-        <StatusPill status={submission.status} />
+        <Badge tone={STATUS_TONES[submission.status]}>{TABS.find((t) => t.key === submission.status)?.label}</Badge>
       </div>
 
       <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-3">
-        <Fact label="Document" value={docLabel} />
-        <Fact
-          label="Number entered"
-          value={<span className="font-mono">{submission.document_number}</span>}
-        />
-        <Fact
-          label="Account level"
-          value={`${TIER_NAMES[submission.current_tier] ?? submission.current_tier} → ${
-            TIER_NAMES[submission.target_tier] ?? submission.target_tier
-          }`}
-        />
-        <Fact label="Sent" value={formatDate(submission.created_at)} />
+        <Fact label="Document">{docLabel}</Fact>
+        <Fact label="Number entered"><span className="font-mono">{submission.document_number}</span></Fact>
+        <Fact label="Account level">
+          {TIER_NAMES[submission.current_tier] ?? submission.current_tier} to{" "}
+          {TIER_NAMES[submission.target_tier] ?? submission.target_tier}
+        </Fact>
+        <Fact label="Sent">{formatDate(submission.created_at)}</Fact>
         {submission.reviewed_at ? (
-          <Fact label="Decided" value={formatDate(submission.reviewed_at)} />
+          <Fact label="Decided">{formatDate(submission.reviewed_at)}</Fact>
         ) : null}
       </dl>
 
@@ -307,14 +284,14 @@ function ReviewPanel({
         <Photo label="Selfie" src={photos?.selfie} />
       </div>
       {photoError ? (
-        <p className="mt-3 text-sm text-red-600">
+        <p className="mt-3 text-sm text-red-700">
           {photoError}{" "}
           <button onClick={loadPhotos} className="font-semibold underline">
             Try again
           </button>
         </p>
       ) : (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-sm text-muted">
           Photo links expire after five minutes.{" "}
           <button onClick={loadPhotos} className="font-semibold underline">
             Reload photos
@@ -324,8 +301,8 @@ function ReviewPanel({
 
       {pending ? (
         <>
-          <div className="mt-8 rounded-2xl bg-[#EDEFF0] p-5 text-sm leading-6 text-slate-700">
-            <p className="font-semibold text-[#1E2340]">Before approving, check</p>
+          <div className="mt-8 rounded-2xl bg-paper p-5 text-sm leading-6 text-slate-700">
+            <p className="font-semibold text-ink">Before approving, check</p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>The name on the ID matches the profile name above.</li>
               <li>The number on the ID matches the number entered.</li>
@@ -336,14 +313,14 @@ function ReviewPanel({
 
           {mode === "reject" ? (
             <fieldset className="mt-6">
-              <legend className="text-sm font-semibold text-[#1E2340]">
+              <legend className="text-sm font-semibold text-ink">
                 Reason the user will see
               </legend>
               <div className="mt-3 space-y-2">
                 {[...KYC_REJECTION_REASONS, "other"].map((option) => (
                   <label
                     key={option}
-                    className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm hover:bg-slate-50"
+                    className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-sm hover:bg-slate-50"
                   >
                     <input
                       type="radio"
@@ -363,27 +340,28 @@ function ReviewPanel({
                   onChange={(e) => setCustomReason(e.target.value)}
                   maxLength={300}
                   rows={3}
+                  aria-label="What the user needs to fix"
                   placeholder="Write what the user needs to fix"
-                  className="mt-3 w-full rounded-2xl border border-slate-200 p-3 text-sm outline-none focus:border-[#1E2340]"
+                  className={`${field} mt-3 w-full`}
                 />
               ) : null}
             </fieldset>
           ) : null}
 
-          {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
+          <ErrorNote className="mt-4">{error}</ErrorNote>
 
           <div className="mt-6 flex flex-wrap gap-3">
             {mode === "idle" ? (
               <>
                 <button
                   onClick={() => setMode("approve")}
-                  className="rounded-full bg-[#1E2340] px-6 py-3 text-sm font-semibold text-white hover:bg-[#2A3154]"
+                  className={button.primary}
                 >
                   Approve
                 </button>
                 <button
                   onClick={() => setMode("reject")}
-                  className="rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold text-[#1E2340] hover:bg-slate-50"
+                  className={button.secondary}
                 >
                   Reject
                 </button>
@@ -398,11 +376,7 @@ function ReviewPanel({
                       customReason.trim().length < 5)
                   }
                   onClick={() => decide(mode === "approve")}
-                  className={`rounded-full px-6 py-3 text-sm font-semibold disabled:opacity-50 ${
-                    mode === "approve"
-                      ? "bg-[#1E8E5A] text-white"
-                      : "bg-[#D14343] text-white"
-                  }`}
+                  className={mode === "approve" ? button.primary : button.danger}
                 >
                   {saving
                     ? "Saving…"
@@ -416,7 +390,7 @@ function ReviewPanel({
                     setMode("idle");
                     setError(null);
                   }}
-                  className="rounded-full px-6 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                  className={button.quiet}
                 >
                   Cancel
                 </button>
@@ -433,34 +407,12 @@ function ReviewPanel({
   );
 }
 
-function Fact({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-slate-500">{label}</dt>
-      <dd className="mt-1 font-semibold text-[#1E2340]">{value}</dd>
-    </div>
-  );
-}
 
-function StatusPill({ status }: { status: KycStatus }) {
-  const style = {
-    pending: "bg-[#D98E3B]/15 text-[#8A5317]",
-    approved: "bg-emerald-50 text-emerald-700",
-    rejected: "bg-red-50 text-red-700",
-  }[status];
-  const label = { pending: "Waiting", approved: "Approved", rejected: "Rejected" }[
-    status
-  ];
-  return (
-    <span className={`rounded-full px-3 py-1 text-xs font-bold ${style}`}>
-      {label}
-    </span>
-  );
-}
+const STATUS_TONES: Record<KycStatus, Tone> = { pending: "wait", approved: "good", rejected: "bad" };
 
 function Photo({ label, src }: { label: string; src?: string | null }) {
   return (
-    <figure className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+    <figure className="overflow-hidden rounded-2xl border border-line bg-slate-50">
       <div className="flex aspect-[4/3] items-center justify-center">
         {src ? (
           <a href={src} target="_blank" rel="noreferrer noopener" className="block h-full w-full">
@@ -474,14 +426,14 @@ function Photo({ label, src }: { label: string; src?: string | null }) {
             />
           </a>
         ) : (
-          <span className="px-4 text-center text-xs text-slate-400">
+          <span className="px-4 text-center text-sm text-muted">
             {src === null
               ? "Photo not available. Reject and ask for a new one."
               : "Loading…"}
           </span>
         )}
       </div>
-      <figcaption className="border-t border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">
+      <figcaption className="border-t border-line px-3 py-2 text-xs font-semibold text-muted">
         {label}
       </figcaption>
     </figure>
