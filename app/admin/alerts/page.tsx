@@ -4,8 +4,10 @@ import AlertRecipients from "@/components/admin/AlertRecipients";
 import AlertsView from "@/components/admin/AlertsView";
 import DashboardHeader from "@/components/admin/DashboardHeader";
 import OperatorOnly from "@/components/admin/OperatorOnly";
+import SecurityEmails from "@/components/admin/SecurityEmails";
 import { getCurrentAdmin } from "@/lib/admin-auth";
 import { hasAdminRole } from "@/lib/admin-types";
+import { securityCheckPath } from "@/lib/security-check";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { loadAlertsPage } from "@/lib/system-alerts";
 
@@ -39,13 +41,18 @@ export default async function AlertsPage() {
     );
   }
 
+  const securityPath = hasAdminRole(admin.role, "admin") ? securityCheckPath() : null;
+
   return (
     <main className="min-h-screen bg-[#EDEFF0] px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto max-w-[1500px]">
         <DashboardHeader admin={admin} active="alerts" />
         <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
           <AlertsView open={data.open} past={data.past} monitors={data.monitors} />
-          <AlertRecipients recipients={data.recipients} canEdit={hasAdminRole(admin.role, "admin")} />
+          <div className="grid gap-6">
+            <AlertRecipients recipients={data.recipients} canEdit={hasAdminRole(admin.role, "admin")} />
+            {securityPath ? <SecurityEmails path={securityPath} /> : null}
+          </div>
         </div>
       </div>
     </main>

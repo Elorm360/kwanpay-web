@@ -10,10 +10,18 @@ const CHECKS_OVERDUE_MINUTES = 45;
  */
 const ABOUT_ONE_PAYMENT = ["payment_stuck", "transfer_waiting"];
 
+/**
+ * Signs of someone looking for a way in. KwanPay is still working, and a
+ * stranger must not be able to make the outside check call it down, so
+ * these have an outside check of their own (/api/health/security).
+ */
+const THREATS = ["probing", "blocked_account", "password_guessing", "admin_guessing", "sign_up_jump"];
+
 export const MONITOR_LABELS: Record<string, string> = {
   wallet_service: "Wallet service",
   payment_network: "Payment network",
   sponsor_balance: "Fee account",
+  security_logs: "Break-in check",
 };
 
 export type SystemMonitor = {
@@ -61,7 +69,12 @@ export function isHealthy(
   monitors: Pick<SystemMonitor, "checked_at">[],
   now = new Date(),
 ): boolean {
-  return !checksStopped(monitors, now) && open.every((a) => ABOUT_ONE_PAYMENT.includes(a.kind));
+  return !checksStopped(monitors, now) && open.every((a) => ABOUT_ONE_PAYMENT.includes(a.kind) || THREATS.includes(a.kind));
+}
+
+/** True when nobody seems to be looking for a way in. */
+export function isQuiet(open: Pick<SystemAlert, "kind">[]): boolean {
+  return !open.some((a) => THREATS.includes(a.kind));
 }
 
 function must<T>(result: { data: T; error: unknown }): T {

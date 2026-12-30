@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { alertBanner, alertRecipientSchema, checksStopped, isHealthy } from "../lib/system-alerts";
+import { alertBanner, alertRecipientSchema, checksStopped, isHealthy, isQuiet } from "../lib/system-alerts";
 
 const now = new Date("2026-12-23T12:00:00Z");
 const fresh = [{ checked_at: "2026-12-23T11:55:00Z" }];
@@ -38,6 +38,17 @@ describe("isHealthy", () => {
   it("does not email about one person's payment", () => {
     expect(isHealthy([{ kind: "payment_stuck" }], fresh, now)).toBe(true);
     expect(isHealthy([{ kind: "payment_stuck" }, { kind: "books_disagree" }], fresh, now)).toBe(false);
+  });
+});
+
+describe("isQuiet", () => {
+  it("notices threats, which never make KwanPay look down", () => {
+    expect(isQuiet([])).toBe(true);
+    expect(isQuiet([{ kind: "wallet_service" }])).toBe(true);
+    for (const kind of ["probing", "blocked_account", "password_guessing", "admin_guessing", "sign_up_jump"]) {
+      expect(isQuiet([{ kind }])).toBe(false);
+      expect(isHealthy([{ kind }], fresh, now)).toBe(true);
+    }
   });
 });
 

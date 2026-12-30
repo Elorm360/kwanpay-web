@@ -1,13 +1,15 @@
 // Tests what KwanPay depends on and the database can't see: the wallet
-// service (DFNS), the payment network (Horizon) and the account that pays
-// fees. Called only by the database, every ten minutes; what it finds is
-// turned into alerts there (see migration problem_alerts).
+// service (DFNS), the payment network (Horizon), the account that pays
+// fees, and the request logs, for signs of a break-in. Called only by the
+// database, every ten minutes; what it finds is turned into alerts there
+// (see migrations problem_alerts and threat_alerts).
 //
 // Creates nothing and moves no money. Deployed with verify_jwt off: callers
 // prove themselves with the x-worker-secret header, as for payment-worker.
 
 import { createClient } from "jsr:@supabase/supabase-js@2.119.2";
 import { DfnsError, dfnsGet, userActionToken } from "../_shared/dfns.ts";
+import { type Finding, watchLogs } from "../_shared/log-watch.ts";
 import { TESTNET } from "../_shared/stellar-read.ts";
 
 type Result = { name: string; ok: boolean; detail: string };
@@ -78,6 +80,21 @@ async function networkAndFees(address: string | null): Promise<Result[]> {
   }
 }
 
+/// Null when no key for the logs has been set: nothing to report yet.
+async function logs(): Promise<{ result: Result; findings: Finding[] } | null> {
+  const token = Deno.env.get("KWANPAY_LOGS_TOKEN")?.trim();
+  if (!token) return null;
+  try {
+    const ref = new URL(Deno.env.get("SUPABASE_URL")!).hostname.split(".")[0];
+    return { result: { name: "security_logs", ok: true, detail: "" }, findings: await watchLogs(ref, token) };
+  } catch (error) {
+    const message = error instanceof Error && error.message.startsWith("The log service")
+      ? error.message : "The log service didn't answer.";
+    console.error("log check failed:", message);
+    return { result: { name: "security_logs", ok: false, detail: message }, findings: [] };
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -91,13 +108,24 @@ Deno.serve(async (req) => {
     .select("address")
     .eq("network", TESTNET.dfnsNetwork)
     .maybeSingle();
-  const [wallet, network] = await Promise.all([walletService(), networkAndFees(sponsor?.address ?? null)]);
-  const results = [wallet, ...network];
+  const [wallet, network, watched] = await Promise.all([
+    walletService(),
+    networkAndFees(sponsor?.address ?? null),
+    logs(),
+  ]);
+  const results = [wallet, ...network, ...(watched ? [watched.result] : [])];
 
   const { error: saveError } = await admin.rpc("record_monitor_results", { p_results: results });
   if (saveError) {
     console.error("results not saved:", saveError);
     return json({ error: "Results could not be saved" }, 500);
+  }
+  if (watched?.findings.length) {
+    const { error: threatError } = await admin.rpc("record_threats", { p_findings: watched.findings });
+    if (threatError) {
+      console.error("threats not saved:", threatError);
+      return json({ error: "Threats could not be saved" }, 500);
+    }
   }
   return json({ results });
 });

@@ -14,6 +14,18 @@ breaks, and again when it clears.
 | The books don't agree / the nightly check has stopped | `ledger_checks` shows a problem, or none in 36 hours |
 | The daily backup has stopped | No backup stored and tested in 36 hours (`docs/BACKUPS.md`) |
 | The outside checks have stopped | No report from `system-monitor` in 30 minutes |
+| Someone is probing KwanPay | One address was refused five or more different things the app never asks for, within 25 minutes |
+| A blocked account tried to sign in | Any try |
+| Someone may be guessing passwords | Ten wrong app passwords from one address within 25 minutes |
+| Wrong admin passwords, or codes | Five wrong passwords for one admin or from one address, or three codes tried without getting in |
+| Sign-ups have jumped | Ten new accounts in an hour. Expect one after inviting a group |
+| The break-in check has stopped | Three failed reads of the request logs in a row |
+
+The break-in alerts close by themselves an hour after the last sign, without a
+message. At most five of a kind stay open, so an attack from many addresses
+can't flood a phone. They are `check_threats()`, `record_threats()` and
+`supabase/functions/_shared/log-watch.ts`. When the app starts using a new
+table or function, add it to the lists in that file.
 
 ## Three ways they reach you
 
@@ -27,7 +39,9 @@ breaks, and again when it clears.
    every five minutes and emails when the answer lacks `"ok":true`, then again
    when it's back. This works when KwanPay itself is down: no answer, no
    recent checks, or an open problem all count. Alerts about one person's
-   payment don't.
+   payment don't, and neither do break-in alerts: a stranger must not be able
+   to make KwanPay look down. Those have a second monitor, on a private
+   address shown at `/admin/alerts`.
 3. **Email from GitHub**, as a backup. `.github/workflows/health.yml` asks the
    same page and GitHub emails whoever last changed the schedule. It is set to
    run hourly, but GitHub often starts it hours late, so don't rely on it.
@@ -45,5 +59,14 @@ breaks, and again when it clears.
    `https://www.kwanpay.app/api/health` with the keyword `"ok":true`, set to
    start an incident when the keyword **does not exist**. Send a test
    notification.
+5. For break-in alerts, make a Supabase access token limited to **this project**
+   and to **Logs, read only**, and save it as the Edge Function secret
+   `KWANPAY_LOGS_TOKEN`. Without it, only the admin sign-in and sign-up alerts
+   work. When it expires, "The break-in check has stopped" arrives.
+6. At `/admin/alerts`, choose **Copy the address** under Break-in emails and
+   add it to UptimeRobot as a second **Keyword** monitor with the keyword
+   `"quiet":true`, starting an incident when it **does not exist**. Changing
+   `ADMIN_SESSION_SECRET` changes this address.
 
-Test the database side with `supabase/tests/problem_alerts_test.sql`.
+Test the database side with `supabase/tests/problem_alerts_test.sql` and
+`supabase/tests/threat_alerts_test.sql`.
