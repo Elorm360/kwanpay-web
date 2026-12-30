@@ -41,6 +41,15 @@ describe("isHealthy", () => {
   });
 });
 
+describe("running out of new wallets", () => {
+  it("is neither an outage nor a break-in", () => {
+    for (const kind of ["wallets_low", "wallets_full", "wallets_today"]) {
+      expect(isHealthy([{ kind }], fresh, now)).toBe(true);
+      expect(isQuiet([{ kind }])).toBe(true);
+    }
+  });
+});
+
 describe("isQuiet", () => {
   it("notices threats, which never make KwanPay look down", () => {
     expect(isQuiet([])).toBe(true);

@@ -19,6 +19,8 @@ breaks, and again when it clears.
 | Someone may be guessing passwords | Ten wrong app passwords from one address within 25 minutes |
 | Wrong admin passwords, or codes | Five wrong passwords for one admin or from one address, or three codes tried without getting in |
 | Sign-ups have jumped | Ten new accounts in an hour. Expect one after inviting a group |
+| Few wallets left, or none | Two or fewer left in the wallet plan (`docs/RECOVERABLE_WALLETS.md`) |
+| Today's new wallets are used up | The daily limit was reached. Expect one after inviting a group |
 | The break-in check has stopped | Three failed reads of the request logs in a row |
 
 The break-in alerts close by themselves an hour after the last sign, without a
@@ -39,7 +41,7 @@ table or function, add it to the lists in that file.
    every five minutes and emails when the answer lacks `"ok":true`, then again
    when it's back. This works when KwanPay itself is down: no answer, no
    recent checks, or an open problem all count. Alerts about one person's
-   payment don't, and neither do break-in alerts: a stranger must not be able
+   payment or running out of new wallets don't, and neither do break-in alerts: a stranger must not be able
    to make KwanPay look down. Those have a second monitor, on a private
    address shown at `/admin/alerts`.
 3. **Email from GitHub**, as a backup. `.github/workflows/health.yml` asks the

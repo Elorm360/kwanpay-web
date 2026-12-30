@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/person.dart';
+import 'stellar/recoverable_wallet_service.dart';
 
 enum SendResult {
   sent,
@@ -48,14 +49,19 @@ class PeopleService {
     return [for (final row in rows) MoneyRequest.fromJson(Map<String, dynamic>.from(row as Map))];
   }
 
-  Future<void> ask({required String tag, required double amount, String? note}) =>
-      _supabase.rpc('request_money', params: {'p_tag': tag, 'p_amount': amount, 'p_note': note});
+  /// Asks someone for money, setting up this person's wallet first if they
+  /// don't have one yet, so there is somewhere for it to land.
+  Future<void> ask({required String tag, required double amount, String? note}) async {
+    await RecoverableWalletService().ready();
+    await _supabase.rpc('request_money', params: {'p_tag': tag, 'p_amount': amount, 'p_note': note});
+  }
 
   /// Declines a request made to this user, or cancels one they made.
   Future<void> closeRequest(String id) => _supabase.rpc('close_money_request', params: {'p_id': id});
 
   /// Sends USDC. Safe to repeat with the same [reference]: it can only ever
-  /// pay once. Throws [SendRefused] when it certainly didn't happen.
+  /// pay once. Sets up this person's wallet first if they don't have one
+  /// yet. Throws [SendRefused] when it certainly didn't happen.
   Future<SendResult> send({
     required String tag,
     required double amount,
@@ -63,6 +69,7 @@ class PeopleService {
     String? note,
     String? requestId,
   }) async {
+    await RecoverableWalletService().ready();
     try {
       final response = await _supabase.functions.invoke('dfns-wallet', body: {
         'action': 'send-to-tag',

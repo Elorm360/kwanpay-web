@@ -22,6 +22,7 @@ import '../../send/presentation/send_screen.dart';
 import '../widgets/money_menus.dart';
 import '../widgets/no_activity.dart';
 import '../widgets/road_activity.dart';
+import 'add_funds_screen.dart';
 
 /// Who you are, what you have, then the two things you can do with it.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -84,7 +85,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              _Balance(hidden: _hidden, onToggle: () => setState(() => _hidden = !_hidden)),
+              _Balance(
+                hidden: _hidden,
+                onToggle: () => setState(() => _hidden = !_hidden),
+                onGetTestMoney: () => _go(const AddFundsScreen()),
+              ),
               const SizedBox(height: 20),
               _Actions(
                 onReceive: () => _menu(showReceiveMenu(context, ref)),
@@ -212,7 +217,8 @@ class _Me extends ConsumerWidget {
 class _Balance extends ConsumerWidget {
   final bool hidden;
   final VoidCallback onToggle;
-  const _Balance({required this.hidden, required this.onToggle});
+  final VoidCallback onGetTestMoney;
+  const _Balance({required this.hidden, required this.onToggle, required this.onGetTestMoney});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -235,7 +241,8 @@ class _Balance extends ConsumerWidget {
         ),
       );
     }
-    // No wallet yet means nothing in it.
+    // No wallet yet means nothing in it. It is made when first needed.
+    final noWallet = balance.hasValue && balance.value == null;
     final amount = balance.hasValue ? (balance.value ?? 0.0) : null;
     final cedis = amount == null ? null : approxCedis(amount, ref.watch(cediRateProvider).valueOrNull);
     return RoadCard(
@@ -303,7 +310,14 @@ class _Balance extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           // Keeps its line while hidden, so the card doesn't change size.
-          Text(hidden ? '' : cedis ?? '', style: soft),
+          if (noWallet)
+            TextButton(
+              onPressed: onGetTestMoney,
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: AppColors.accent),
+              child: const Text('Get free test money'),
+            )
+          else
+            Text(hidden ? '' : cedis ?? '', style: soft),
         ],
       ),
     );

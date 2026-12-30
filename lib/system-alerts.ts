@@ -17,6 +17,14 @@ const ABOUT_ONE_PAYMENT = ["payment_stuck", "transfer_waiting"];
  */
 const THREATS = ["probing", "blocked_account", "password_guessing", "admin_guessing", "sign_up_jump"];
 
+/**
+ * Few or no new wallets to give out. Everyone who has one can still pay,
+ * and fake sign-ups must not be able to make KwanPay look down.
+ */
+const NEW_WALLETS = ["wallets_low", "wallets_full", "wallets_today"];
+
+const NOT_AN_OUTAGE = [...ABOUT_ONE_PAYMENT, ...THREATS, ...NEW_WALLETS];
+
 export const MONITOR_LABELS: Record<string, string> = {
   wallet_service: "Wallet service",
   payment_network: "Payment network",
@@ -69,7 +77,7 @@ export function isHealthy(
   monitors: Pick<SystemMonitor, "checked_at">[],
   now = new Date(),
 ): boolean {
-  return !checksStopped(monitors, now) && open.every((a) => ABOUT_ONE_PAYMENT.includes(a.kind) || THREATS.includes(a.kind));
+  return !checksStopped(monitors, now) && open.every((a) => NOT_AN_OUTAGE.includes(a.kind));
 }
 
 /** True when nobody seems to be looking for a way in. */
