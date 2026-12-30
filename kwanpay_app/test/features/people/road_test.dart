@@ -184,6 +184,20 @@ void main() {
       expect(find.text('0.00'), findsNothing);
     });
 
+    testWidgets('someone new, with no wallet yet, is shown how to start', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app(const HomeScreen(), balance: () async => null));
+      await tester.pumpAndSettle();
+      expect(find.text('Get free test money'), findsOneWidget);
+    });
+
+    testWidgets('nobody with a wallet is asked to set one up', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app(const HomeScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('Get free test money'), findsNothing);
+    });
+
     testWidgets('someone asking for money shows first', (tester) async {
       phone(tester);
       await tester.pumpWidget(app(const HomeScreen(), people: FakePeople(waiting: [request()])));

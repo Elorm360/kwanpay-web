@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import '../../../core/models/profile_model.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/profile_service.dart';
-import '../../../core/services/stellar/recoverable_wallet_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -151,7 +150,6 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
       if (!mounted) return;
       FocusScope.of(context).unfocus();
       setState(() => _step = _lockAvailable ? _Step.security : _Step.done);
-      _prepareWallet();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -160,14 +158,6 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  /// Private beta: opens the wallet and claims the free test dollars in the
-  /// background while the person finishes setup, so Home has money to try
-  /// paying with. Failures are fine: the Test money card offers it again.
-  void _prepareWallet() {
-    final wallets = RecoverableWalletService();
-    wallets.ready().then((_) => wallets.claimTestMoney()).catchError((_) => 0.0);
   }
 
   Future<void> _turnOnLock() async {
@@ -271,7 +261,7 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
           ),
         ];
       case _Step.done:
-        return [PrimaryButton(text: 'Go to my wallet', onPressed: _finish)];
+        return [PrimaryButton(text: 'Go to Home', onPressed: _finish)];
     }
   }
 
@@ -442,7 +432,7 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
           _Title(_firstName.isEmpty ? "You're all set" : "You're all set, $_firstName", center: true),
           const SizedBox(height: AppSpacing.sm),
           const _Subtitle(
-            "Your KwanPay wallet is ready. We're adding free test dollars so you can try paying a business.",
+            "Next, tap Get free test money on Home, then try paying a business.",
             center: true,
           ),
         ],

@@ -4,7 +4,8 @@
 //   Checks the DFNS secrets: a read with the token, then a full user-action
 //   signature for a test request that is never sent. Creates nothing.
 // POST { "action": "ensure-wallet" }   (signed-in KwanPay user)
-//   Returns the user's DFNS StellarTestnet wallet, creating it once.
+//   Returns the user's DFNS StellarTestnet wallet, creating it once if
+//   their account is finished and there is room (see createWallet).
 // POST { "action": "setup-sponsor" }   (signed-in user; runs once)
 //   Creates KwanPay's sponsor wallet in DFNS and funds it on Testnet.
 // POST { "action": "activate-wallet" } (signed-in KwanPay user)
@@ -85,11 +86,53 @@ function json(body: Record<string, unknown>, status = 200) {
 // Provider and database errors are logged here and replaced with calm
 // text: their messages can carry hosts, paths and internal details.
 function describe(error: unknown) {
+  if (error instanceof NoWalletPlace) return { error: error.message, status: 503 };
   console.error("dfns-wallet error:", error);
   if (error instanceof DfnsError) {
     return { error: "The wallet service didn't respond as expected. Try again in a moment.", status: error.status ?? null };
   }
   return { error: "Something went wrong. Try again in a moment.", status: null };
+}
+
+// The provider plan allows a fixed number of wallets, so each one is asked
+// for in the database first (migration wallet_limits).
+const NO_PLACE: Record<string, string> = {
+  setup: "Finish setting up your account first. Add your country and phone number.",
+  today: "New wallets are paused for today. Try again tomorrow.",
+  full: "We can't open new wallets right now. Try again another day.",
+};
+class NoWalletPlace extends Error {}
+
+/// Makes a wallet at the provider. The only place that does. Safe to
+/// repeat: externalId makes the provider return the same wallet.
+async function createWallet(
+  admin: Admin,
+  kind: "person" | "business" | "sponsor" | "demo",
+  subject: string,
+  details: { name: string; externalId: string },
+) {
+  const place = { p_kind: kind, p_subject: subject };
+  const { data: answer, error } = await admin.rpc("reserve_wallet_place", place);
+  if (error) throw error;
+  if (answer !== "ok") {
+    console.error("no wallet place:", kind, answer);
+    throw new NoWalletPlace(NO_PLACE[answer] ?? NO_PLACE.full);
+  }
+  const settle = async (created: boolean) => {
+    const { error } = await admin.rpc("settle_wallet_place", { ...place, p_created: created });
+    if (error) console.error("wallet place not settled:", kind, subject, error);
+  };
+  try {
+    const wallet = await dfnsPost("/wallets", { network: NETWORK, ...details });
+    await settle(true);
+    return wallet;
+  } catch (failure) {
+    // Refused outright, so nothing was made. After a timeout or a server
+    // error it may have been: the place is kept and frees itself later.
+    const status = failure instanceof DfnsError ? failure.status : undefined;
+    if (status && status >= 400 && status < 500 && status !== 408 && status !== 409) await settle(false);
+    throw failure;
+  }
 }
 
 // Configuration check for KwanPay operators. Needs the service role key:
@@ -150,9 +193,7 @@ async function ensureWallet(req: Request) {
   if (missing.length) return json({ error: "Wallet provider is not configured" }, 503);
 
   try {
-    // externalId makes the call idempotent on DFNS's side for this user.
-    const wallet = await dfnsPost("/wallets", {
-      network: NETWORK,
+    const wallet = await createWallet(admin, "person", user.id, {
       name: `kwanpay-${user.id.slice(0, 8)}`,
       externalId: user.id,
     });
@@ -212,8 +253,7 @@ async function ensureSponsor(admin: Admin): Promise<{ provider_wallet_id: string
     .maybeSingle();
   if (existing) return { ...existing, created: false };
 
-  const wallet = await dfnsPost("/wallets", {
-    network: NETWORK,
+  const wallet = await createWallet(admin, "sponsor", NETWORK, {
     name: "kwanpay-sponsor-testnet",
     externalId: "kwanpay-sponsor-testnet",
   });
@@ -406,8 +446,7 @@ async function ensureDemoBusiness(admin: Admin): Promise<{ id: string; address: 
     const w = await dfnsGet(`/wallets/${walletId}`);
     address = typeof w.address === "string" ? w.address : null;
   } else {
-    const w = await dfnsPost("/wallets", {
-      network: NETWORK,
+    const w = await createWallet(admin, "demo", businessId!, {
       name: "kwanpay-demo-cafe",
       externalId: "kwanpay-demo-cafe",
     });
@@ -705,8 +744,7 @@ async function ensureBusinessWallet(req: Request) {
       const w = await dfnsGet(`/wallets/${walletId}`);
       address = typeof w.address === "string" ? w.address : null;
     } else {
-      const w = await dfnsPost("/wallets", {
-        network: NETWORK,
+      const w = await createWallet(admin, "business", String(business.id), {
         name: `kwanpay-business-${String(business.id).slice(0, 8)}`,
         externalId: `business-${business.id}`,
       });

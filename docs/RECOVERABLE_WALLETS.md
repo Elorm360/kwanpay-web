@@ -86,6 +86,31 @@ Recoverable wallet), 2.50 Testnet USDC to the test business Airport Shuttle:
   record moved to Completed. The wallet went from 20.00 to 17.50 USDC and
   still holds 0 XLM.
 
+## Who gets a wallet
+
+The DFNS plan allows a fixed number of wallets, so `createWallet` in
+`dfns-wallet` is the only place that makes one, and it asks
+`reserve_wallet_place()` first. A person gets one only when:
+
+- their email is confirmed and their country and phone number are saved
+- fewer than `people_per_day` people got one in the last 24 hours (2)
+- the plan has room: `total` (10) counts people, businesses, the demo café
+  and the sponsor
+
+Approved businesses skip the daily limit. The app asks for a wallet when it
+is first needed (test money, receiving, asking, paying or sending), not at
+sign-up. Admins are alerted at two left, at none, and when a day's places
+are used.
+
+After upgrading the plan, or before inviting a group:
+
+```sql
+update public.wallet_limits set total = 100, people_per_day = 20;
+```
+
+Deleting an account doesn't delete its wallet at DFNS, so its row in
+`wallet_places` stays and still counts.
+
 ## Payments
 
 `dfns-wallet` `pay-usdc` takes only a KwanPay payment reference. It loads the
