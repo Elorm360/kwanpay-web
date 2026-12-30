@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { button, field } from "@/components/admin/ui";
 import type { AlertRecipient } from "@/lib/system-alerts";
 
 export default function AlertRecipients({
@@ -42,18 +43,18 @@ export default function AlertRecipients({
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6">
-      <h2 className="font-bold text-[#1E2340]">Who gets alerts</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">
+    <section className="rounded-2xl border border-line bg-white p-6">
+      <h2 className="font-bold text-ink">Who gets alerts</h2>
+      <p className="mt-2 text-sm leading-6 text-muted">
         Alerts go to phones signed in to these KwanPay app accounts.
       </p>
       {recipients.length ? (
-        <ul className="mt-3 divide-y divide-slate-200">
+        <ul className="mt-3 divide-y divide-line">
           {recipients.map((r) => (
             <li key={r.email} className="flex items-center justify-between gap-3 py-3">
               <span className="min-w-0">
-                <span className="block break-all font-semibold text-[#1E2340]">{r.email}</span>
-                <span className={`block text-sm ${r.phones ? "text-slate-500" : "font-semibold text-red-700"}`}>
+                <span className="block break-all font-semibold text-ink">{r.email}</span>
+                <span className={`block text-sm ${r.phones ? "text-muted" : "font-semibold text-red-700"}`}>
                   {r.phones === 0
                     ? "No phone signed in, so nothing arrives"
                     : `${r.phones} ${r.phones === 1 ? "phone" : "phones"}`}
@@ -65,7 +66,7 @@ export default function AlertRecipients({
                   disabled={working}
                   onClick={() => send("recipients", { email: r.email, on: false }, "Removed.")}
                   aria-label={`Remove ${r.email}`}
-                  className="shrink-0 rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 underline disabled:opacity-60"
+                  className={`${button.quiet} shrink-0`}
                 >
                   Remove
                 </button>
@@ -86,7 +87,7 @@ export default function AlertRecipients({
               if (await send("recipients", { email, on: true }, "Added.")) setEmail("");
             }}
           >
-            <label htmlFor="alert-email" className="text-sm font-semibold text-[#1E2340]">
+            <label htmlFor="alert-email" className="text-sm font-semibold text-ink">
               Add an app account
             </label>
             <input
@@ -97,12 +98,12 @@ export default function AlertRecipients({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="The email they use in the app"
-              className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-slate-800"
+              className={`${field} mt-2 w-full`}
             />
             <button
               type="submit"
               disabled={working}
-              className="mt-3 rounded-xl bg-[#1E2340] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+              className={`${button.primary} mt-3`}
             >
               {working ? "Working…" : "Add"}
             </button>
@@ -112,7 +113,7 @@ export default function AlertRecipients({
               type="button"
               disabled={working}
               onClick={() => send("test", {}, "Test sent. It should arrive within a minute.")}
-              className="mt-6 rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-[#1E2340] hover:border-[#1E2340] disabled:opacity-60"
+              className={`${button.secondary} mt-6`}
             >
               Send a test alert
             </button>
@@ -122,7 +123,7 @@ export default function AlertRecipients({
       {message ? (
         <p
           role={message.ok ? "status" : "alert"}
-          className={`mt-4 text-sm font-semibold ${message.ok ? "text-[#18794E]" : "text-red-700"}`}
+          className={`mt-4 text-sm font-semibold ${message.ok ? "text-success" : "text-red-700"}`}
         >
           {message.text}
         </p>

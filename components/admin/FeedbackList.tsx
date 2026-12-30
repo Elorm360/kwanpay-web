@@ -1,8 +1,10 @@
 "use client";
 
+import { MessageSquareText } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Badge, button, Card, Empty, ErrorNote, field, Tabs, type Tone } from "@/components/admin/ui";
 import {
   FEEDBACK_KIND_LABELS,
   type AdminFeedback,
@@ -14,11 +16,7 @@ const TABS: { key: FeedbackStatus; label: string }[] = [
   { key: "done", label: "Done" },
 ];
 
-const KIND_STYLES: Record<AdminFeedback["kind"], string> = {
-  problem: "bg-red-50 text-red-700",
-  idea: "bg-amber-50 text-[#8F5718]",
-  other: "bg-slate-100 text-slate-600",
-};
+const KIND_TONES: Record<AdminFeedback["kind"], Tone> = { problem: "bad", idea: "wait", other: "neutral" };
 
 function formatDateTime(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -63,57 +61,38 @@ export default function FeedbackList({ initialFeedback }: { initialFeedback: Adm
 
   return (
     <section>
-      <div className="mb-6 flex gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold ${
-              tab === t.key
-                ? "bg-[#1E2340] text-white"
-                : "bg-white text-slate-600 hover:text-[#1E2340]"
-            }`}
-          >
-            {t.label} ({count(t.key)})
-          </button>
-        ))}
+      <div className="mb-5">
+        <Tabs label="Feedback" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, count: count(t.key) }))} />
       </div>
 
-      {error ? (
-        <p role="alert" className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </p>
-      ) : null}
+      <ErrorNote className="mb-4">{error}</ErrorNote>
 
       {visible.length === 0 ? (
-        <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center text-slate-500">
-          {tab === "new"
-            ? "No new feedback. Testers send it from Profile → Send feedback in the app."
-            : "Nothing marked done yet."}
-        </div>
+        <Card className="!p-0">
+          <Empty icon={MessageSquareText} title={tab === "new" ? "No new feedback" : "Nothing marked done yet"}>
+            {tab === "new" ? "Testers send it from Profile, then Send feedback, in the app." : null}
+          </Empty>
+        </Card>
       ) : (
         <ul className="grid gap-4">
           {visible.map((item) => (
-            <li key={item.id} className="rounded-3xl border border-slate-200 bg-white p-6">
+            <li key={item.id} className="rounded-2xl border border-line bg-white p-6">
               <div className="flex flex-wrap items-center gap-3 text-sm">
-                <span className={`rounded-full px-3 py-1 font-semibold ${KIND_STYLES[item.kind]}`}>
-                  {FEEDBACK_KIND_LABELS[item.kind]}
-                </span>
-                <span className="font-semibold text-[#1E2340]">
+                <Badge tone={KIND_TONES[item.kind]}>{FEEDBACK_KIND_LABELS[item.kind]}</Badge>
+                <span className="font-semibold text-ink">
                   {item.full_name ?? "Unnamed tester"}
                 </span>
                 {item.email ? (
-                  <a href={`mailto:${item.email}`} className="text-slate-500 underline">
+                  <a href={`mailto:${item.email}`} className="text-muted underline">
                     {item.email}
                   </a>
                 ) : null}
-                <span className="ml-auto text-slate-400">{formatDateTime(item.created_at)}</span>
+                <span className="ml-auto text-muted">{formatDateTime(item.created_at)}</span>
               </div>
 
               <p className="mt-4 whitespace-pre-wrap leading-7 text-slate-800">{item.message}</p>
 
-              <p className="mt-3 text-xs text-slate-400">
+              <p className="mt-3 text-sm text-muted">
                 {[
                   item.screen && `From: ${item.screen}`,
                   item.app_version && `App ${item.app_version}`,
@@ -124,21 +103,21 @@ export default function FeedbackList({ initialFeedback }: { initialFeedback: Adm
               </p>
 
               <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-                <label className="flex-1 text-sm text-slate-600">
+                <label className="flex-1 text-sm text-muted">
                   Team note (only admins see it)
                   <input
                     type="text"
                     maxLength={1000}
                     defaultValue={item.admin_note ?? ""}
                     onChange={(e) => setNotes((n) => ({ ...n, [item.id]: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-800"
+                    className={`${field} mt-1 w-full`}
                   />
                 </label>
                 <button
                   type="button"
                   disabled={busyId === item.id}
                   onClick={() => setStatus(item, item.status === "new" ? "done" : "new")}
-                  className="rounded-xl bg-[#D98E3B] px-5 py-2.5 text-sm font-semibold text-[#1E2340] disabled:opacity-60"
+                  className={button.primary}
                 >
                   {busyId === item.id
                     ? "Saving…"

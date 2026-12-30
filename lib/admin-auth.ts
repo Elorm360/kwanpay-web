@@ -1,6 +1,8 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
 
 import {
   ADMIN_SESSION_COOKIE,
@@ -14,9 +16,8 @@ import {
 } from "./admin-types";
 import { getSupabaseAdmin } from "./supabaseAdmin";
 
-export async function getCurrentAdmin(
-  minimumRole: AdminRole = "viewer"
-): Promise<AdminUser | null> {
+/** Asked once per page, however many parts of it need to know. */
+const loadCurrentAdmin = cache(async (): Promise<AdminUser | null> => {
   const cookieStore = await cookies();
   const session = await verifyAdminSessionToken(
     cookieStore.get(ADMIN_SESSION_COOKIE)?.value,
@@ -36,7 +37,19 @@ export async function getCurrentAdmin(
 
   if (error || !data || !data.is_active) return null;
   if (!sessionStillValid(session, data.sessions_valid_after)) return null;
+  return data as AdminUser;
+});
 
-  const admin = data as AdminUser;
-  return hasAdminRole(admin.role, minimumRole) ? admin : null;
+export async function getCurrentAdmin(
+  minimumRole: AdminRole = "viewer"
+): Promise<AdminUser | null> {
+  const admin = await loadCurrentAdmin();
+  return admin && hasAdminRole(admin.role, minimumRole) ? admin : null;
+}
+
+/** For pages: whoever is signed in, or off to the sign-in page. */
+export async function requireAdmin(): Promise<AdminUser> {
+  const admin = await getCurrentAdmin();
+  if (!admin) redirect("/admin/login");
+  return admin;
 }

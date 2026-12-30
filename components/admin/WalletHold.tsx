@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { button, field } from "@/components/admin/ui";
 import { adminDateTime, type WalletDetail } from "@/lib/wallet-admin";
 
 /** The wallet's hold: what it is now, and the form to change it. */
@@ -40,9 +41,9 @@ export default function WalletHold({ wallet, canRelease }: { wallet: WalletDetai
 
   return (
     <section
-      className={`rounded-3xl border p-6 ${held ? "border-red-200 bg-red-50" : "border-slate-200 bg-white"}`}
+      className={`rounded-2xl border p-6 ${held ? "border-red-200 bg-red-50" : "border-line bg-white"}`}
     >
-      <h2 className={`font-bold ${held ? "text-red-800" : "text-[#1E2340]"}`}>
+      <h2 className={`font-bold ${held ? "text-red-800" : "text-ink"}`}>
         {held ? "This wallet is on hold" : "Not on hold"}
       </h2>
       {wallet.hold ? (
@@ -50,7 +51,7 @@ export default function WalletHold({ wallet, canRelease }: { wallet: WalletDetai
           Since {adminDateTime(wallet.hold.placed_at)}. Reason: {wallet.hold.reason}
         </p>
       ) : null}
-      <p className={`mt-2 text-sm leading-6 ${held ? "text-red-900" : "text-slate-600"}`}>
+      <p className={`mt-2 text-sm leading-6 ${held ? "text-red-900" : "text-muted"}`}>
         {held
           ? "No money can be sent, paid, converted or withdrawn. Money can still arrive."
           : "A hold stops money going out: sending, paying, converting and withdrawing. Money can still arrive."}
@@ -63,13 +64,13 @@ export default function WalletHold({ wallet, canRelease }: { wallet: WalletDetai
           type="button"
           onClick={() => setOpen(true)}
           disabled={working}
-          className="mt-4 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-[#1E2340] hover:border-[#1E2340] disabled:opacity-60"
+          className={`${button.secondary} mt-4`}
         >
           {working ? "Saving…" : held ? "Release the hold" : "Put on hold"}
         </button>
       ) : (
         <form onSubmit={save} className="mt-4">
-          <label htmlFor="hold-reason" className="text-sm font-semibold text-[#1E2340]">
+          <label htmlFor="hold-reason" className="text-sm font-semibold text-ink">
             {held ? "Why is it safe to release?" : "Why put it on hold?"}
           </label>
           <textarea
@@ -81,9 +82,9 @@ export default function WalletHold({ wallet, canRelease }: { wallet: WalletDetai
             autoFocus
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-800"
+            className={`${field} mt-2 w-full`}
           />
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-muted">
             Kept permanently with your name. The customer doesn&apos;t see it.
           </p>
           {error ? (
@@ -95,9 +96,7 @@ export default function WalletHold({ wallet, canRelease }: { wallet: WalletDetai
             <button
               type="submit"
               disabled={working}
-              className={`rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60 ${
-                held ? "bg-[#1E2340]" : "bg-red-700"
-              }`}
+              className={held ? button.primary : button.danger}
             >
               {working ? "Saving…" : held ? "Release the hold" : "Put on hold"}
             </button>
@@ -108,7 +107,7 @@ export default function WalletHold({ wallet, canRelease }: { wallet: WalletDetai
                 setError(null);
               }}
               disabled={working}
-              className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600"
+              className={button.quiet}
             >
               Cancel
             </button>
