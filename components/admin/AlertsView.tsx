@@ -64,7 +64,8 @@ export default function AlertsView({
           <p className="mt-2 text-slate-500">Not checked yet.</p>
         )}
         <p className="mt-3 text-sm leading-6 text-slate-500">
-          Also watched: unfinished payments, money waiting over a day, phone notifications and the books.
+          Also watched: unfinished payments, money waiting over a day, phone notifications, the books, wrong admin
+          passwords and jumps in sign-ups.
         </p>
       </section>
 
