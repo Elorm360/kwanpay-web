@@ -1,7 +1,6 @@
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../models/fx_quote.dart';
 import '../models/transaction_model.dart';
 import '../utils/transaction_reference.dart';
 
@@ -39,41 +38,12 @@ class TransactionService {
     return TransactionModel.fromJson(Map<String, dynamic>.from(data.first as Map));
   }
 
-  Future<FxQuote> getFxQuote({required String fromCurrency, required String toCurrency, required double amount}) async {
-    final user = currentUser;
-    if (user == null) throw Exception('No authenticated user.');
-    final data = await _supabase.rpc('get_fx_quote', params: {'p_from_currency': fromCurrency, 'p_to_currency': toCurrency, 'p_from_amount': amount});
-    if (data is List && data.isNotEmpty) return FxQuote.fromJson(Map<String, dynamic>.from(data.first as Map));
-    if (data is Map) return FxQuote.fromJson(Map<String, dynamic>.from(data));
-    throw Exception('Could not load a conversion quote.');
-  }
-
   Future<void> refreshFxRates() async {
     final user = currentUser;
     if (user == null) throw Exception('No authenticated user.');
     final response = await _supabase.functions.invoke('refresh-fx-rates');
     final data = response.data;
     if (data is Map && data['error'] != null) throw Exception(data['error'].toString());
-  }
-
-  Future<TransactionModel> convertWalletFunds({required String fromCurrency, required String toCurrency, required double amount, required String reference}) async {
-    final user = currentUser;
-    if (user == null) throw Exception('No authenticated user.');
-    final data = await _supabase.rpc('convert_wallet_funds', params: {'p_from_currency': fromCurrency, 'p_to_currency': toCurrency, 'p_from_amount': amount, 'p_reference': reference.trim()});
-    return _transactionFromRpc(data, 'Could not convert funds.');
-  }
-
-  Future<TransactionModel> transferFunds({required String receiverWalletId, required double amount, required String currency, required String reference}) async {
-    final user = currentUser;
-    if (user == null) throw Exception('No authenticated user.');
-    final data = await _supabase.rpc('transfer_funds', params: {'p_receiver_wallet_id': receiverWalletId.trim(), 'p_transfer_amount': amount, 'p_reference': reference.trim(), 'p_currency': currency});
-    return _transactionFromRpc(data, 'Could not complete the transfer.');
-  }
-
-  TransactionModel _transactionFromRpc(dynamic data, String fallbackMessage) {
-    if (data is List && data.isNotEmpty) return TransactionModel.fromJson(Map<String, dynamic>.from(data.first as Map));
-    if (data is Map) return TransactionModel.fromJson(Map<String, dynamic>.from(data));
-    throw Exception(fallbackMessage);
   }
 
   String generateTransactionReference() => newTransactionReference();

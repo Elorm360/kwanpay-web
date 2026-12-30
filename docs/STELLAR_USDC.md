@@ -25,6 +25,9 @@ and 8 map the work to the three SOW deliverables and hold the evidence.
    Confirming on Horizon…* and ends on **Payment made**, with the Stellar
    transaction hash, a **View on Stellar Expert** link, and a receipt.
 
+> **Closed on 30 December 2026:** the app no longer pays this way, so people can no longer call
+> `initiate_stellar_usdc_payment` or `set_stellar_public_key`. This page describes the earlier version.
+
 ## 2. How it works
 
 ```

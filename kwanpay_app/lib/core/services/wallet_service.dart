@@ -128,61 +128,9 @@ class WalletService {
     });
   }
 
-  Future<Map<String, dynamic>?> findWalletById(String walletId) async {
-    final user = currentUser;
-
-    if (user == null) {
-      throw Exception("No authenticated user.");
-    }
-
-    try {
-      final data = await _supabase.rpc(
-        'resolve_wallet_recipient',
-        params: {
-          'p_wallet_id': walletId.trim(),
-        },
-      );
-
-      final row = _firstRpcRow(data);
-      if (row == null) return null;
-
-      final resolvedWalletId = (row['wallet_id'] ?? '').toString();
-      final fullName = (row['full_name'] ?? '').toString();
-
-      if (resolvedWalletId.isEmpty) return null;
-
-      return {
-        'wallet': {
-          'wallet_id': resolvedWalletId,
-        },
-        'profile': {
-          'full_name': fullName.isEmpty ? 'KwanPay user' : fullName,
-        },
-      };
-    } on PostgrestException catch (error) {
-      final message = error.message.toLowerCase();
-      if (message.contains('cannot send to yourself')) {
-        throw Exception('You cannot send money to your own wallet.');
-      }
-      rethrow;
-    }
-  }
-
-  Map<String, dynamic>? _firstRpcRow(dynamic data) {
-    if (data is List && data.isNotEmpty && data.first is Map) {
-      return Map<String, dynamic>.from(data.first as Map);
-    }
-
-    if (data is Map) {
-      return Map<String, dynamic>.from(data);
-    }
-
-    return null;
-  }
-
   /// A new wallet ID: "KWP-" and 10 random characters. Random, not time
-  /// based, so nobody can guess other people's IDs (a lookup shows the
-  /// owner's name). Skips I, L, O and U so IDs are easy to read out.
+  /// based, so nobody can guess other people's IDs.
+  /// Skips I, L, O and U so IDs are easy to read out.
   String generateWalletId() => newWalletId();
 }
 
