@@ -50,7 +50,7 @@ The files under `supabase/migrations/` rebuild the whole database, in filename o
 - `admin_users`: individual Supabase Auth administrators and roles.
 - `lead_audit_events`: append-only operational history.
 
-Public waitlist and demo submissions go through `POST /api/leads`; clients do not write directly to Supabase tables. Legacy `early_access` and `demo_requests` rows are backfilled into `leads`.
+Public waitlist and demo submissions go through `POST /api/leads`; clients do not write directly to Supabase tables. Legacy `early_access` and `demo_requests` rows were backfilled into `leads`; those tables, `bookings` and `listings` are unused and closed to the public.
 
 ## Admin
 

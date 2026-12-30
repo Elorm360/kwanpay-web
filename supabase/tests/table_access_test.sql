@@ -14,18 +14,16 @@ begin
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v')
     and has_table_privilege(r, c.oid, p)
     and (r || ' ' || c.relname || ' ' || p) <> all (array[
-      'anon bookings insert', 'anon demo_requests insert',
-      'authenticated bookings insert', 'authenticated demo_requests insert',
       'authenticated payment_methods insert', 'authenticated payment_methods update', 'authenticated payment_methods delete',
       'authenticated withdrawal_methods insert', 'authenticated withdrawal_methods update', 'authenticated withdrawal_methods delete',
       'authenticated profiles insert', 'authenticated profiles update',
       'authenticated wallets insert']);
   if extra is not null then raise exception 'T1 more access than expected: %', extra; end if;
 
-  -- T2: visitors can read listings and nothing else.
+  -- T2: visitors can read nothing.
   select string_agg(c.relname, ', ') into extra from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v')
-    and has_table_privilege('anon', c.oid, 'select') and c.relname <> 'listings';
+    and has_table_privilege('anon', c.oid, 'select');
   if extra is not null then raise exception 'T2 visitors can read: %', extra; end if;
 
   -- T3: every table has row-level security on.
