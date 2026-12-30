@@ -50,6 +50,7 @@ const columns: { title: string; links: FooterLinkItem[] }[] = [
       { label: "Contact support", href: `mailto:${CONTACT_EMAIL}?subject=Support`, external: true },
       { label: "Privacy policy", href: "/privacy" },
       { label: "Terms of use", href: "/terms" },
+      { label: "Report a security problem", href: "/security" },
     ],
   },
 ];
