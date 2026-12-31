@@ -19,7 +19,7 @@
 //   Checks on Horizon that the user's old phone account was merged into
 //   their recoverable wallet, then records the phone key as retired.
 // POST { "action": "ensure-business-wallet" } (owner of an approved business)
-//   Gives the business a DFNS receiving wallet, opened and sponsored.
+//   Points the business at its owner's wallet, opened first if needed.
 // POST { "action": "pay-request", "reference": "KWP-REQ-..." }
 //   Pays a business's QR payment request from the traveler's DFNS wallet,
 //   verifies it on Horizon and marks the request paid.
