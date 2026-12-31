@@ -82,7 +82,7 @@ class _BusinessHomeScreenState extends ConsumerState<BusinessHomeScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => NewRequestScreen(businessName: business.name, inCedis: business.country == 'GH'),
+        builder: (_) => NewRequestScreen(businessName: business.name, showCedis: business.country == 'GH'),
       ),
     );
     await _load();
@@ -108,7 +108,7 @@ class _BusinessHomeScreenState extends ConsumerState<BusinessHomeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) =>
-            RequestCodeScreen(request: request, businessName: business.name, inCedis: business.country == 'GH'),
+            RequestCodeScreen(request: request, businessName: business.name, showCedis: business.country == 'GH'),
       ),
     );
     await _load();
@@ -252,7 +252,6 @@ class _TodayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cedis = roundCedis(summary.received, rate);
-    final usdc = '${groupedAmount(summary.received)} USDC';
     return RoadCard(
       pulse: summary.received,
       child: Column(
@@ -274,11 +273,11 @@ class _TodayCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              summary.received == 0 && cedis != null ? 'GH₵ 0' : cedis ?? usdc,
+              '${groupedAmount(summary.received)} USDC',
               style: AppTextStyles.headline.copyWith(color: Colors.white, fontSize: 44, letterSpacing: -1.2),
             ),
           ),
-          if (cedis != null) Text(usdc, style: AppTextStyles.body.copyWith(color: Colors.white70)),
+          if (cedis != null) Text(cedis, style: AppTextStyles.body.copyWith(color: Colors.white70)),
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.xl,
@@ -341,12 +340,13 @@ class _RequestRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    roundCedis(request.amount, rate) ?? '${request.amount.toStringAsFixed(2)} USDC',
+                    '${request.amount.toStringAsFixed(2)} USDC',
                     style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     [
+                      ?roundCedis(request.amount, rate),
                       ?request.description,
                       if (request.bookingReference != null) 'Booking ${request.bookingReference}',
                       date,

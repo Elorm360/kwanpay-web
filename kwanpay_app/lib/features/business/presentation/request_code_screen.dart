@@ -23,9 +23,9 @@ import '../../../core/widgets/road_sheet.dart';
 class RequestCodeScreen extends ConsumerStatefulWidget {
   final BusinessPaymentRequest request;
   final String businessName;
-  final bool inCedis;
+  final bool showCedis;
 
-  const RequestCodeScreen({super.key, required this.request, required this.businessName, this.inCedis = false});
+  const RequestCodeScreen({super.key, required this.request, required this.businessName, this.showCedis = false});
 
   @override
   ConsumerState<RequestCodeScreen> createState() => _RequestCodeScreenState();
@@ -121,14 +121,14 @@ class _RequestCodeScreenState extends ConsumerState<RequestCodeScreen> {
     );
   }
 
-  String? get _cedis => widget.inCedis ? roundCedis(_request.amount, ref.read(cediRateProvider).valueOrNull) : null;
+  String? get _cedis => widget.showCedis ? roundCedis(_request.amount, ref.read(cediRateProvider).valueOrNull) : null;
 
   String _time(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     final state = _request.state;
-    if (widget.inCedis) ref.watch(cediRateProvider);
+    if (widget.showCedis) ref.watch(cediRateProvider);
     final cedis = _cedis;
     return Scaffold(
       backgroundColor: AppColors.paper,
@@ -138,12 +138,8 @@ class _RequestCodeScreenState extends ConsumerState<RequestCodeScreen> {
         children: [
           Text('${widget.businessName} asks for', style: AppTextStyles.caption),
           const SizedBox(height: 2),
-          Text(cedis ?? '${_request.amount.toStringAsFixed(2)} USDC', style: AppTextStyles.headline),
-          if (cedis != null)
-            Text(
-              '${_request.amount.toStringAsFixed(2)} USDC',
-              style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
-            ),
+          Text('${_request.amount.toStringAsFixed(2)} USDC', style: AppTextStyles.headline),
+          if (cedis != null) Text(cedis, style: AppTextStyles.body.copyWith(color: AppColors.textSecondary)),
           if (_request.description != null) Text(_request.description!, style: AppTextStyles.body),
           if (_request.bookingReference != null)
             Text(
@@ -321,8 +317,8 @@ class _FullScreenCode extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(businessName, style: AppTextStyles.title),
-                      Text(cedis ?? '${request.amount.toStringAsFixed(2)} USDC', style: AppTextStyles.headline),
-                      if (cedis != null) Text('${request.amount.toStringAsFixed(2)} USDC', style: AppTextStyles.body),
+                      Text('${request.amount.toStringAsFixed(2)} USDC', style: AppTextStyles.headline),
+                      if (cedis != null) Text(cedis!, style: AppTextStyles.body),
                       if (request.description != null) Text(request.description!, style: AppTextStyles.body),
                       const SizedBox(height: AppSpacing.md),
                       QrImageView(data: request.paymentUri, size: qrSize),

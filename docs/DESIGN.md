@@ -98,9 +98,9 @@ open ring where it lands. The app's money screens use the same idea, in
   everyone else.
 - **Choices (`RoadStop`)**: past payments and links are stops down a road. Ones that
   aren't ready say "Soon" and can't be tapped.
-- **One balance, cedis first.** People in Ghana think in cedis, so cedis are
-  the large figure, with the exact USDC under it and "≈" or "at today's
-  rate". Without a rate, USDC stands alone. The old
+- **One balance, USDC first.** Every amount is shown, and typed, in USDC. For
+  people in Ghana the cedis are smaller under it, with "≈" or "about", as a
+  guide. Without a rate, USDC stands alone. The old
   cedi, dollar and naira balances are hidden, not deleted.
 - **Four tabs:** Home, Trips, Activity, Profile. Home has two
   buttons. Every way to pay, scanning included, is in Send; every way to be

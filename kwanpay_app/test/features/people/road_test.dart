@@ -96,20 +96,21 @@ void main() {
   });
 
   group('home', () {
-    testWidgets('shows the balance in cedis with the USDC, people and activity', (tester) async {
+    testWidgets('shows the balance in USDC with the cedis under it, people and activity', (tester) async {
       phone(tester);
       await tester.pumpWidget(
         app(const HomeScreen(), transactions: [transfer(incoming: true), transfer(incoming: false)]),
       );
       await tester.pumpAndSettle();
-      expect(find.text('540.00'), findsOneWidget);
-      expect(find.text("45.00 USDC at today's rate"), findsOneWidget);
+      expect(find.text('45.00'), findsOneWidget);
+      expect(find.text("≈ GH₵ 540 at today's rate"), findsOneWidget);
       expect(find.text('@ama'), findsOneWidget);
       expect(find.text('@lily28'), findsOneWidget);
       expect(find.text('From Kofi Boateng'), findsOneWidget);
       expect(find.text('+12.50 USDC'), findsOneWidget);
       expect(find.text('To Lily Mensah'), findsOneWidget);
       expect(find.text('−2.50 USDC'), findsOneWidget);
+      expect(find.text('≈ GH₵ 30'), findsOneWidget);
     });
 
     testWidgets('the demo payment is offered until someone has paid', (tester) async {

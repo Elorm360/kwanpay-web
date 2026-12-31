@@ -87,7 +87,7 @@ class RoadActivity extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                cedis ?? '$sign${tx.amount.toStringAsFixed(2)}',
+                '$sign${tx.amount.toStringAsFixed(2)} ${displayCurrency(tx.currency)}',
                 semanticsLabel: '${incoming ? 'plus' : 'minus'} ${formatMoney(tx.amount, tx.currency)}',
                 style: AppTextStyles.body.copyWith(
                   fontWeight: FontWeight.w700,
@@ -97,12 +97,7 @@ class RoadActivity extends ConsumerWidget {
                   decoration: nothing ? TextDecoration.lineThrough : null,
                 ),
               ),
-              ExcludeSemantics(
-                child: Text(
-                  cedis == null ? displayCurrency(tx.currency) : '$sign${tx.amount.toStringAsFixed(2)} USDC',
-                  style: AppTextStyles.caption,
-                ),
-              ),
+              if (cedis != null) ExcludeSemantics(child: Text(cedis, style: AppTextStyles.caption)),
             ],
           ),
         ),
