@@ -7,11 +7,7 @@ class PremiumBottomNav extends StatelessWidget {
   final int selectedIndex;
   final Function(int) onTap;
 
-  const PremiumBottomNav({
-    super.key,
-    required this.selectedIndex,
-    required this.onTap,
-  });
+  const PremiumBottomNav({super.key, required this.selectedIndex, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -20,26 +16,12 @@ class PremiumBottomNav extends StatelessWidget {
       child: SafeArea(
         child: Container(
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: context.colorBorder,
-              ),
-            ),
+            border: Border(top: BorderSide(color: context.colorBorder)),
           ),
           child: Row(
             children: [
-              NavItem(
-                icon: Icons.home_rounded,
-                label: "Home",
-                selected: selectedIndex == 0,
-                onTap: () => onTap(0),
-              ),
-              NavItem(
-                icon: Icons.qr_code_scanner_rounded,
-                label: "Pay",
-                selected: selectedIndex == 1,
-                onTap: () => onTap(1),
-              ),
+              NavItem(icon: Icons.home_rounded, label: "Home", selected: selectedIndex == 0, onTap: () => onTap(0)),
+              NavItem(icon: Icons.map_outlined, label: "Trips", selected: selectedIndex == 1, onTap: () => onTap(1)),
               NavItem(
                 icon: Icons.receipt_long_rounded,
                 label: "Activity",
@@ -59,4 +41,3 @@ class PremiumBottomNav extends StatelessWidget {
     );
   }
 }
-

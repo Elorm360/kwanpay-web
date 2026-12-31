@@ -26,9 +26,7 @@ import '../widgets/profile_section.dart';
 import '../widgets/profile_tile.dart';
 import 'edit_profile_screen.dart';
 import '../../feedback/feedback_screen.dart';
-import 'payment_methods_screen.dart';
-import '../../business/data/business_models.dart';
-import '../../business/data/business_service.dart';
+import '../../business/data/business_provider.dart';
 import '../../business/presentation/business_home_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -41,13 +39,11 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   ProfileModel? profile;
   bool isLoading = true;
-  OwnedBusiness? _business;
 
   @override
   void initState() {
     super.initState();
     loadProfile();
-    _loadBusiness();
   }
 
   Future<void> loadProfile() async {
@@ -66,29 +62,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     });
   }
 
-  /// The business this person owns, if any. Quietly skipped on errors:
-  /// the tile then simply offers to set one up.
-  Future<void> _loadBusiness() async {
-    try {
-      final business = await BusinessService().myBusiness();
-      if (mounted) setState(() => _business = business);
-    } catch (_) {}
-  }
-
-  String _businessSubtitle(OwnedBusiness business) => switch (business.status) {
-    'approved' => 'Approved · ask for payments',
-    'pending' => 'In review',
-    'rejected' => 'Not approved',
-    'suspended' => 'Payments paused',
-    _ => business.status,
-  };
-
   Future<void> _open(String url) async {
     final opened = await AppLinks.open(url);
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the page. Try again.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open the page. Try again.')));
     }
   }
 
@@ -97,9 +74,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     final updated = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => EditProfileScreen(profile: profile!),
-      ),
+      MaterialPageRoute(builder: (_) => EditProfileScreen(profile: profile!)),
     );
 
     if (updated == true) {
@@ -110,37 +85,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dashboard = ref.watch(walletDashboardProvider);
     final kyc = ref.watch(kycStatusProvider).valueOrNull;
     final tag = ref.watch(myTagProvider);
-    final defaultMethod = dashboard.defaultPaymentMethod;
+    // Owners have their business on Home.
+    final offerBusiness =
+        ref.watch(myBusinessProvider).valueOrNull == null && ref.watch(accountUseProvider) != AccountUse.business;
 
     return Scaffold(
       backgroundColor: context.colorPaper,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(
-            top: AppSpacing.lg,
-            bottom: AppSpacing.xxl,
-          ),
+          padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xxl),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ── Header ──────────────────────────────────
               ProfileHeader(
-                userName: isLoading
-                    ? "Loading..."
-                    : profile?.fullName ?? "Traveller",
+                userName: isLoading ? "Loading..." : profile?.fullName ?? "Traveller",
                 tag: tag.valueOrNull,
                 tierName: kyc?.tierName ?? 'Basic',
               ),
               const SizedBox(height: AppSpacing.lg),
 
               // ── Personal Information ────────────────────
-              ProfileInfoCard(
-                profile: profile,
-                isLoading: isLoading,
-              ),
+              ProfileInfoCard(profile: profile, isLoading: isLoading),
               const SizedBox(height: AppSpacing.sm),
               // ── Edit Profile Button ────────────────────
               Padding(
@@ -158,9 +126,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       foregroundColor: AppColors.textPrimary,
                       side: const BorderSide(color: AppColors.border),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.medium),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.medium)),
                     ),
                   ),
                 ),
@@ -177,17 +143,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     subtitle: kyc == null
                         ? "See what you can send"
                         : kyc.underReview
-                            ? "ID being checked"
-                            : kyc.idVerified
-                                ? "ID verified"
-                                : "Verify your ID to raise limits",
+                        ? "ID being checked"
+                        : kyc.idVerified
+                        ? "ID verified"
+                        : "Verify your ID to raise limits",
                     onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const LimitsScreen(),
-                        ),
-                      );
+                      await Navigator.push(context, MaterialPageRoute(builder: (_) => const LimitsScreen()));
                       ref.invalidate(kycStatusProvider);
                     },
                   ),
@@ -197,64 +158,38 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     subtitle: tag.valueOrNull != null
                         ? "@${tag.valueOrNull}"
                         : tag.hasError
-                            ? "Couldn't load. Tap to try again"
-                            : tag.isLoading
-                                ? "Loading..."
-                                : "Choose how friends pay you",
+                        ? "Couldn't load. Tap to try again"
+                        : tag.isLoading
+                        ? "Loading..."
+                        : "Choose how friends pay you",
                     onTap: tag.hasError
                         ? () => ref.invalidate(myTagProvider)
                         : !tag.hasValue
-                            ? null
-                            : () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ChooseTagScreen(current: tag.value),
-                                  ),
-                                ),
-                  ),
-                  ProfileTile(
-                    icon: Icons.link_outlined,
-                    title: "Payment methods",
-                    subtitle: defaultMethod == null
-                        ? "Add Mobile Money"
-                        : "${defaultMethod.network.name} · ${defaultMethod.displayNumber}",
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PaymentMethodsScreen(),
-                        ),
-                      );
-                      await ref
-                          .read(walletDashboardProvider.notifier)
-                          .refresh();
-                    },
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => ChooseTagScreen(current: tag.value)),
+                          ),
                   ),
                 ],
               ),
 
               // ── Business ────────────────────────────────
-              ProfileSection(
-                title: "BUSINESS",
-                children: [
-                  ProfileTile(
-                    icon: Icons.storefront_outlined,
-                    title: _business?.name ?? "Take payments with KwanPay",
-                    subtitle: _business == null
-                        ? "For tours, stays, transport and restaurants"
-                        : _businessSubtitle(_business!),
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const BusinessHomeScreen(),
-                        ),
-                      );
-                      _loadBusiness();
-                    },
-                  ),
-                ],
-              ),
+              if (offerBusiness)
+                ProfileSection(
+                  title: "BUSINESS",
+                  children: [
+                    ProfileTile(
+                      icon: Icons.storefront_outlined,
+                      title: "Take payments with KwanPay",
+                      subtitle: "For tours, stays, transport and restaurants",
+                      onTap: () async {
+                        await Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessHomeScreen()));
+                        ref.invalidate(myBusinessProvider);
+                      },
+                    ),
+                  ],
+                ),
 
               // ── Security ────────────────────────────────
               ProfileSection(
@@ -267,11 +202,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     subtitle: "We'll email you a code to set a new one",
                     onTap: () => Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => ForgotPasswordScreen(
-                          initialEmail: profile?.email,
-                        ),
-                      ),
+                      MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initialEmail: profile?.email)),
                     ),
                   ),
                 ],
@@ -318,11 +249,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     title: "Terms of use",
                     onTap: () => _open(AppLinks.terms),
                   ),
-                  const ProfileTile(
-                    icon: Icons.info_outline_rounded,
-                    title: "Version",
-                    subtitle: AppLinks.appVersion,
-                  ),
+                  const ProfileTile(icon: Icons.info_outline_rounded, title: "Version", subtitle: AppLinks.appVersion),
                 ],
               ),
 
@@ -340,9 +267,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   if (!context.mounted) return;
                   Navigator.pushAndRemoveUntil(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => const OnboardingScreen(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const OnboardingScreen()),
                     (route) => false,
                   );
                 },

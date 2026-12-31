@@ -87,7 +87,7 @@ open ring where it lands. The app's money screens use the same idea, in
   the bottom, and a light travels it when the card appears or the balance
   changes, unless the phone asks for less motion. Cards full of text use
   `road: false`. Buttons never go inside the balance card: who you are is
-  above it, Receive and Send are below it.
+  above it; Scan to pay, Receive and Send are below it.
 - **Pop-ups (`road_sheet.dart`)** always slide up from the bottom, never
   appear in the middle: `showRoadOptions` for a menu, `confirmSheet` for a
   yes or no, `showRoadSheet` for anything else. Menus are stops on a road.
@@ -98,7 +98,11 @@ open ring where it lands. The app's money screens use the same idea, in
   everyone else.
 - **Choices (`RoadStop`)**: past payments and links are stops down a road. Ones that
   aren't ready say "Soon" and can't be tapped.
-- **One balance.** Money is shown in USDC with cedis next to it. The old
+- **One balance, cedis first.** People in Ghana think in cedis, so cedis are
+  the large figure, with the exact USDC under it and "≈" or "at today's
+  rate". Without a rate, USDC stands alone. The old
   cedi, dollar and naira balances are hidden, not deleted.
+- **Four tabs:** Home, Trips, Activity, Profile. Paying is a button on Home. A
+  business owner's Home opens on their business, with "My wallet" one tap away.
 - **Say only what is known.** "It arrived" appears only when the network
   confirms it; otherwise "On its way", with a warning not to send again.

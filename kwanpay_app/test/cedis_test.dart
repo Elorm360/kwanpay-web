@@ -27,4 +27,13 @@ void main() {
     expect(aboutCedis(10, rate), 'about GH₵ 119');
     expect(aboutCedis(100, rate), 'about GH₵ 1,189');
   });
+
+  test('typed cedis become dollars and read back the same', () {
+    expect(cedisToDollars(500, rate), 42.04);
+    for (final typed in [1.0, 20.0, 500.0, 12345.0]) {
+      expect(roundCedis(cedisToDollars(typed, rate)!, rate), '≈ GH₵ ${groupedAmount(typed).split('.').first}');
+    }
+    expect(cedisToDollars(500, null), isNull);
+    expect(roundCedis(500, null), isNull);
+  });
 }

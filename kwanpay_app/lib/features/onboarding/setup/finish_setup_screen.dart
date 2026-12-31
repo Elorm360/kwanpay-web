@@ -11,10 +11,11 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../business/data/business_provider.dart';
 import '../../navigation/main_navigation_screen.dart';
 import 'phone_rules.dart';
 
-/// The steps right after the email code: where you live, your phone
+/// The steps right after the email code: what you use KwanPay for, where you live, your phone
 /// number, and (where the phone supports it) fingerprint or face unlock.
 /// Shown once; anyone missing a country or phone sees it at next sign-in.
 class FinishSetupScreen extends StatefulWidget {
@@ -26,7 +27,7 @@ class FinishSetupScreen extends StatefulWidget {
   State<FinishSetupScreen> createState() => _FinishSetupScreenState();
 }
 
-enum _Step { country, phone, security, done }
+enum _Step { use, country, phone, security, done }
 
 class _FinishSetupScreenState extends State<FinishSetupScreen> {
   static const _favourites = ['GH', 'NG', 'KE', 'ZA', 'GB', 'US'];
@@ -34,7 +35,8 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
   final _phoneController = TextEditingController();
   final _lock = AppLockService();
 
-  _Step _step = _Step.country;
+  _Step _step = _Step.use;
+  AccountUse? _use;
   Country? _country;
   String? _phoneError;
   bool _saving = false;
@@ -75,11 +77,7 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
     return phone;
   }
 
-  List<_Step> get _steps => [
-        _Step.country,
-        _Step.phone,
-        if (_lockAvailable) _Step.security,
-      ];
+  List<_Step> get _steps => [_Step.use, _Step.country, _Step.phone, if (_lockAvailable) _Step.security];
 
   String get _firstName {
     final name = widget.profile.fullName.trim();
@@ -122,6 +120,8 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
 
   Future<void> _next() async {
     switch (_step) {
+      case _Step.use:
+        setState(() => _step = _Step.country);
       case _Step.country:
         if (_country == null) return _pickCountry(thenNext: true);
         setState(() => _step = _Step.phone);
@@ -147,14 +147,16 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
     });
     try {
       await ProfileService().saveContactDetails(country: country.name, phone: phone);
+      // Only decides which Home they see, so never block on it.
+      if (_use != null) await saveAccountUse(_use!).catchError((_) {});
       if (!mounted) return;
       FocusScope.of(context).unfocus();
       setState(() => _step = _lockAvailable ? _Step.security : _Step.done);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("We couldn't save that. Check your connection and try again.")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("We couldn't save that. Check your connection and try again.")));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -166,9 +168,9 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
     if (ok) {
       setState(() => _step = _Step.done);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unlock was not turned on. You can do it later in Profile.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Unlock was not turned on. You can do it later in Profile.')));
     }
   }
 
@@ -202,25 +204,21 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (_step != _Step.done)
-                  _Header(
-                    current: index,
-                    total: _steps.length,
-                    onBack: index > 0 ? _back : null,
-                  ),
+                  _Header(current: index, total: _steps.length, onBack: index > 0 ? _back : null),
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 260),
                     transitionBuilder: (child, animation) => FadeTransition(
                       opacity: animation,
                       child: SlideTransition(
-                        position: Tween(begin: const Offset(0.06, 0), end: Offset.zero)
-                            .animate(animation),
+                        position: Tween(begin: const Offset(0.06, 0), end: Offset.zero).animate(animation),
                         child: child,
                       ),
                     ),
                     child: KeyedSubtree(
                       key: ValueKey(_step),
                       child: switch (_step) {
+                        _Step.use => _useStep(),
                         _Step.country => _countryStep(),
                         _Step.phone => _phoneStep(),
                         _Step.security => _securityStep(),
@@ -240,15 +238,12 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
 
   List<Widget> _actions() {
     switch (_step) {
+      case _Step.use:
+        return const [];
       case _Step.country:
         return [PrimaryButton(text: 'Continue', onPressed: _next)];
       case _Step.phone:
-        return [
-          PrimaryButton(
-            text: _saving ? 'Saving…' : 'Continue',
-            onPressed: _saving ? () {} : _next,
-          ),
-        ];
+        return [PrimaryButton(text: _saving ? 'Saving…' : 'Continue', onPressed: _saving ? () {} : _next)];
       case _Step.security:
         return [
           PrimaryButton(text: 'Turn on unlock', onPressed: _turnOnLock),
@@ -265,14 +260,51 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
     }
   }
 
+  Widget _useStep() => ListView(
+    children: [
+      const SizedBox(height: AppSpacing.lg),
+      _Title(
+        _firstName.isEmpty
+            ? 'Are you traveling, or running a business?'
+            : 'Welcome, $_firstName.\nAre you traveling, or running a business?',
+      ),
+      const SizedBox(height: AppSpacing.xl),
+      _useCard(AccountUse.travel, Icons.luggage_outlined, "I'm traveling", 'Pay for tours, stays, rides and food'),
+      const SizedBox(height: AppSpacing.md),
+      _useCard(AccountUse.business, Icons.storefront_outlined, 'I run a business', 'Get paid by travelers'),
+    ],
+  );
+
+  Widget _useCard(AccountUse use, IconData icon, String title, String subtitle) => _Card(
+    onTap: () {
+      setState(() => _use = use);
+      _next();
+    },
+    child: Row(
+      children: [
+        Icon(icon, size: 32, color: AppColors.accentInk),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: AppTextStyles.title.copyWith(color: context.colorTextPrimary)),
+              const SizedBox(height: 2),
+              Text(subtitle, style: AppTextStyles.body.copyWith(color: context.colorTextSecondary)),
+            ],
+          ),
+        ),
+        Icon(Icons.chevron_right_rounded, color: context.colorTextSecondary),
+      ],
+    ),
+  );
+
   Widget _countryStep() {
     final country = _country;
     return ListView(
       children: [
         const SizedBox(height: AppSpacing.lg),
-        _Title(
-          _firstName.isEmpty ? 'Where do you live?' : 'Welcome, $_firstName.\nWhere do you live?',
-        ),
+        _Title('Where do you live?'),
         const SizedBox(height: AppSpacing.sm),
         _Subtitle('Choose the country you live in. We use it when you verify your identity.'),
         const SizedBox(height: AppSpacing.xl),
@@ -293,10 +325,7 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
                     const SizedBox(height: 2),
                     Text(
                       country?.name ?? 'Choose your country',
-                      style: AppTextStyles.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: context.colorTextPrimary,
-                      ),
+                      style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600, color: context.colorTextPrimary),
                     ),
                   ],
                 ),
@@ -352,11 +381,7 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
                   keyboardType: TextInputType.phone,
                   autofillHints: const [AutofillHints.telephoneNumberNational],
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d\s\-()+]'))],
-                  style: AppTextStyles.body.copyWith(
-                    fontSize: 18,
-                    letterSpacing: 0.5,
-                    color: context.colorTextPrimary,
-                  ),
+                  style: AppTextStyles.body.copyWith(fontSize: 18, letterSpacing: 0.5, color: context.colorTextPrimary),
                   onChanged: (_) {
                     if (_phoneError != null) setState(() => _phoneError = null);
                   },
@@ -389,10 +414,7 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
           child: Container(
             width: 112,
             height: 112,
-            decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.14), shape: BoxShape.circle),
             child: const Icon(Icons.fingerprint_rounded, size: 60, color: AppColors.accent),
           ),
         ),
@@ -421,18 +443,17 @@ class _FinishSetupScreenState extends State<FinishSetupScreen> {
             child: Container(
               width: 112,
               height: 112,
-              decoration: BoxDecoration(
-                color: AppColors.success.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.12), shape: BoxShape.circle),
               child: const Icon(Icons.check_rounded, size: 64, color: AppColors.success),
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
           _Title(_firstName.isEmpty ? "You're all set" : "You're all set, $_firstName", center: true),
           const SizedBox(height: AppSpacing.sm),
-          const _Subtitle(
-            "Next, tap Get free test money on Home, then try paying a business.",
+          _Subtitle(
+            _use == AccountUse.business
+                ? 'Next, register your business. We check every business before it can take payments.'
+                : 'Next, tap Get free test money on Home, then try your first payment.',
             center: true,
           ),
         ],
@@ -484,10 +505,7 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Text(
-          '${current + 1} of $total',
-          style: AppTextStyles.caption.copyWith(color: context.colorTextSecondary),
-        ),
+        Text('${current + 1} of $total', style: AppTextStyles.caption.copyWith(color: context.colorTextSecondary)),
       ],
     );
   }
@@ -500,14 +518,10 @@ class _Title extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        text,
-        textAlign: center ? TextAlign.center : TextAlign.start,
-        style: AppTextStyles.headline.copyWith(
-          fontSize: 28,
-          height: 1.2,
-          color: context.colorTextPrimary,
-        ),
-      );
+    text,
+    textAlign: center ? TextAlign.center : TextAlign.start,
+    style: AppTextStyles.headline.copyWith(fontSize: 28, height: 1.2, color: context.colorTextPrimary),
+  );
 }
 
 class _Subtitle extends StatelessWidget {
@@ -517,10 +531,10 @@ class _Subtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        text,
-        textAlign: center ? TextAlign.center : TextAlign.start,
-        style: AppTextStyles.body.copyWith(height: 1.45, color: context.colorTextSecondary),
-      );
+    text,
+    textAlign: center ? TextAlign.center : TextAlign.start,
+    style: AppTextStyles.body.copyWith(height: 1.45, color: context.colorTextSecondary),
+  );
 }
 
 class _Card extends StatelessWidget {
@@ -528,11 +542,7 @@ class _Card extends StatelessWidget {
   final VoidCallback? onTap;
   final EdgeInsets padding;
 
-  const _Card({
-    required this.child,
-    this.onTap,
-    this.padding = const EdgeInsets.all(AppSpacing.md + 2),
-  });
+  const _Card({required this.child, this.onTap, this.padding = const EdgeInsets.all(AppSpacing.md + 2)});
 
   @override
   Widget build(BuildContext context) {

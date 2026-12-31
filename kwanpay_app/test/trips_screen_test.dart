@@ -1,20 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kwanpay_app/features/pay/models/listed_business.dart';
-import 'package:kwanpay_app/features/pay/presentation/pay_screen.dart';
+import 'package:kwanpay_app/features/trips/trips_screen.dart';
 
-const _eatery = ListedBusiness(
-  id: 'b1',
-  name: "Enono's Eatery",
-  category: 'food',
-  city: 'Accra',
-  country: 'GH',
-);
+const _eatery = ListedBusiness(id: 'b1', name: "Enono's Eatery", category: 'food', city: 'Accra', country: 'GH');
 
 Future<void> _show(WidgetTester tester, Future<List<ListedBusiness>> Function() load) async {
   await tester.binding.setSurfaceSize(const Size(390, 1200));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(MaterialApp(home: PayScreen(loadBusinesses: load)));
+  await tester.pumpWidget(MaterialApp(home: TripsScreen(loadBusinesses: load)));
   await tester.pumpAndSettle();
 }
 
@@ -39,12 +33,9 @@ void main() {
   testWidgets('shows only approved businesses, no hard-coded operator', (tester) async {
     await _show(tester, () async => [_eatery]);
 
-    expect(find.text('Scan code'), findsOneWidget);
-    expect(find.text('Enter code'), findsOneWidget);
     expect(find.text("Enono's Eatery"), findsOneWidget);
     expect(find.text('Food and drink · Accra, Ghana'), findsOneWidget);
     expect(find.textContaining('TransVista'), findsNothing);
-    expect(find.text('New here? Try a demo payment'), findsOneWidget);
   });
 
   testWidgets('tapping a business explains how to pay it', (tester) async {
@@ -62,7 +53,6 @@ void main() {
   testWidgets('says plainly when no business is listed yet', (tester) async {
     await _show(tester, () async => []);
     expect(find.text('No businesses listed yet'), findsOneWidget);
-    expect(find.text('Scan code'), findsOneWidget);
   });
 
   testWidgets('offers a retry when the list cannot load', (tester) async {

@@ -7,9 +7,19 @@ import '../../../core/widgets/primary_button.dart';
 
 /// Full-screen camera that returns the first QR code it reads.
 class QrScannerScreen extends StatefulWidget {
+  /// Returned when they'd rather type a code.
+  static const typeInstead = 'type-instead';
+
   final String hint;
 
-  const QrScannerScreen({super.key, this.hint = "Point the camera at the business's KwanPay QR code"});
+  /// Offers "Type a code instead", which returns [typeInstead].
+  final bool canType;
+
+  const QrScannerScreen({
+    super.key,
+    this.hint = "Point the camera at the business's KwanPay QR code",
+    this.canType = false,
+  });
 
   @override
   State<QrScannerScreen> createState() => _QrScannerScreenState();
@@ -22,7 +32,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(title: const Text('Scan QR code')),
+      appBar: AppBar(title: const Text('Scan to pay')),
+      bottomNavigationBar: !widget.canType
+          ? null
+          : SafeArea(
+              child: TextButton(
+                onPressed: () => Navigator.pop(context, QrScannerScreen.typeInstead),
+                style: TextButton.styleFrom(minimumSize: const Size.fromHeight(64), foregroundColor: Colors.white),
+                child: const Text('Type a code instead', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              ),
+            ),
       body: Stack(
         children: [
           MobileScanner(
@@ -84,9 +103,9 @@ class ScannerProblem extends StatelessWidget {
               Text(
                 denied
                     ? 'Allow the camera for KwanPay in your phone settings, then try again. '
-                        'You can also go back and type the tag or code.'
+                          'You can also go back and type the tag or code.'
                     : 'Close other apps that use the camera and try again. '
-                        'You can also go back and type the tag or code.',
+                          'You can also go back and type the tag or code.',
                 textAlign: TextAlign.center,
                 style: AppTextStyles.body.copyWith(color: Colors.white70),
               ),

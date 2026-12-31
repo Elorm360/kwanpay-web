@@ -47,16 +47,8 @@ Future<bool> showReceiveMenu(BuildContext context, WidgetRef ref) => showRoadOpt
       subtitle: 'To try KwanPay out',
       onTap: () => _open(context, const AddFundsScreen()),
     ),
-    const RoadOption(
-      icon: Icons.phone_android_rounded,
-      title: 'Mobile Money',
-      subtitle: 'MTN, Telecel or AirtelTigo',
-    ),
-    const RoadOption(
-      icon: Icons.account_balance_outlined,
-      title: 'Bank transfer',
-      subtitle: 'From a bank account',
-    ),
+    const RoadOption(icon: Icons.phone_android_rounded, title: 'Mobile Money', subtitle: 'MTN, Telecel or AirtelTigo'),
+    const RoadOption(icon: Icons.account_balance_outlined, title: 'Bank transfer', subtitle: 'From a bank account'),
   ],
 );
 
@@ -72,22 +64,12 @@ Future<bool> showSendMenu(BuildContext context) => showRoadOptions(
       subtitle: 'To anyone on KwanPay',
       onTap: () => _open(context, const SendScreen()),
     ),
-    RoadOption(
-      icon: Icons.qr_code_scanner_rounded,
-      title: 'Scan a QR code',
-      subtitle: 'A person or a business',
-      onTap: () => scanToPay(context),
-    ),
     const RoadOption(
       icon: Icons.phone_android_rounded,
       title: 'Mobile Money',
       subtitle: 'They get cedis on their phone',
     ),
-    const RoadOption(
-      icon: Icons.account_balance_outlined,
-      title: 'Bank account',
-      subtitle: 'It arrives in their bank',
-    ),
+    const RoadOption(icon: Icons.account_balance_outlined, title: 'Bank account', subtitle: 'It arrives in their bank'),
     const RoadOption(
       icon: Icons.account_balance_wallet_outlined,
       title: 'USDC wallet',
@@ -103,9 +85,9 @@ Future<void> askForMoney(BuildContext context, WidgetRef ref) async {
     tag = await ref.read(myTagProvider.future);
   } catch (_) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Couldn't load your tag. Try again in a moment.")),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text("Couldn't load your tag. Try again in a moment.")));
     return;
   }
   if (!context.mounted) return;
@@ -117,9 +99,13 @@ Future<void> askForMoney(BuildContext context, WidgetRef ref) async {
 Future<void> scanToPay(BuildContext context) async {
   final scanned = await _open<String>(
     context,
-    const QrScannerScreen(hint: 'Point the camera at a KwanPay QR code'),
+    const QrScannerScreen(hint: 'Point the camera at a KwanPay QR code', canType: true),
   );
   if (scanned == null || !context.mounted) return;
+  if (scanned == QrScannerScreen.typeInstead) {
+    await _open(context, const PayRequestScreen());
+    return;
+  }
   final to = Destination.parse(scanned);
   if (to is TagDestination) {
     await _open(context, SendScreen(tag: to.tag, amount: to.amount));
