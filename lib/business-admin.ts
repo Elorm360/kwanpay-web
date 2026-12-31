@@ -27,7 +27,7 @@ export type AdminBusiness = {
   review_note: string | null;
   reviewed_at: string | null;
   stellar_receiving_key: string | null;
-  receiving_key_source: "provided" | "kwanpay" | null;
+  receiving_key_source: "provided" | "kwanpay" | "owner" | null;
   created_at: string;
   paid_requests: number;
 };

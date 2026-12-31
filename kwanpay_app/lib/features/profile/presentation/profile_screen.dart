@@ -87,9 +87,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final kyc = ref.watch(kycStatusProvider).valueOrNull;
     final tag = ref.watch(myTagProvider);
-    // Owners have their business on Home.
-    final offerBusiness =
-        ref.watch(myBusinessProvider).valueOrNull == null && ref.watch(accountUseProvider) != AccountUse.business;
+    final business = ref.watch(myBusinessProvider).valueOrNull;
 
     return Scaffold(
       backgroundColor: context.colorPaper,
@@ -175,21 +173,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
 
               // ── Business ────────────────────────────────
-              if (offerBusiness)
-                ProfileSection(
-                  title: "BUSINESS",
-                  children: [
-                    ProfileTile(
-                      icon: Icons.storefront_outlined,
-                      title: "Take payments with KwanPay",
-                      subtitle: "For tours, stays, transport and restaurants",
-                      onTap: () async {
-                        await Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessHomeScreen()));
-                        ref.invalidate(myBusinessProvider);
-                      },
-                    ),
-                  ],
-                ),
+              ProfileSection(
+                title: "BUSINESS",
+                children: [
+                  ProfileTile(
+                    icon: Icons.storefront_outlined,
+                    title: business?.name ?? "Take payments with KwanPay",
+                    subtitle: switch (business?.status) {
+                      null => "For tours, stays, transport and restaurants",
+                      'approved' => "Payments and statements",
+                      'pending' => "In review",
+                      'rejected' => "Not approved",
+                      'suspended' => "Payments paused",
+                      final status => status,
+                    },
+                    onTap: () async {
+                      await Navigator.push(context, MaterialPageRoute(builder: (_) => const BusinessHomeScreen()));
+                      ref.invalidate(myBusinessProvider);
+                    },
+                  ),
+                ],
+              ),
 
               // ── Security ────────────────────────────────
               ProfileSection(

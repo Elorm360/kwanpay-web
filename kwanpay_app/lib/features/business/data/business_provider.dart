@@ -1,24 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'business_models.dart';
 import 'business_service.dart';
 
 final businessServiceProvider = Provider<BusinessService>((ref) => BusinessService());
 
-/// The business this person registered, or null.
-final myBusinessProvider = FutureProvider.autoDispose<OwnedBusiness?>(
-  (ref) => ref.watch(businessServiceProvider).myBusiness(),
-);
-
-/// What someone said they use KwanPay for. It only decides which Home they
-/// see first; it gives no rights.
-enum AccountUse { travel, business }
-
-final accountUseProvider = Provider.autoDispose<AccountUse?>(
-  (ref) => AccountUse.values.asNameMap()[Supabase.instance.client.auth.currentUser?.userMetadata?['account_use']],
-);
-
-/// Kept with the account, so it follows them to a new phone.
-Future<void> saveAccountUse(AccountUse use) =>
-    Supabase.instance.client.auth.updateUser(UserAttributes(data: {'account_use': use.name}));
+/// The business this person registered, or null. The first look after it is
+/// approved also gets it ready to take payments, so Ask for payment simply
+/// appears on Home.
+final myBusinessProvider = FutureProvider.autoDispose<OwnedBusiness?>((ref) async {
+  final service = ref.watch(businessServiceProvider);
+  final business = await service.myBusiness();
+  if (business == null || !business.isApproved || business.canTakePayments) return business;
+  try {
+    await service.openReceivingAccount();
+    return await service.myBusiness();
+  } catch (_) {
+    // Their business page says what went wrong and can try again.
+    return business;
+  }
+});

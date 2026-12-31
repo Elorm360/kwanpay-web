@@ -37,6 +37,10 @@ class TransactionModel {
 
   bool get isPayment => type == TransactionTypes.payment;
 
+  /// A customer paid this person's business: "Customer payment · details".
+  bool get isCustomerPayment =>
+      type == TransactionTypes.receive && (reference ?? '').startsWith('KWP-REQ-');
+
   factory TransactionModel.fromJson(Map<String, dynamic> json) {
     return TransactionModel(
       id: json['id'] ?? '',

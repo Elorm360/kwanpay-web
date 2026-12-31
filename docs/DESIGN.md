@@ -102,7 +102,9 @@ open ring where it lands. The app's money screens use the same idea, in
   the large figure, with the exact USDC under it and "≈" or "at today's
   rate". Without a rate, USDC stands alone. The old
   cedi, dollar and naira balances are hidden, not deleted.
-- **Four tabs:** Home, Trips, Activity, Profile. Paying is a button on Home. A
-  business owner's Home opens on their business, with "My wallet" one tap away.
+- **Four tabs:** Home, Trips, Activity, Profile. Paying is a button on Home.
+- **One wallet, one Home.** Businesses are paid into their owner's wallet. An
+  approved business only adds an Ask for payment button to Home; its payments
+  and statements are under Profile.
 - **Say only what is known.** "It arrived" appears only when the network
   confirms it; otherwise "On its way", with a warning not to send again.
