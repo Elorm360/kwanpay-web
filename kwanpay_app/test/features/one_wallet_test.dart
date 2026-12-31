@@ -92,40 +92,67 @@ void main() {
   }
 
   Future<void> ask(WidgetTester tester, String amount) async {
+    await tester.tap(find.text('Receive'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ask for payment'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, amount);
     await tester.pumpAndSettle();
   }
 
-  testWidgets('only an approved business can ask for payment', (tester) async {
+  const askCustomer = 'Ask for payment';
+
+  Future<void> receive(WidgetTester tester) async {
+    await tester.tap(find.text('Receive'));
+    await tester.pumpAndSettle();
+    expect(find.text('Receive money'), findsOneWidget);
+  }
+
+  testWidgets('Home has Receive and Send, and nothing else to press', (tester) async {
+    await open(tester, business: FakeBusiness('approved'));
+    expect(find.text('Receive'), findsOneWidget);
+    expect(find.text('Send'), findsOneWidget);
+    expect(find.text('Scan to pay'), findsNothing);
+    expect(find.text(askCustomer), findsNothing);
+  });
+
+  testWidgets('only an approved business can ask a customer, inside Receive', (tester) async {
     for (final status in [null, 'pending', 'rejected', 'suspended']) {
       await open(tester, business: FakeBusiness(status));
-      expect(find.text('Scan to pay'), findsOneWidget, reason: '$status');
-      expect(find.text('Ask for payment'), findsNothing, reason: '$status');
+      await receive(tester);
+      expect(find.text(askCustomer), findsNothing, reason: '$status');
       await tester.pumpWidget(const SizedBox());
     }
     await open(tester, business: FakeBusiness('approved'));
-    expect(find.text('Scan to pay'), findsOneWidget);
-    expect(find.text('Receive'), findsOneWidget);
-    expect(find.text('Send'), findsOneWidget);
-    expect(find.text('Ask for payment'), findsOneWidget);
+    await receive(tester);
+    expect(find.text(askCustomer), findsOneWidget);
+    expect(find.text('A QR code for your customers'), findsOneWidget);
   });
 
   testWidgets('a newly approved business is made ready on its own', (tester) async {
     final service = await open(tester, business: FakeBusiness('approved', ready: false));
     expect(service.ready, isTrue);
-    expect(find.text('Ask for payment'), findsOneWidget);
+    await receive(tester);
+    expect(find.text(askCustomer), findsOneWidget);
   });
 
-  testWidgets('if that fails, Home still works', (tester) async {
+  testWidgets('if that fails, Receive still works', (tester) async {
     await open(tester, business: FakeBusiness('approved', ready: false, opens: false));
-    expect(find.text('Scan to pay'), findsOneWidget);
-    expect(find.text('Ask for payment'), findsNothing);
+    await receive(tester);
+    expect(find.text('My tag and QR code'), findsOneWidget);
+    expect(find.text(askCustomer), findsNothing);
   });
 
-  testWidgets('Home fits with very large text', (tester) async {
+  testWidgets('Home and its menus fit with very large text', (tester) async {
     await open(tester, business: FakeBusiness('approved'), textScale: 2);
+    await receive(tester);
+    await tester.binding.handlePopRoute(); // the menu fills the screen
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Send'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('Send money'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
