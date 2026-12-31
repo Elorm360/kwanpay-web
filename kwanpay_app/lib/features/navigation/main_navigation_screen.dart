@@ -7,35 +7,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/test_dollars_provider.dart';
 import '../../core/providers/wallet_dashboard_provider.dart';
 import '../../core/services/people_service.dart';
+import '../business/data/business_provider.dart';
 import '../home/presentation/activity_screen.dart';
-import '../home/presentation/home_screen.dart';
 import '../home/widgets/premium_bottom_nav.dart';
 import '../notifications/notifications_provider.dart';
 import '../notifications/notifications_screen.dart';
 import '../notifications/push_service.dart';
-import '../pay/presentation/pay_screen.dart';
 import '../profile/presentation/profile_screen.dart';
+import '../trips/trips_screen.dart';
+import 'home_tab.dart';
 import '../../core/widgets/road_sheet.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
 
   @override
-  ConsumerState<MainNavigationScreen> createState() =>
-      _MainNavigationScreenState();
+  ConsumerState<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState
-    extends ConsumerState<MainNavigationScreen> {
-
+class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
   int currentIndex = 0;
 
-  final List<Widget> pages = [
-    const HomeScreen(),
-    const PayScreen(),
-    const ActivityScreen(),
-    const ProfileScreen(),
-  ];
+  final List<Widget> pages = [const HomeTab(), const TripsScreen(), const ActivityScreen(), const ProfileScreen()];
 
   final _push = PushService.instance;
   final _subscriptions = <StreamSubscription<void>>[];
@@ -80,6 +73,7 @@ class _MainNavigationScreenState
     ref.invalidate(notificationsProvider);
     ref.invalidate(testDollarsProvider);
     ref.invalidate(moneyRequestsProvider);
+    ref.invalidate(myBusinessProvider);
     ref.read(walletDashboardProvider.notifier).refresh();
   }
 
@@ -95,19 +89,18 @@ class _MainNavigationScreenState
     // The phone couldn't show it: say it inside the app instead.
     final title = message.notification?.title ?? '';
     if (!mounted || title.isEmpty) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(title),
-      action: SnackBarAction(label: 'See', onPressed: _openNotifications),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(title),
+        action: SnackBarAction(label: 'See', onPressed: _openNotifications),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: currentIndex,
-        children: pages,
-      ),
+      body: IndexedStack(index: currentIndex, children: pages),
       bottomNavigationBar: PremiumBottomNav(
         selectedIndex: currentIndex,
         onTap: (index) {
@@ -115,7 +108,10 @@ class _MainNavigationScreenState
             currentIndex = index;
           });
 
-          if (index == 0) ref.invalidate(notificationsProvider);
+          if (index == 0) {
+            ref.invalidate(notificationsProvider);
+            ref.invalidate(myBusinessProvider);
+          }
           if (index == 0 || index == 2) {
             ref.read(walletDashboardProvider.notifier).refresh();
           }

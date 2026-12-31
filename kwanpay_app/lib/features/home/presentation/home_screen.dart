@@ -19,14 +19,18 @@ import '../../people/choose_tag_screen.dart';
 import '../../people/requests_screen.dart';
 import '../../receive/receive_screen.dart';
 import '../../send/presentation/send_screen.dart';
+import '../widgets/demo_payment_card.dart';
 import '../widgets/money_menus.dart';
 import '../widgets/no_activity.dart';
 import '../widgets/road_activity.dart';
 import 'add_funds_screen.dart';
 
-/// Who you are, what you have, then the two things you can do with it.
+/// Who you are, what you have, then what you can do with it.
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  /// Business owners switch between their business and this wallet.
+  final Widget? sides;
+
+  const HomeScreen({super.key, this.sides});
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -60,6 +64,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .toList();
     final people = ref.watch(recentPeopleProvider).valueOrNull ?? const <Person>[];
     final transactions = dashboard.transactions;
+    // Once there's money to try it with, until the first payment.
+    final canTryDemo =
+        !dashboard.loading &&
+        dashboard.error == null &&
+        (ref.watch(testDollarsProvider).valueOrNull ?? 0) > 0 &&
+        !transactions.any((t) => t.isPayment);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -71,20 +81,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onRefresh: _refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-            padding: EdgeInsets.fromLTRB(
-              20,
-              MediaQuery.paddingOf(context).top + AppSpacing.sm,
-              20,
-              AppSpacing.xl,
-            ),
+            padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + AppSpacing.sm, 20, AppSpacing.xl),
             children: [
               Row(
                 children: [
-                  Expanded(child: _Me(name: dashboard.profile?.fullName ?? '', onTap: _go)),
+                  Expanded(
+                    child: _Me(name: dashboard.profile?.fullName ?? '', onTap: _go),
+                  ),
                   const NotificationBell(),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
+              if (widget.sides != null) ...[widget.sides!, const SizedBox(height: AppSpacing.md)],
               _Balance(
                 hidden: _hidden,
                 onToggle: () => setState(() => _hidden = !_hidden),
@@ -92,6 +100,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(height: 20),
               _Actions(
+                onPay: () async {
+                  await scanToPay(context);
+                  if (mounted) await _refresh();
+                },
                 onReceive: () => _menu(showReceiveMenu(context, ref)),
                 onSend: () => _menu(showSendMenu(context)),
               ),
@@ -100,6 +112,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (canTryDemo) ...[DemoPaymentCard(onDone: _refresh), const SizedBox(height: AppSpacing.lg)],
                     for (final request in waiting.take(2)) ...[
                       RequestCard(request: request),
                       const SizedBox(height: AppSpacing.sm),
@@ -113,7 +126,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       if (waiting.isNotEmpty) const SizedBox(height: AppSpacing.md),
                       const Text('Send again', style: AppTextStyles.title),
                       const SizedBox(height: AppSpacing.sm),
-                      _People(people: people, onPick: (tag) => _go(SendScreen(tag: tag))),
+                      _People(
+                        people: people,
+                        onPick: (tag) => _go(SendScreen(tag: tag)),
+                      ),
                       const SizedBox(height: AppSpacing.md),
                     ],
                     if (transactions.isEmpty)
@@ -123,10 +139,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onRetry: () => ref.read(walletDashboardProvider.notifier).refresh(),
                       )
                     else
-                      RoadActivity(
-                        title: 'Recent activity',
-                        transactions: transactions.take(5).toList(),
-                      ),
+                      RoadActivity(title: 'Recent activity', transactions: transactions.take(5).toList()),
                   ],
                 ),
               ),
@@ -224,6 +237,7 @@ class _Balance extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final balance = ref.watch(testDollarsProvider);
     final soft = AppTextStyles.body.copyWith(color: Colors.white70);
+    final unit = AppTextStyles.title.copyWith(color: Colors.white70, fontSize: 20, fontWeight: FontWeight.w600);
     if (!balance.hasValue && balance.hasError) {
       return RoadCard(
         child: Column(
@@ -244,7 +258,7 @@ class _Balance extends ConsumerWidget {
     // No wallet yet means nothing in it. It is made when first needed.
     final noWallet = balance.hasValue && balance.value == null;
     final amount = balance.hasValue ? (balance.value ?? 0.0) : null;
-    final cedis = amount == null ? null : approxCedis(amount, ref.watch(cediRateProvider).valueOrNull);
+    final cedis = amount == null ? null : dollarsToCedis(amount, ref.watch(cediRateProvider).valueOrNull);
     return RoadCard(
       pulse: amount,
       child: Column(
@@ -284,14 +298,17 @@ class _Balance extends ConsumerWidget {
                   ? 'Balance hidden'
                   : amount == null
                   ? 'Loading your balance'
-                  : 'Balance ${amount.toStringAsFixed(2)} USDC',
+                  : cedis == null
+                  ? 'Balance ${amount.toStringAsFixed(2)} USDC'
+                  : 'Balance about ${formatCedis(cedis)}',
               excludeSemantics: true,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
+                  if (cedis != null && !hidden) ...[Text('GH₵', style: unit), const SizedBox(width: 8)],
                   Text(
-                    hidden || amount == null ? '••••' : groupedAmount(amount),
+                    hidden || amount == null ? '••••' : groupedAmount(cedis ?? amount),
                     style: AppTextStyles.headline.copyWith(
                       color: Colors.white,
                       fontSize: 54,
@@ -299,11 +316,10 @@ class _Balance extends ConsumerWidget {
                       letterSpacing: -1.8,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'USDC',
-                    style: AppTextStyles.title.copyWith(color: Colors.white70, fontSize: 20, fontWeight: FontWeight.w600),
-                  ),
+                  if (cedis == null && !hidden && amount != null) ...[
+                    const SizedBox(width: 10),
+                    Text('USDC', style: unit),
+                  ],
                 ],
               ),
             ),
@@ -317,31 +333,43 @@ class _Balance extends ConsumerWidget {
               child: const Text('Get free test money'),
             )
           else
-            Text(hidden ? '' : cedis ?? '', style: soft),
+            Text(
+              hidden || cedis == null || amount == null ? '' : "${groupedAmount(amount)} USDC at today's rate",
+              style: soft,
+            ),
         ],
       ),
     );
   }
 }
 
-/// Receive and Send, below the card. One above the other with large text.
+/// Scan to pay, then Receive and Send. All one above the other with large
+/// text.
 class _Actions extends StatelessWidget {
+  final VoidCallback onPay;
   final VoidCallback onReceive;
   final VoidCallback onSend;
-  const _Actions({required this.onReceive, required this.onSend});
+  const _Actions({required this.onPay, required this.onReceive, required this.onSend});
 
   @override
   Widget build(BuildContext context) {
+    final pay = _ActionButton(label: 'Scan to pay', icon: Icons.qr_code_scanner_rounded, onTap: onPay, strong: true);
     final receive = _ActionButton(label: 'Receive', icon: Icons.south_west_rounded, onTap: onReceive);
-    final send = _ActionButton(label: 'Send', icon: Icons.north_east_rounded, onTap: onSend, strong: true);
+    final send = _ActionButton(label: 'Send', icon: Icons.north_east_rounded, onTap: onSend);
     if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-      return Column(children: [receive, const SizedBox(height: 12), send]);
+      return Column(children: [pay, const SizedBox(height: 12), receive, const SizedBox(height: 12), send]);
     }
-    return Row(
+    return Column(
       children: [
-        Expanded(child: receive),
-        const SizedBox(width: 14),
-        Expanded(child: send),
+        pay,
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(child: receive),
+            const SizedBox(width: 14),
+            Expanded(child: send),
+          ],
+        ),
       ],
     );
   }

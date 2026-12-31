@@ -24,7 +24,7 @@ import '../../../core/widgets/road_card.dart';
 /// recoverable wallet (set up on first use). The server verifies the
 /// payment on Stellar before it counts.
 class PayRequestScreen extends ConsumerStatefulWidget {
-  /// Open the camera straight away (chosen "Scan a code" from Pay).
+  /// Open the camera straight away (scan on arrival).
   final bool startWithScan;
 
   /// A code to look up straight away (a demo payment from the demo café).
@@ -48,7 +48,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
   final _codeController = TextEditingController();
 
   PaymentRequest? _request;
-  bool _looking = false;
+  late bool _looking = widget.initialCode?.isNotEmpty ?? false;
   bool _paying = false;
   String _payingLabel = 'Paying…';
   double? _available;
@@ -89,10 +89,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
   }
 
   Future<void> _scan() async {
-    final scanned = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (_) => const QrScannerScreen()),
-    );
+    final scanned = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => const QrScannerScreen()));
     if (scanned != null) await _lookUp(scanned);
   }
 
@@ -100,6 +97,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
     final key = paymentRequestKey(input);
     if (key == null) {
       setState(() {
+        _looking = false;
         _request = null;
         _error =
             "That isn't a KwanPay payment code. Scan the business's code, or type the code shown under it (it starts with KWP-REQ-).";
@@ -175,44 +173,41 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
       appBar: AppBar(title: const Text('Pay a business')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.xxl,
-          ),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxl),
           children: [
-            PrimaryButton(
-              text: 'Scan QR code',
-              onPressed: () {
-                if (!_looking && !_paying) _scan();
-              },
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Or enter the code shown under the QR code',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textSecondary,
+            if (request == null && _looking)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.xxl),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (request == null) ...[
+              PrimaryButton(
+                text: 'Scan QR code',
+                onPressed: () {
+                  if (!_looking && !_paying) _scan();
+                },
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            KwanTextField(
-              label: 'Payment code (KWP-REQ-…)',
-              icon: Icons.qr_code_2_rounded,
-              controller: _codeController,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton(
-                onPressed: _looking || _paying
-                    ? null
-                    : () => _lookUp(_codeController.text),
-                child: Text(_looking ? 'Looking up…' : 'Find payment'),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'Or enter the code shown under the QR code',
+                style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
               ),
-            ),
+              const SizedBox(height: AppSpacing.sm),
+              KwanTextField(
+                label: 'Payment code (KWP-REQ-…)',
+                icon: Icons.qr_code_2_rounded,
+                controller: _codeController,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton(
+                  onPressed: _looking || _paying ? null : () => _lookUp(_codeController.text),
+                  child: const Text('Find payment'),
+                ),
+              ),
+            ],
             if (request != null) ...[
-              const SizedBox(height: AppSpacing.xl),
               _RequestCard(request: request, cediRate: ref.watch(cediRateProvider).valueOrNull),
               const SizedBox(height: AppSpacing.lg),
               if (request.canPay)
@@ -220,12 +215,7 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
                   ignoring: _paying,
                   child: Opacity(
                     opacity: _paying ? 0.6 : 1,
-                    child: PrimaryButton(
-                      text: _paying
-                          ? _payingLabel
-                          : 'Pay ${displayAmount(request.amount, request.assetCode)}',
-                      onPressed: _pay,
-                    ),
+                    child: PrimaryButton(text: _paying ? _payingLabel : 'Pay ${_usdc(request)}', onPressed: _pay),
                   ),
                 )
               else
@@ -235,19 +225,15 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
                       : !request.businessActive
                       ? 'This business is not taking payments right now.'
                       : 'This payment request is ${request.status}. Ask the business for a new code.',
-                  style: AppTextStyles.body.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
                 ),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _available == null
-                    ? 'Paid in test dollars. KwanPay covers the fee and confirms the payment before it shows as paid.'
-                    : 'Test dollars available: USDC ${_available!.toStringAsFixed(2)}${_cedisNote(_available!)}. KwanPay covers the fee and confirms the payment before it shows as paid.',
+                    ? 'Paid with test money. KwanPay covers the fee and confirms the payment before it shows as paid.'
+                    : 'You have ${_available!.toStringAsFixed(2)} USDC${_cedisNote(_available!)} of test money. KwanPay covers the fee and confirms the payment before it shows as paid.',
                 textAlign: TextAlign.center,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
               ),
               Align(
                 child: TextButton(
@@ -255,16 +241,23 @@ class _PayRequestScreenState extends ConsumerState<PayRequestScreen> {
                     context,
                     MaterialPageRoute(builder: (_) => const AddFundsScreen()),
                   ).then((_) => _loadAvailable()),
-                  child: const Text('Get test dollars'),
+                  child: const Text('Get test money'),
                 ),
               ),
+              if (!request.canPay)
+                Align(
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      _request = null;
+                      _codeController.clear();
+                    }),
+                    child: const Text('Try another code'),
+                  ),
+                ),
             ],
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.md),
-              Text(
-                _error!,
-                style: AppTextStyles.body.copyWith(color: AppColors.error),
-              ),
+              Text(_error!, style: AppTextStyles.body.copyWith(color: AppColors.error)),
             ],
           ],
         ),
@@ -285,48 +278,29 @@ class _RequestCard extends StatelessWidget {
       request.businessCity,
       request.businessCountry,
     ].whereType<String>().where((s) => s.isNotEmpty).join(', ');
+    final cedis = displayCurrency(request.assetCode) == 'USDC' ? roundCedis(request.amount, cediRate) : null;
     return RoadCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            request.businessName,
-            style: AppTextStyles.title.copyWith(color: Colors.white),
-          ),
-          if (place.isNotEmpty)
-            Text(
-              place,
-              style: AppTextStyles.caption.copyWith(color: Colors.white70),
-            ),
+          Text(request.businessName, style: AppTextStyles.title.copyWith(color: Colors.white)),
+          if (place.isNotEmpty) Text(place, style: AppTextStyles.caption.copyWith(color: Colors.white70)),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            displayAmount(request.amount, request.assetCode),
-            style: AppTextStyles.headline.copyWith(color: Colors.white),
-          ),
-          if (displayCurrency(request.assetCode) == 'USDC' && aboutCedis(request.amount, cediRate) != null)
-            Text(
-              "That is ${aboutCedis(request.amount, cediRate)} at today's rate",
-              style: AppTextStyles.body.copyWith(color: Colors.white70),
-            ),
+          Text(cedis ?? _usdc(request), style: AppTextStyles.headline.copyWith(color: Colors.white)),
+          if (cedis != null)
+            Text("${_usdc(request)} at today's rate", style: AppTextStyles.body.copyWith(color: Colors.white70)),
           if (request.description != null) ...[
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              request.description!,
-              style: AppTextStyles.body.copyWith(color: Colors.white),
-            ),
+            Text(request.description!, style: AppTextStyles.body.copyWith(color: Colors.white)),
           ],
           if (request.bookingReference != null)
-            Text(
-              'Booking ${request.bookingReference}',
-              style: AppTextStyles.caption.copyWith(color: Colors.white70),
-            ),
+            Text('Booking ${request.bookingReference}', style: AppTextStyles.caption.copyWith(color: Colors.white70)),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            request.reference,
-            style: AppTextStyles.caption.copyWith(color: Colors.white54),
-          ),
+          Text(request.reference, style: AppTextStyles.caption.copyWith(color: Colors.white54)),
         ],
       ),
     );
   }
 }
+
+String _usdc(PaymentRequest request) => '${request.amount.toStringAsFixed(2)} ${displayCurrency(request.assetCode)}';

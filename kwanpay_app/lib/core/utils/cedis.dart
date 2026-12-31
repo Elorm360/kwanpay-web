@@ -1,8 +1,8 @@
-// Cedi amounts shown beside dollars, for people in Ghana.
+// Cedi amounts, for people in Ghana.
 //
-// KwanPay's money is digital dollars (USDC); cedi figures are estimates at
-// the day's rate, always shown with "≈" or "about", never as the amount
-// that moves.
+// KwanPay's money is digital dollars (USDC). People in Ghana think in cedis,
+// so cedis are the large figure, always with the exact dollars beside them
+// and "≈", "about" or "at today's rate", because the rate changes daily.
 
 /// Dollars to cedis at [cedisPerDollar], or null when there is no rate.
 double? dollarsToCedis(double dollars, double? cedisPerDollar) {
@@ -29,6 +29,19 @@ String? aboutCedis(double dollars, double? cedisPerDollar) {
   final cedis = dollarsToCedis(dollars, cedisPerDollar);
   if (cedis == null) return null;
   return 'about GH₵ ${_grouped(cedis, decimals: 0)}';
+}
+
+/// "≈ GH₵ 500" for lists. Whole cedis, because dollars only keep cents and
+/// GH₵ 500 would otherwise come back as GH₵ 500.04.
+String? roundCedis(double dollars, double? cedisPerDollar) {
+  final cedis = dollarsToCedis(dollars, cedisPerDollar);
+  return cedis == null ? null : '≈ GH₵ ${_grouped(cedis, decimals: 0)}';
+}
+
+/// What someone typed in cedis, as dollars and cents.
+double? cedisToDollars(double cedis, double? cedisPerDollar) {
+  if (dollarsToCedis(1, cedisPerDollar) == null) return null;
+  return (cedis / cedisPerDollar! * 100).round() / 100;
 }
 
 String _grouped(double value, {int decimals = 2}) {

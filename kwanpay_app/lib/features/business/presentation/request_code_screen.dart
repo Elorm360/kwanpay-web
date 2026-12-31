@@ -1,34 +1,38 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/providers/cedi_rate_provider.dart';
 import '../../../core/services/stellar/stellar_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/cedis.dart';
 import '../../../core/utils/money_error.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../data/business_models.dart';
-import '../data/business_service.dart';
+import '../data/business_provider.dart';
 import '../../../core/widgets/road_sheet.dart';
 
 /// One payment code: shown big for the traveler to scan, checked every few
 /// seconds while it's waiting, and marked Paid once KwanPay has verified it.
-class RequestCodeScreen extends StatefulWidget {
+class RequestCodeScreen extends ConsumerStatefulWidget {
   final BusinessPaymentRequest request;
   final String businessName;
+  final bool inCedis;
 
-  const RequestCodeScreen({super.key, required this.request, required this.businessName});
+  const RequestCodeScreen({super.key, required this.request, required this.businessName, this.inCedis = false});
 
   @override
-  State<RequestCodeScreen> createState() => _RequestCodeScreenState();
+  ConsumerState<RequestCodeScreen> createState() => _RequestCodeScreenState();
 }
 
-class _RequestCodeScreenState extends State<RequestCodeScreen> {
-  final _service = BusinessService();
+class _RequestCodeScreenState extends ConsumerState<RequestCodeScreen> {
+  late final _service = ref.read(businessServiceProvider);
   late BusinessPaymentRequest _request = widget.request;
   Timer? _poll;
   bool _checking = false;
@@ -112,30 +116,34 @@ class _RequestCodeScreenState extends State<RequestCodeScreen> {
       context,
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => _FullScreenCode(request: _request, businessName: widget.businessName),
+        builder: (_) => _FullScreenCode(request: _request, businessName: widget.businessName, cedis: _cedis),
       ),
     );
   }
 
-  String _time(DateTime t) =>
-      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  String? get _cedis => widget.inCedis ? roundCedis(_request.amount, ref.read(cediRateProvider).valueOrNull) : null;
+
+  String _time(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     final state = _request.state;
+    if (widget.inCedis) ref.watch(cediRateProvider);
+    final cedis = _cedis;
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        title: const Text('Payment code'),
-      ),
+      appBar: AppBar(backgroundColor: AppColors.surface, elevation: 0, title: const Text('Payment code')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxl),
         children: [
           Text('${widget.businessName} asks for', style: AppTextStyles.caption),
           const SizedBox(height: 2),
-          Text('USDC ${_request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
+          Text(cedis ?? '${_request.amount.toStringAsFixed(2)} USDC', style: AppTextStyles.headline),
+          if (cedis != null)
+            Text(
+              '${_request.amount.toStringAsFixed(2)} USDC',
+              style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+            ),
           if (_request.description != null) Text(_request.description!, style: AppTextStyles.body),
           if (_request.bookingReference != null)
             Text(
@@ -268,10 +276,7 @@ class _Paid extends StatelessWidget {
           PrimaryButton(text: 'Done', onPressed: onDone),
           if (hash != null)
             TextButton.icon(
-              onPressed: () => launchUrl(
-                Uri.parse(stellarExplorerUrl(hash)),
-                mode: LaunchMode.externalApplication,
-              ),
+              onPressed: () => launchUrl(Uri.parse(stellarExplorerUrl(hash)), mode: LaunchMode.externalApplication),
               icon: const Icon(Icons.open_in_new_rounded, size: 18),
               label: const Text('View payment record'),
             ),
@@ -286,11 +291,12 @@ class _Paid extends StatelessWidget {
 class _FullScreenCode extends StatelessWidget {
   final BusinessPaymentRequest request;
   final String businessName;
+  final String? cedis;
 
-  const _FullScreenCode({required this.request, required this.businessName});
+  const _FullScreenCode({required this.request, required this.businessName, this.cedis});
 
   /// Room for the name, amount, description and caption around the code.
-  static const _textSpace = 200.0;
+  static const _textSpace = 224.0;
 
   @override
   Widget build(BuildContext context) {
@@ -315,9 +321,9 @@ class _FullScreenCode extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(businessName, style: AppTextStyles.title),
-                      Text('USDC ${request.amount.toStringAsFixed(2)}', style: AppTextStyles.headline),
-                      if (request.description != null)
-                        Text(request.description!, style: AppTextStyles.body),
+                      Text(cedis ?? '${request.amount.toStringAsFixed(2)} USDC', style: AppTextStyles.headline),
+                      if (cedis != null) Text('${request.amount.toStringAsFixed(2)} USDC', style: AppTextStyles.body),
+                      if (request.description != null) Text(request.description!, style: AppTextStyles.body),
                       const SizedBox(height: AppSpacing.md),
                       QrImageView(data: request.paymentUri, size: qrSize),
                       const SizedBox(height: AppSpacing.md),

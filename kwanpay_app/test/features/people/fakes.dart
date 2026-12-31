@@ -25,12 +25,8 @@ class FakePeople implements PeopleService {
   final asked = <(String, double, String?)>[];
   final closed = <String>[];
 
-  FakePeople({
-    this.tag = 'ama',
-    this.known = const [lily],
-    this.waiting = const [],
-    List<Object>? answers,
-  }) : answers = answers ?? [SendResult.sent];
+  FakePeople({this.tag = 'ama', this.known = const [lily], this.waiting = const [], List<Object>? answers})
+    : answers = answers ?? [SendResult.sent];
 
   @override
   Future<String?> myTag() async => tag;
@@ -48,8 +44,7 @@ class FakePeople implements PeopleService {
   Future<List<MoneyRequest>> requests() async => waiting.where((r) => !closed.contains(r.id)).toList();
 
   @override
-  Future<void> ask({required String tag, required double amount, String? note}) async =>
-      asked.add((tag, amount, note));
+  Future<void> ask({required String tag, required double amount, String? note}) async => asked.add((tag, amount, note));
 
   @override
   Future<void> closeRequest(String id) async => closed.add(id);
@@ -86,6 +81,7 @@ Widget app(
   FakePeople? people,
   Future<double?> Function()? balance,
   List<TransactionModel> transactions = const [],
+  List<Override> overrides = const [],
 }) => ProviderScope(
   overrides: [
     peopleServiceProvider.overrideWithValue(people ?? FakePeople()),
@@ -93,6 +89,7 @@ Widget app(
     cediRateProvider.overrideWith((ref) async => 12.0),
     notificationsProvider.overrideWith((ref) async => []),
     walletDashboardProvider.overrideWith((ref) => FakeDashboard(transactions)),
+    ...overrides,
   ],
   child: MaterialApp(theme: AppTheme.lightTheme, debugShowCheckedModeBanner: false, home: home),
 );
@@ -118,4 +115,17 @@ MoneyRequest request({bool incoming = true, String status = 'open'}) => MoneyReq
   note: 'Lunch',
   status: status,
   createdAt: DateTime.now(),
+);
+
+TransactionModel payment() => TransactionModel(
+  id: 'pay',
+  type: 'Payment',
+  amount: 5,
+  currency: 'USDC',
+  status: 'Completed',
+  description: 'KwanPay Demo Café · Coffee',
+  createdAt: DateTime.now(),
+  reference: 'KWP-TXN-3',
+  provider: 'stellar_testnet',
+  providerReference: 'b' * 64,
 );

@@ -1,31 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app_links.dart';
+import '../../../core/providers/cedi_rate_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/cedis.dart';
 import '../../../core/utils/money_error.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../notifications/notification_bell.dart';
 import '../../statements/statement_screen.dart';
 import '../../statements/statement_service.dart';
 import '../data/business_models.dart';
-import '../data/business_service.dart';
+import '../data/business_provider.dart';
 import 'new_request_screen.dart';
 import 'request_code_screen.dart';
 import '../../../core/widgets/road_card.dart';
 
 /// The business side of the app: what an owner sees, from "in review" to
 /// taking payments. Registration and approval stay on the website.
-class BusinessHomeScreen extends StatefulWidget {
-  const BusinessHomeScreen({super.key});
+class BusinessHomeScreen extends ConsumerStatefulWidget {
+  /// Set when this is the owner's Home tab: the switch to their own wallet.
+  final Widget? sides;
+
+  /// For someone who picked "business" by mistake.
+  final VoidCallback? onNotABusiness;
+
+  const BusinessHomeScreen({super.key, this.sides, this.onNotABusiness});
 
   @override
-  State<BusinessHomeScreen> createState() => _BusinessHomeScreenState();
+  ConsumerState<BusinessHomeScreen> createState() => _BusinessHomeScreenState();
 }
 
-class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
-  final _service = BusinessService();
+class _BusinessHomeScreenState extends ConsumerState<BusinessHomeScreen> {
+  late final _service = ref.read(businessServiceProvider);
 
   OwnedBusiness? _business;
   List<BusinessPaymentRequest> _requests = const [];
@@ -78,7 +88,9 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
     if (business == null) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => NewRequestScreen(businessName: business.name)),
+      MaterialPageRoute(
+        builder: (_) => NewRequestScreen(businessName: business.name, inCedis: business.country == 'GH'),
+      ),
     );
     await _load();
   }
@@ -102,7 +114,8 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => RequestCodeScreen(request: request, businessName: business.name),
+        builder: (_) =>
+            RequestCodeScreen(request: request, businessName: business.name, inCedis: business.country == 'GH'),
       ),
     );
     await _load();
@@ -111,30 +124,50 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final business = _business;
+    final sides = widget.sides;
+    // As the Home tab it stays open, so look again whenever Home does.
+    ref.listen(myBusinessProvider, (before, next) {
+      if ((before?.hasValue ?? false) && !next.isLoading && !_loading) _load();
+    });
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        elevation: 0,
-        title: Text(business?.name ?? 'Your business'),
-      ),
+      appBar: sides != null
+          ? null
+          : AppBar(backgroundColor: AppColors.surface, elevation: 0, title: Text(business?.name ?? 'Your business')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            sides == null ? AppSpacing.md : MediaQuery.paddingOf(context).top + AppSpacing.sm,
+            20,
             AppSpacing.xxl,
           ),
           children: [
+            if (sides != null) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      business?.name ?? 'Your business',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.title.copyWith(fontSize: 22),
+                    ),
+                  ),
+                  const NotificationBell(),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              sides,
+              const SizedBox(height: AppSpacing.md),
+            ],
             if (_loading && business == null)
               _Message(
                 icon: Icons.storefront_outlined,
                 title: _settingUp ? "You're approved!" : 'Loading your business…',
-                body: _settingUp
-                    ? 'Getting your account ready to receive payments. This takes a few seconds.'
-                    : null,
+                body: _settingUp ? 'Getting your account ready to receive payments. This takes a few seconds.' : null,
                 busy: true,
               )
             else if (_error != null && business == null)
@@ -145,7 +178,7 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
                 action: OutlinedButton(onPressed: _load, child: const Text('Try again')),
               )
             else if (business == null)
-              const _NotRegistered()
+              _NotRegistered(onNotABusiness: widget.onNotABusiness)
             else if (business.isPending)
               _InReview(onCheck: _load, checking: _loading)
             else if (business.status == 'rejected')
@@ -184,28 +217,17 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
   }
 
   List<Widget> _dashboard(OwnedBusiness business) {
+    final rate = business.country == 'GH' ? ref.watch(cediRateProvider).valueOrNull : null;
     final today = TodaySummary.from(_requests);
-    final visible = _filter == null
-        ? _requests
-        : _requests.where((r) => r.state == _filter).toList();
+    final visible = _filter == null ? _requests : _requests.where((r) => r.state == _filter).toList();
     return [
-      Row(
-        children: [
-          const Icon(Icons.verified_rounded, color: AppColors.success, size: 18),
-          const SizedBox(width: 6),
-          Text('Approved', style: AppTextStyles.caption.copyWith(color: AppColors.success, fontWeight: FontWeight.w700)),
-          const SizedBox(width: AppSpacing.sm),
-          const _TestBadge(),
-        ],
-      ),
-      const SizedBox(height: AppSpacing.md),
-      _TodayCard(summary: today),
+      _TodayCard(summary: today, rate: rate),
       const SizedBox(height: AppSpacing.lg),
-      PrimaryButton(text: 'New payment code', onPressed: _newRequest),
+      PrimaryButton(text: 'Ask for payment', onPressed: _newRequest),
       const SizedBox(height: AppSpacing.xl),
       Row(
         children: [
-          Expanded(child: Text('Payment history', style: AppTextStyles.title)),
+          Expanded(child: Text('Payments', style: AppTextStyles.title)),
           TextButton.icon(
             onPressed: () => _statements(business),
             icon: const Icon(Icons.description_outlined, size: 18),
@@ -214,25 +236,24 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
         ],
       ),
       const SizedBox(height: AppSpacing.sm),
-      Wrap(
-        spacing: AppSpacing.sm,
-        children: [
-          for (final f in const [null, RequestState.paid, RequestState.waiting])
-            ChoiceChip(
-              label: Text(f == null ? 'All' : f.label),
-              selected: _filter == f,
-              onSelected: (_) => setState(() => _filter = f),
-            ),
-        ],
-      ),
+      if (_requests.length > 5)
+        Wrap(
+          spacing: AppSpacing.sm,
+          children: [
+            for (final f in const [null, RequestState.paid, RequestState.waiting])
+              ChoiceChip(
+                label: Text(f == null ? 'All' : f.label),
+                selected: _filter == f,
+                onSelected: (_) => setState(() => _filter = f),
+              ),
+          ],
+        ),
       const SizedBox(height: AppSpacing.md),
       if (visible.isEmpty)
         _Message(
           icon: Icons.inbox_outlined,
           title: _requests.isEmpty ? 'No payments yet' : 'Nothing here',
-          body: _requests.isEmpty
-              ? 'Tap New payment code to ask for your first payment.'
-              : 'No payments match this filter.',
+          body: _requests.isEmpty ? 'Tap Ask for payment to get your first one.' : 'No payments match this filter.',
         )
       else
         Container(
@@ -245,59 +266,62 @@ class _BusinessHomeScreenState extends State<BusinessHomeScreen> {
             children: [
               for (var i = 0; i < visible.length; i++) ...[
                 if (i > 0) const Divider(height: 1, indent: AppSpacing.md, endIndent: AppSpacing.md),
-                _RequestRow(request: visible[i], onTap: () => _open(visible[i])),
+                _RequestRow(request: visible[i], rate: rate, onTap: () => _open(visible[i])),
               ],
             ],
           ),
         ),
       const SizedBox(height: AppSpacing.lg),
       Text(
-        "Payments arrive in your KwanPay business account as digital dollars (USDC), worth one US dollar each. You're in test mode: payments use test money with no real value.",
+        "You're using test money, which has no real value. Payments arrive as digital dollars (USDC); cedis are at today's rate.",
         style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
       ),
     ];
   }
 }
 
-class _TestBadge extends StatelessWidget {
-  const _TestBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Text('Test mode', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w700)),
-    );
-  }
-}
-
 class _TodayCard extends StatelessWidget {
   final TodaySummary summary;
+  final double? rate;
 
-  const _TodayCard({required this.summary});
+  const _TodayCard({required this.summary, this.rate});
 
   @override
   Widget build(BuildContext context) {
+    final cedis = roundCedis(summary.received, rate);
+    final usdc = '${groupedAmount(summary.received)} USDC';
     return RoadCard(
       pulse: summary.received,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Received today', style: AppTextStyles.caption.copyWith(color: Colors.white70)),
-          const SizedBox(height: 4),
-          Text(
-            'USDC ${summary.received.toStringAsFixed(2)}',
-            style: AppTextStyles.headline.copyWith(color: Colors.white),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Received today', style: AppTextStyles.body.copyWith(color: Colors.white70)),
+                const CardPill('Test money'),
+              ],
+            ),
           ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              summary.received == 0 && cedis != null ? 'GH₵ 0' : cedis ?? usdc,
+              style: AppTextStyles.headline.copyWith(color: Colors.white, fontSize: 44, letterSpacing: -1.2),
+            ),
+          ),
+          if (cedis != null) Text(usdc, style: AppTextStyles.body.copyWith(color: Colors.white70)),
           const SizedBox(height: AppSpacing.md),
-          Row(
+          Wrap(
+            spacing: AppSpacing.xl,
+            runSpacing: AppSpacing.sm,
             children: [
               _Figure(label: 'Payments today', value: '${summary.paidCount}'),
-              const SizedBox(width: AppSpacing.xl),
               _Figure(label: 'Waiting to be paid', value: '${summary.waiting}'),
             ],
           ),
@@ -327,9 +351,10 @@ class _Figure extends StatelessWidget {
 
 class _RequestRow extends StatelessWidget {
   final BusinessPaymentRequest request;
+  final double? rate;
   final VoidCallback onTap;
 
-  const _RequestRow({required this.request, required this.onTap});
+  const _RequestRow({required this.request, this.rate, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -353,13 +378,17 @@ class _RequestRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'USDC ${request.amount.toStringAsFixed(2)}${request.bookingReference != null ? ' · ${request.bookingReference}' : ''}',
+                    roundCedis(request.amount, rate) ?? '${request.amount.toStringAsFixed(2)} USDC',
                     style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${request.description ?? 'Payment request'} · $date',
-                    maxLines: 1,
+                    [
+                      ?request.description,
+                      if (request.bookingReference != null) 'Booking ${request.bookingReference}',
+                      date,
+                    ].join(' · '),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                   ),
@@ -384,7 +413,8 @@ class _RequestRow extends StatelessWidget {
 
 /// Not a business yet: what it is, and sign-up on the website.
 class _NotRegistered extends StatelessWidget {
-  const _NotRegistered();
+  final VoidCallback? onNotABusiness;
+  const _NotRegistered({this.onNotABusiness});
 
   @override
   Widget build(BuildContext context) {
@@ -414,15 +444,16 @@ class _NotRegistered extends StatelessWidget {
             ),
           ),
         const SizedBox(height: AppSpacing.lg),
-        PrimaryButton(
-          text: 'Register your business',
-          onPressed: () => AppLinks.open(AppLinks.businessSignUp),
-        ),
+        PrimaryButton(text: 'Register your business', onPressed: () => AppLinks.open(AppLinks.businessSignUp)),
         const SizedBox(height: AppSpacing.sm),
         Text(
           "Sign up takes a few minutes on our website, with the same email. We check every business before it can take payments; once you're approved, come back here.",
           style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
         ),
+        if (onNotABusiness != null)
+          Center(
+            child: TextButton(onPressed: onNotABusiness, child: const Text("I don't run a business")),
+          ),
       ],
     );
   }
@@ -496,10 +527,7 @@ class _InReview extends StatelessWidget {
                 ],
               ),
             ),
-          OutlinedButton(
-            onPressed: checking ? null : onCheck,
-            child: Text(checking ? 'Checking…' : 'Check again'),
-          ),
+          OutlinedButton(onPressed: checking ? null : onCheck, child: Text(checking ? 'Checking…' : 'Check again')),
         ],
       ),
     );

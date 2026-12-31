@@ -49,12 +49,7 @@ void main() {
   }
 
   Widget confirm(FakePeople people, {String? requestId}) => app(
-    ConfirmSendScreen(
-      person: lily,
-      amount: 2.5,
-      requestId: requestId,
-      checkEvery: const Duration(milliseconds: 10),
-    ),
+    ConfirmSendScreen(person: lily, amount: 2.5, requestId: requestId, checkEvery: const Duration(milliseconds: 10)),
     people: people,
   );
 
@@ -101,18 +96,35 @@ void main() {
   });
 
   group('home', () {
-    testWidgets('shows the balance in USDC and cedis, people and activity', (tester) async {
+    testWidgets('shows the balance in cedis with the USDC, people and activity', (tester) async {
       phone(tester);
-      await tester.pumpWidget(app(const HomeScreen(), transactions: [transfer(incoming: true), transfer(incoming: false)]));
+      await tester.pumpWidget(
+        app(const HomeScreen(), transactions: [transfer(incoming: true), transfer(incoming: false)]),
+      );
       await tester.pumpAndSettle();
-      expect(find.text('45.00'), findsOneWidget);
-      expect(find.textContaining('540'), findsOneWidget);
+      expect(find.text('540.00'), findsOneWidget);
+      expect(find.text("45.00 USDC at today's rate"), findsOneWidget);
       expect(find.text('@ama'), findsOneWidget);
       expect(find.text('@lily28'), findsOneWidget);
       expect(find.text('From Kofi Boateng'), findsOneWidget);
-      expect(find.text('+12.50'), findsOneWidget);
+      expect(find.text('+12.50 USDC'), findsOneWidget);
       expect(find.text('To Lily Mensah'), findsOneWidget);
-      expect(find.text('−2.50'), findsOneWidget);
+      expect(find.text('−2.50 USDC'), findsOneWidget);
+    });
+
+    testWidgets('the demo payment is offered until someone has paid', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(app(const HomeScreen(), balance: () async => 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Try your first payment'), findsNothing); // nothing to pay with
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app(const HomeScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('Try your first payment'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app(const HomeScreen(), transactions: [payment()]));
+      await tester.pumpAndSettle();
+      expect(find.text('Try your first payment'), findsNothing);
     });
 
     testWidgets('Send slides up its ways to pay, and a tag goes on to who and how much', (tester) async {
@@ -122,7 +134,6 @@ void main() {
       await tester.tap(find.text('Send'));
       await tester.pumpAndSettle();
       expect(find.text('Where is it going?'), findsOneWidget);
-      expect(find.text('Scan a QR code'), findsOneWidget);
       await tester.tap(find.text('KwanPay tag'));
       await tester.pumpAndSettle();
       expect(find.byType(SendScreen), findsOneWidget);
@@ -407,10 +418,17 @@ void main() {
 
     testWidgets('answered requests have nothing left to press', (tester) async {
       phone(tester);
-      await tester.pumpWidget(app(
-        const RequestsScreen(),
-        people: FakePeople(waiting: [request(status: 'paid'), request(incoming: false, status: 'expired')]),
-      ));
+      await tester.pumpWidget(
+        app(
+          const RequestsScreen(),
+          people: FakePeople(
+            waiting: [
+              request(status: 'paid'),
+              request(incoming: false, status: 'expired'),
+            ],
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(FilledButton), findsNothing);
       expect(find.byType(TextButton), findsNothing);

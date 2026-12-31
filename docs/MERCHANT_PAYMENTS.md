@@ -123,7 +123,7 @@ Money or bank accounts, refunds, and signed SEP-7 URIs.
 | Business sign-in, registration, status, receiving setup, payment requests with QR, live status, recent requests | Website `/business/portal` (`components/business/*`) |
 | Approve, reject (with reason), suspend, restore | Website `/admin/businesses` (operators and up) |
 | Receiving wallet: DFNS wallet opened on Stellar with a USDC trustline, reserves sponsored by KwanPay | `dfns-wallet` `ensure-business-wallet`, run by the owner's session once approved |
-| Scan a QR or type a `KWP-REQ-` code, see business and amount, pay | App: Pay tab, "Scan to pay a business" |
+| Scan a QR or type a `KWP-REQ-` code, see business and amount, pay | App: Home, "Scan to pay" |
 | Pay from the traveler's DFNS wallet, verify on Horizon, mark paid | `dfns-wallet` `pay-request` and `mark_payment_request_paid` (service role only) |
 | Detect a payment from any Stellar wallet (KwanPay or not) | `dfns-wallet` `check-request`, called by the portal every 5 seconds while a request is open; `payment-worker` does the same in the background every minute |
 | Tell people when money moves | Triggers write `notifications`; `payment-worker` sends them to phones through Firebase; the app lists them under the bell |
