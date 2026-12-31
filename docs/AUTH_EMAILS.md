@@ -18,7 +18,7 @@ Supabase dashboard → project **kwanpay - db** → **Authentication** →
   <p style="font-size:16px;line-height:1.6;margin:0 0 16px">Enter this code in the KwanPay app to confirm your email:</p>
   <p style="font-size:34px;font-weight:800;letter-spacing:8px;color:#1E2340;background:#EDEFF0;border-radius:14px;padding:16px 0;text-align:center;margin:0 0 16px">{{ .Token }}</p>
   <p style="font-size:14px;line-height:1.6;color:#6B7280;margin:0 0 24px">The code expires in 1 hour. If you did not create a KwanPay account, you can ignore this email.</p>
-  <p style="font-size:12px;color:#6B7280;margin:0">KwanPay Technologies Ltd.</p>
+  <p style="font-size:12px;color:#6B7280;margin:0">KwanPay</p>
 </div>
 ```
 
@@ -32,7 +32,7 @@ Supabase dashboard → project **kwanpay - db** → **Authentication** →
   <p style="font-size:16px;line-height:1.6;margin:0 0 16px">Someone asked to reset the password for your KwanPay account. Enter this code in the app to choose a new password:</p>
   <p style="font-size:34px;font-weight:800;letter-spacing:8px;color:#1E2340;background:#EDEFF0;border-radius:14px;padding:16px 0;text-align:center;margin:0 0 16px">{{ .Token }}</p>
   <p style="font-size:14px;line-height:1.6;color:#6B7280;margin:0 0 24px">The code expires in 1 hour. If this wasn't you, ignore this email; your password stays the same.</p>
-  <p style="font-size:12px;color:#6B7280;margin:0">KwanPay Technologies Ltd.</p>
+  <p style="font-size:12px;color:#6B7280;margin:0">KwanPay</p>
 </div>
 ```
 
@@ -49,7 +49,7 @@ The dashboard calls this template *Magic link* or *Magic link or OTP*.
   <p style="font-size:16px;line-height:1.6;margin:0 0 16px">Enter this code to finish signing in to KwanPay:</p>
   <p style="font-size:34px;font-weight:800;letter-spacing:8px;color:#1E2340;background:#EDEFF0;border-radius:14px;padding:16px 0;text-align:center;margin:0 0 16px">{{ .Token }}</p>
   <p style="font-size:14px;line-height:1.6;color:#6B7280;margin:0 0 24px">Never share this code. If you weren't signing in, someone may know your password, so change it now.</p>
-  <p style="font-size:12px;color:#6B7280;margin:0">KwanPay Technologies Ltd.</p>
+  <p style="font-size:12px;color:#6B7280;margin:0">KwanPay</p>
 </div>
 ```
 

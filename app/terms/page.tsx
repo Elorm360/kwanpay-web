@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import LegalPage from "@/components/LegalPage";
 import { pageMetadata } from "@/lib/page-metadata";
-import { CONTACT_EMAIL, LEGAL_ENTITY } from "@/lib/site";
+import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "Terms of Use",
@@ -14,11 +14,11 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Use"
-      updated="December 22, 2026"
+      updated="December 31, 2026"
       intro={
         <p>
           These terms apply to your use of this website, operated by{" "}
-          {LEGAL_ENTITY}. By using the site you agree to them. Use of the
+          {SITE_NAME}. By using the site you agree to them. Use of the
           KwanPay app and wallet will be governed by separate terms that you
           accept when you create an account.
         </p>
@@ -61,7 +61,7 @@ export default function TermsPage() {
           body: (
             <p>
               The KwanPay name, logo, designs and content on this site belong
-              to {LEGAL_ENTITY} and may not be used without our permission.
+              to {SITE_NAME} and may not be used without our permission.
             </p>
           ),
         },
