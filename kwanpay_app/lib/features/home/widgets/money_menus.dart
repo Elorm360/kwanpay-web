@@ -31,7 +31,7 @@ Future<bool> showReceiveMenu(BuildContext context, WidgetRef ref, {OwnedBusiness
         icon: Icons.storefront_outlined,
         title: 'Ask for payment',
         subtitle: 'A QR code for your customers',
-        onTap: () => _open(context, NewRequestScreen(businessName: business.name, inCedis: business.country == 'GH')),
+        onTap: () => _open(context, NewRequestScreen(businessName: business.name, showCedis: business.country == 'GH')),
       ),
     RoadOption(
       icon: Icons.qr_code_2_rounded,

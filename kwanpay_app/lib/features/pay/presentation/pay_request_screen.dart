@@ -286,9 +286,8 @@ class _RequestCard extends StatelessWidget {
           Text(request.businessName, style: AppTextStyles.title.copyWith(color: Colors.white)),
           if (place.isNotEmpty) Text(place, style: AppTextStyles.caption.copyWith(color: Colors.white70)),
           const SizedBox(height: AppSpacing.md),
-          Text(cedis ?? _usdc(request), style: AppTextStyles.headline.copyWith(color: Colors.white)),
-          if (cedis != null)
-            Text("${_usdc(request)} at today's rate", style: AppTextStyles.body.copyWith(color: Colors.white70)),
+          Text(_usdc(request), style: AppTextStyles.headline.copyWith(color: Colors.white)),
+          if (cedis != null) Text("$cedis at today's rate", style: AppTextStyles.body.copyWith(color: Colors.white70)),
           if (request.description != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(request.description!, style: AppTextStyles.body.copyWith(color: Colors.white)),

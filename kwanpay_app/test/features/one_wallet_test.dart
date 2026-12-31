@@ -156,17 +156,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a Ghana business types cedis and asks for the same in dollars', (tester) async {
+  testWidgets('a Ghana business types USDC and sees about how many cedis', (tester) async {
     final service = await open(tester, business: FakeBusiness('approved'));
-    await ask(tester, '500');
-    expect(find.text("41.67 USDC at today's rate"), findsOneWidget);
+    await ask(tester, '41.67');
+    expect(find.text('about GH₵ 500'), findsOneWidget);
     await tester.tap(find.text('Show payment code'));
     await tester.pumpAndSettle();
     expect(service.asked, [41.67]);
+    expect(find.text('41.67 USDC'), findsOneWidget);
     expect(find.text('≈ GH₵ 500'), findsOneWidget);
   });
 
-  testWidgets('a business elsewhere types dollars', (tester) async {
+  testWidgets('a business elsewhere sees no cedis', (tester) async {
     final service = await open(tester, business: FakeBusiness('approved', country: 'KE'));
     await ask(tester, '25');
     expect(find.textContaining('GH₵'), findsNothing);
@@ -178,7 +179,8 @@ void main() {
   testWidgets('the business page shows today and its payments', (tester) async {
     await open(tester, business: FakeBusiness('approved'), screen: const BusinessHomeScreen());
     expect(find.text('Coast Tours'), findsOneWidget);
-    expect(find.text('≈ GH₵ 500'), findsNWidgets(2)); // today, and the payment
+    expect(find.text('41.67 USDC'), findsNWidgets(2)); // today, and the payment
+    expect(find.textContaining('≈ GH₵ 500'), findsNWidgets(2));
     expect(find.text('Statements'), findsOneWidget);
   });
 

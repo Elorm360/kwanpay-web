@@ -48,9 +48,7 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
     });
     try {
       final wallet = await _wallets.current();
-      final balance = wallet != null && wallet.isActive
-          ? await _wallets.usdcBalance(wallet)
-          : 0.0;
+      final balance = wallet != null && wallet.isActive ? await _wallets.usdcBalance(wallet) : 0.0;
       if (!mounted) return;
       setState(() {
         _wallet = wallet;
@@ -83,8 +81,8 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
         _notice = sent > 0
             ? 'USDC ${sent.toStringAsFixed(2)} in test dollars added.'
             : _balance > 0
-                ? null
-                : 'You already received your free test dollars. Use the Stellar faucet below for more.';
+            ? null
+            : 'You already received your free test dollars. Use the Stellar faucet below for more.';
         if (sent == 0 && _balance == 0) _showFaucet = true;
       });
     } catch (error) {
@@ -98,20 +96,13 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
     final address = _wallet?.address;
     if (address == null) return;
     Clipboard.setData(ClipboardData(text: address));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Wallet address copied')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Wallet address copied')));
   }
 
   Future<void> _openFaucet() async {
-    final opened = await launchUrl(
-      Uri.parse(StellarAssets.circleFaucetUrl),
-      mode: LaunchMode.externalApplication,
-    );
+    final opened = await launchUrl(Uri.parse(StellarAssets.circleFaucetUrl), mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the page. Try again.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open the page. Try again.')));
     }
   }
 
@@ -119,7 +110,7 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
   Widget build(BuildContext context) {
     final ready = _wallet != null && _wallet!.isActive;
     final rate = ref.watch(cediRateProvider).valueOrNull;
-    final cedis = approxCedis(_balance, rate);
+    final cedis = roundCedis(_balance, rate);
 
     return RoadCard(
       road: false,
@@ -131,10 +122,7 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
               const Icon(Icons.science_outlined, color: AppColors.accent, size: 18),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
-                child: Text(
-                  'Test money',
-                  style: AppTextStyles.body.copyWith(color: Colors.white70),
-                ),
+                child: Text('Test money', style: AppTextStyles.body.copyWith(color: Colors.white70)),
               ),
               if (ready)
                 IconButton(
@@ -162,15 +150,9 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
             )
           else ...[
             if (ready) ...[
-              Text(
-                cedis ?? 'USDC ${_balance.toStringAsFixed(2)}',
-                style: AppTextStyles.headline.copyWith(color: Colors.white),
-              ),
+              Text('${groupedAmount(_balance)} USDC', style: AppTextStyles.headline.copyWith(color: Colors.white)),
               if (cedis != null)
-                Text(
-                  'USDC ${_balance.toStringAsFixed(2)} in test dollars',
-                  style: AppTextStyles.caption.copyWith(color: Colors.white70),
-                ),
+                Text("$cedis at today's rate", style: AppTextStyles.caption.copyWith(color: Colors.white70)),
               const SizedBox(height: AppSpacing.md),
             ],
             Text(
@@ -188,9 +170,9 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                       )
                     : const Icon(Icons.card_giftcard_rounded, size: 18),
-                label: Text(_busy
-                    ? (ready ? 'Sending test dollars…' : 'Setting up your wallet…')
-                    : 'Get free test dollars'),
+                label: Text(
+                  _busy ? (ready ? 'Sending test dollars…' : 'Setting up your wallet…') : 'Get free test dollars',
+                ),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accent,
                   foregroundColor: AppColors.primary,
@@ -244,10 +226,7 @@ class _TestMoneyCardState extends ConsumerState<TestMoneyCard> {
           ],
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              _error!,
-              style: AppTextStyles.caption.copyWith(color: const Color(0xFFFFB4B4)),
-            ),
+            Text(_error!, style: AppTextStyles.caption.copyWith(color: const Color(0xFFFFB4B4))),
           ],
         ],
       ),

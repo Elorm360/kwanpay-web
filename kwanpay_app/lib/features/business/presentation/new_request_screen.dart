@@ -19,10 +19,10 @@ const _validFor = [('15 minutes', 15), ('30 minutes', 30), ('1 hour', 60), ('1 d
 class NewRequestScreen extends ConsumerStatefulWidget {
   final String businessName;
 
-  /// Businesses in Ghana type cedis; everyone else types dollars.
-  final bool inCedis;
+  /// Businesses in Ghana also see the amount in cedis.
+  final bool showCedis;
 
-  const NewRequestScreen({super.key, required this.businessName, this.inCedis = false});
+  const NewRequestScreen({super.key, required this.businessName, this.showCedis = false});
 
   @override
   ConsumerState<NewRequestScreen> createState() => _NewRequestScreenState();
@@ -45,15 +45,6 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
     super.dispose();
   }
 
-  double? get _rate => widget.inCedis ? ref.read(cediRateProvider).valueOrNull : null;
-
-  /// The dollars this asks for, or null while nothing usable is typed.
-  double? get _dollars {
-    final typed = double.tryParse(_amount.text.trim());
-    if (typed == null || typed <= 0) return null;
-    return _rate == null ? typed : cedisToDollars(typed, _rate);
-  }
-
   Future<void> _create() async {
     final amount = double.tryParse(_amount.text.trim());
     if (amount == null || amount <= 0) {
@@ -64,18 +55,13 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
       setState(() => _error = 'Use at most two decimal places.');
       return;
     }
-    final dollars = _dollars;
-    if (dollars == null || dollars <= 0) {
-      setState(() => _error = 'That amount is too small.');
-      return;
-    }
     setState(() {
       _creating = true;
       _error = null;
     });
     try {
       final request = await _service.create(
-        amount: dollars,
+        amount: amount,
         description: _what.text,
         bookingReference: _booking.text,
         validForMinutes: _minutes,
@@ -85,7 +71,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
         context,
         MaterialPageRoute(
           builder: (_) =>
-              RequestCodeScreen(request: request, businessName: widget.businessName, inCedis: widget.inCedis),
+              RequestCodeScreen(request: request, businessName: widget.businessName, showCedis: widget.showCedis),
         ),
       );
     } catch (error) {
@@ -116,10 +102,8 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rate = ref.watch(cediRateProvider);
-    final waiting = widget.inCedis && rate.isLoading;
-    final cedis = widget.inCedis && rate.valueOrNull != null;
-    final dollars = _dollars;
+    final typed = double.tryParse(_amount.text.trim());
+    final rate = widget.showCedis ? ref.watch(cediRateProvider).valueOrNull : null;
     return Scaffold(
       backgroundColor: AppColors.paper,
       appBar: AppBar(backgroundColor: AppColors.surface, elevation: 0, title: const Text('Ask for payment')),
@@ -133,15 +117,16 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
           const SizedBox(height: AppSpacing.lg),
           TextField(
             controller: _amount,
-            enabled: !waiting,
             onChanged: (_) => setState(() {}),
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
             style: AppTextStyles.title,
-            decoration: _field('Amount', hint: cedis ? '500' : '25.00', prefix: cedis ? 'GH₵  ' : 'USDC  ').copyWith(
-              helperText: cedis && dollars != null ? "${dollars.toStringAsFixed(2)} USDC at today's rate" : null,
-            ),
+            decoration: _field(
+              'Amount',
+              hint: '25.00',
+              prefix: 'USDC  ',
+            ).copyWith(helperText: typed == null || typed <= 0 ? null : aboutCedis(typed, rate)),
           ),
           const SizedBox(height: AppSpacing.md),
           TextField(
@@ -178,7 +163,7 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
           ],
           const SizedBox(height: AppSpacing.xl),
           IgnorePointer(
-            ignoring: _creating || waiting,
+            ignoring: _creating,
             child: Opacity(
               opacity: _creating ? 0.6 : 1,
               child: PrimaryButton(text: _creating ? 'Creating…' : 'Show payment code', onPressed: _create),

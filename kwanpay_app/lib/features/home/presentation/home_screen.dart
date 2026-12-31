@@ -252,7 +252,7 @@ class _Balance extends ConsumerWidget {
     // No wallet yet means nothing in it. It is made when first needed.
     final noWallet = balance.hasValue && balance.value == null;
     final amount = balance.hasValue ? (balance.value ?? 0.0) : null;
-    final cedis = amount == null ? null : dollarsToCedis(amount, ref.watch(cediRateProvider).valueOrNull);
+    final cedis = amount == null ? null : roundCedis(amount, ref.watch(cediRateProvider).valueOrNull);
     return RoadCard(
       pulse: amount,
       child: Column(
@@ -292,17 +292,14 @@ class _Balance extends ConsumerWidget {
                   ? 'Balance hidden'
                   : amount == null
                   ? 'Loading your balance'
-                  : cedis == null
-                  ? 'Balance ${amount.toStringAsFixed(2)} USDC'
-                  : 'Balance about ${formatCedis(cedis)}',
+                  : 'Balance ${amount.toStringAsFixed(2)} USDC',
               excludeSemantics: true,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  if (cedis != null && !hidden) ...[Text('GH₵', style: unit), const SizedBox(width: 8)],
                   Text(
-                    hidden || amount == null ? '••••' : groupedAmount(cedis ?? amount),
+                    hidden || amount == null ? '••••' : groupedAmount(amount),
                     style: AppTextStyles.headline.copyWith(
                       color: Colors.white,
                       fontSize: 54,
@@ -310,10 +307,7 @@ class _Balance extends ConsumerWidget {
                       letterSpacing: -1.8,
                     ),
                   ),
-                  if (cedis == null && !hidden && amount != null) ...[
-                    const SizedBox(width: 10),
-                    Text('USDC', style: unit),
-                  ],
+                  if (!hidden && amount != null) ...[const SizedBox(width: 10), Text('USDC', style: unit)],
                 ],
               ),
             ),
@@ -327,10 +321,7 @@ class _Balance extends ConsumerWidget {
               child: const Text('Get free test money'),
             )
           else
-            Text(
-              hidden || cedis == null || amount == null ? '' : "${groupedAmount(amount)} USDC at today's rate",
-              style: soft,
-            ),
+            Text(hidden || cedis == null ? '' : "$cedis at today's rate", style: soft),
         ],
       ),
     );
