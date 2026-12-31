@@ -2,7 +2,7 @@ import Link from "@/components/ui/SiteLink";
 import { ArrowUpRight, Mail } from "lucide-react";
 
 import { Logo } from "@/components/Logo";
-import { CONTACT_EMAIL, LEGAL_ENTITY, SOCIAL_LINKS } from "@/lib/site";
+import { CONTACT_EMAIL, SITE_NAME, SOCIAL_LINKS } from "@/lib/site";
 
 const LinkedinIcon = () => (
   <svg width={16} height={16} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -143,7 +143,7 @@ export default function Footer() {
 
         <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-8 text-sm text-white/50 md:flex-row md:items-center md:justify-between">
           <p>
-            © {year} {LEGAL_ENTITY} All rights reserved.
+            © {year} {SITE_NAME}. All rights reserved.
           </p>
           <p>Starting in Ghana.</p>
         </div>

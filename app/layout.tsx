@@ -5,7 +5,6 @@ import JsonLd from "@/components/JsonLd";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import {
   CONTACT_EMAIL,
-  LEGAL_ENTITY,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TITLE,
@@ -31,7 +30,6 @@ const organizationJsonLd = {
       "@type": "Organization",
       "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
-      legalName: LEGAL_ENTITY,
       url: SITE_URL,
       logo: `${SITE_URL}/icon.svg`,
       email: CONTACT_EMAIL,
@@ -67,7 +65,7 @@ export const metadata: Metadata = {
     "cross-border payments Africa",
   ],
   applicationName: SITE_NAME,
-  authors: [{ name: LEGAL_ENTITY }],
+  authors: [{ name: SITE_NAME }],
   openGraph: {
     type: "website",
     url: SITE_URL,

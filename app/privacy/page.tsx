@@ -1,6 +1,6 @@
 import LegalPage from "@/components/LegalPage";
 import { pageMetadata } from "@/lib/page-metadata";
-import { CONTACT_EMAIL, LEGAL_ENTITY } from "@/lib/site";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "Privacy Policy",
@@ -13,11 +13,11 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="December 18, 2026"
+      updated="December 31, 2026"
       intro={
         <p>
-          This policy explains how {LEGAL_ENTITY} (&ldquo;KwanPay&rdquo;,
-          &ldquo;we&rdquo;) handles information you share through this website,
+          This policy explains how KwanPay (&ldquo;we&rdquo;)
+          handles information you share through this website,
           including our early access and demo request forms. The KwanPay app
           will have its own privacy notice covering wallet and payment data.
         </p>
