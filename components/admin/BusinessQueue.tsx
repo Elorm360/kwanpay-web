@@ -167,7 +167,11 @@ function BusinessDetail({
       "Receiving account",
       business.stellar_receiving_key
         ? `${shortKey(business.stellar_receiving_key)} (${
-            business.receiving_key_source === "kwanpay" ? "made by KwanPay" : "their own"
+            business.receiving_key_source === "owner"
+              ? "owner's wallet"
+              : business.receiving_key_source === "kwanpay"
+                ? "made by KwanPay"
+                : "their own"
           })`
         : business.status === "approved"
           ? "Created when the owner next opens the business portal"

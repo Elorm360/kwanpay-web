@@ -717,17 +717,16 @@ async function recordPhoneRetirement(req: Request, body: Record<string, unknown>
   }
 }
 
-// Gives the caller's approved business a receiving wallet: a DFNS wallet
-// opened on Stellar with a USDC trustline, reserves paid by the sponsor.
-// Runs only for the business owner, only once approved, only when the
-// business brought no key of its own. Safe to repeat.
+// Points the caller's approved business at the owner's own wallet, opening
+// that wallet first if they haven't got one. An account the business brought
+// itself is left alone. Safe to repeat.
 async function ensureBusinessWallet(req: Request) {
   const { user, admin } = await signedInUser(req);
   if (!user) return json({ error: "Sign in to KwanPay first" }, 401);
 
   const { data: business } = await admin
     .from("businesses")
-    .select("id, status, stellar_receiving_key, receiving_wallet_id")
+    .select("id, status, stellar_receiving_key")
     .eq("owner_id", user.id)
     .maybeSingle();
   if (!business) return json({ error: "Register your business first" }, 404);
@@ -736,53 +735,17 @@ async function ensureBusinessWallet(req: Request) {
     return json({ address: business.stellar_receiving_key, created: false });
   }
 
-  try {
-    const sponsor = await ensureSponsor(admin);
-    let walletId = business.receiving_wallet_id as string | null;
-    let address: string | null = null;
-    if (walletId) {
-      const w = await dfnsGet(`/wallets/${walletId}`);
-      address = typeof w.address === "string" ? w.address : null;
-    } else {
-      const w = await createWallet(admin, "business", String(business.id), {
-        name: `kwanpay-business-${String(business.id).slice(0, 8)}`,
-        externalId: `business-${business.id}`,
-      });
-      walletId = String(w.id);
-      address = typeof w.address === "string" ? w.address : null;
-      if (!address) {
-        const fresh = await dfnsGet(`/wallets/${walletId}`);
-        address = typeof fresh.address === "string" ? fresh.address : null;
-      }
-    }
-    if (!walletId || !address) return json({ error: "DFNS has not assigned an address yet" }, 502);
-
-    let txHash: string | null = null;
-    const onChain = await horizonAccount(address);
-    if (!onChain) {
-      const party = { walletId, address };
-      const opened = await withSponsoredActivation(admin, sponsor.address, "business", String(business.id), () =>
-        sponsoredActivation(
-          { walletId: sponsor.provider_wallet_id, address: sponsor.address },
-          party,
-        ));
-      if ("paused" in opened) return json({ error: opened.paused }, 503);
-      txHash = opened.result;
-    } else if (!hasUsdcTrustline(onChain)) {
-      return json({ error: "Receiving account exists without a USDC trustline" }, 409);
-    }
-
-    const { error } = await admin.rpc("set_business_receiving_wallet", {
-      p_business_id: business.id,
-      p_wallet_id: walletId,
-      p_address: address,
-      p_activation_tx_hash: txHash,
-    });
-    if (error) return json({ error: "Receiving wallet created but could not be saved" }, 500);
-    return json({ address, created: true, activationTxHash: txHash });
-  } catch (error) {
-    return json(describeAny(error), 502);
+  // Both answer straight away when there is nothing to do.
+  for (const step of [ensureWallet, activateWallet]) {
+    const done = await step(req);
+    if (!done.ok) return done;
   }
+  const { data: address, error } = await admin.rpc("use_owner_wallet", { p_business_id: business.id });
+  if (error || !address) {
+    console.error("use_owner_wallet failed:", business.id, error);
+    return json({ error: "We couldn't get your account ready. Try again in a moment." }, 500);
+  }
+  return json({ address, created: true });
 }
 
 // Pays a business's payment request (from its QR code) from the signed-in

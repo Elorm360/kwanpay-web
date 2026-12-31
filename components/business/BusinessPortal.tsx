@@ -28,7 +28,7 @@ export type PortalBusiness = {
   status: "pending" | "approved" | "rejected" | "suspended";
   review_note: string | null;
   stellar_receiving_key: string | null;
-  receiving_key_source: "provided" | "kwanpay" | null;
+  receiving_key_source: "provided" | "kwanpay" | "owner" | null;
   city: string | null;
   country: string;
   created_at: string;
@@ -292,7 +292,7 @@ function ReviewTracker({ onCheck }: { onCheck: () => Promise<void> }) {
   );
 }
 
-/** First visit after approval: KwanPay opens the business's receiving account. */
+/** First visit after approval: payments are set to land in the owner's wallet. */
 function ReceivingSetup({ onReady }: { onReady: () => void }) {
   const supabase = getBrowserSupabase();
   const [error, setError] = useState<string | null>(null);

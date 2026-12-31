@@ -2,20 +2,22 @@ import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart' show RemoteMessage;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/test_dollars_provider.dart';
 import '../../core/providers/wallet_dashboard_provider.dart';
 import '../../core/services/people_service.dart';
+import '../../core/theme/app_colors.dart';
 import '../business/data/business_provider.dart';
 import '../home/presentation/activity_screen.dart';
+import '../home/presentation/home_screen.dart';
 import '../home/widgets/premium_bottom_nav.dart';
 import '../notifications/notifications_provider.dart';
 import '../notifications/notifications_screen.dart';
 import '../notifications/push_service.dart';
 import '../profile/presentation/profile_screen.dart';
 import '../trips/trips_screen.dart';
-import 'home_tab.dart';
 import '../../core/widgets/road_sheet.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
@@ -28,7 +30,7 @@ class MainNavigationScreen extends ConsumerStatefulWidget {
 class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
   int currentIndex = 0;
 
-  final List<Widget> pages = [const HomeTab(), const TripsScreen(), const ActivityScreen(), const ProfileScreen()];
+  final List<Widget> pages = [const HomeScreen(), const TripsScreen(), const ActivityScreen(), const ProfileScreen()];
 
   final _push = PushService.instance;
   final _subscriptions = <StreamSubscription<void>>[];
@@ -99,23 +101,30 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: currentIndex, children: pages),
-      bottomNavigationBar: PremiumBottomNav(
-        selectedIndex: currentIndex,
-        onTap: (index) {
-          setState(() {
-            currentIndex = index;
-          });
+    // Tabs have no app bar, so ask for a clock and battery that can be read.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        systemNavigationBarColor: AppColors.surface,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        body: IndexedStack(index: currentIndex, children: pages),
+        bottomNavigationBar: PremiumBottomNav(
+          selectedIndex: currentIndex,
+          onTap: (index) {
+            setState(() {
+              currentIndex = index;
+            });
 
-          if (index == 0) {
-            ref.invalidate(notificationsProvider);
-            ref.invalidate(myBusinessProvider);
-          }
-          if (index == 0 || index == 2) {
-            ref.read(walletDashboardProvider.notifier).refresh();
-          }
-        },
+            if (index == 0) {
+              ref.invalidate(notificationsProvider);
+              ref.invalidate(myBusinessProvider);
+            }
+            if (index == 0 || index == 2) {
+              ref.read(walletDashboardProvider.notifier).refresh();
+            }
+          },
+        ),
       ),
     );
   }

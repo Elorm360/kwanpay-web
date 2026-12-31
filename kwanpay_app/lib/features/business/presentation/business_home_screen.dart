@@ -10,7 +10,6 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/cedis.dart';
 import '../../../core/utils/money_error.dart';
 import '../../../core/widgets/primary_button.dart';
-import '../../notifications/notification_bell.dart';
 import '../../statements/statement_screen.dart';
 import '../../statements/statement_service.dart';
 import '../data/business_models.dart';
@@ -22,13 +21,7 @@ import '../../../core/widgets/road_card.dart';
 /// The business side of the app: what an owner sees, from "in review" to
 /// taking payments. Registration and approval stay on the website.
 class BusinessHomeScreen extends ConsumerStatefulWidget {
-  /// Set when this is the owner's Home tab: the switch to their own wallet.
-  final Widget? sides;
-
-  /// For someone who picked "business" by mistake.
-  final VoidCallback? onNotABusiness;
-
-  const BusinessHomeScreen({super.key, this.sides, this.onNotABusiness});
+  const BusinessHomeScreen({super.key});
 
   @override
   ConsumerState<BusinessHomeScreen> createState() => _BusinessHomeScreenState();
@@ -124,45 +117,15 @@ class _BusinessHomeScreenState extends ConsumerState<BusinessHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final business = _business;
-    final sides = widget.sides;
-    // As the Home tab it stays open, so look again whenever Home does.
-    ref.listen(myBusinessProvider, (before, next) {
-      if ((before?.hasValue ?? false) && !next.isLoading && !_loading) _load();
-    });
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: sides != null
-          ? null
-          : AppBar(backgroundColor: AppColors.surface, elevation: 0, title: Text(business?.name ?? 'Your business')),
+      appBar: AppBar(backgroundColor: AppColors.surface, elevation: 0, title: Text(business?.name ?? 'Your business')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            20,
-            sides == null ? AppSpacing.md : MediaQuery.paddingOf(context).top + AppSpacing.sm,
-            20,
-            AppSpacing.xxl,
-          ),
+          padding: const EdgeInsets.fromLTRB(20, AppSpacing.md, 20, AppSpacing.xxl),
           children: [
-            if (sides != null) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      business?.name ?? 'Your business',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.title.copyWith(fontSize: 22),
-                    ),
-                  ),
-                  const NotificationBell(),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              sides,
-              const SizedBox(height: AppSpacing.md),
-            ],
             if (_loading && business == null)
               _Message(
                 icon: Icons.storefront_outlined,
@@ -178,7 +141,7 @@ class _BusinessHomeScreenState extends ConsumerState<BusinessHomeScreen> {
                 action: OutlinedButton(onPressed: _load, child: const Text('Try again')),
               )
             else if (business == null)
-              _NotRegistered(onNotABusiness: widget.onNotABusiness)
+              const _NotRegistered()
             else if (business.isPending)
               _InReview(onCheck: _load, checking: _loading)
             else if (business.status == 'rejected')
@@ -413,8 +376,7 @@ class _RequestRow extends StatelessWidget {
 
 /// Not a business yet: what it is, and sign-up on the website.
 class _NotRegistered extends StatelessWidget {
-  final VoidCallback? onNotABusiness;
-  const _NotRegistered({this.onNotABusiness});
+  const _NotRegistered();
 
   @override
   Widget build(BuildContext context) {
@@ -450,10 +412,6 @@ class _NotRegistered extends StatelessWidget {
           "Sign up takes a few minutes on our website, with the same email. We check every business before it can take payments; once you're approved, come back here.",
           style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
         ),
-        if (onNotABusiness != null)
-          Center(
-            child: TextButton(onPressed: onNotABusiness, child: const Text("I don't run a business")),
-          ),
       ],
     );
   }

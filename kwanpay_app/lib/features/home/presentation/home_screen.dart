@@ -19,6 +19,8 @@ import '../../people/choose_tag_screen.dart';
 import '../../people/requests_screen.dart';
 import '../../receive/receive_screen.dart';
 import '../../send/presentation/send_screen.dart';
+import '../../business/data/business_provider.dart';
+import '../../business/presentation/new_request_screen.dart';
 import '../widgets/demo_payment_card.dart';
 import '../widgets/money_menus.dart';
 import '../widgets/no_activity.dart';
@@ -27,10 +29,7 @@ import 'add_funds_screen.dart';
 
 /// Who you are, what you have, then what you can do with it.
 class HomeScreen extends ConsumerStatefulWidget {
-  /// Business owners switch between their business and this wallet.
-  final Widget? sides;
-
-  const HomeScreen({super.key, this.sides});
+  const HomeScreen({super.key});
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -64,6 +63,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .toList();
     final people = ref.watch(recentPeopleProvider).valueOrNull ?? const <Person>[];
     final transactions = dashboard.transactions;
+    final business = ref.watch(myBusinessProvider).valueOrNull;
     // Once there's money to try it with, until the first payment.
     final canTryDemo =
         !dashboard.loading &&
@@ -92,7 +92,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              if (widget.sides != null) ...[widget.sides!, const SizedBox(height: AppSpacing.md)],
               _Balance(
                 hidden: _hidden,
                 onToggle: () => setState(() => _hidden = !_hidden),
@@ -104,6 +103,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   await scanToPay(context);
                   if (mounted) await _refresh();
                 },
+                onAsk: business == null || !business.canTakePayments
+                    ? null
+                    : () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                NewRequestScreen(businessName: business.name, inCedis: business.country == 'GH'),
+                          ),
+                        );
+                        if (mounted) await _refresh();
+                      },
                 onReceive: () => _menu(showReceiveMenu(context, ref)),
                 onSend: () => _menu(showSendMenu(context)),
               ),
@@ -343,21 +354,35 @@ class _Balance extends ConsumerWidget {
   }
 }
 
-/// Scan to pay, then Receive and Send. All one above the other with large
+/// Scan to pay, then Receive and Send, and Ask for payment for approved
+/// businesses. All one above the other with large
 /// text.
 class _Actions extends StatelessWidget {
   final VoidCallback onPay;
   final VoidCallback onReceive;
   final VoidCallback onSend;
-  const _Actions({required this.onPay, required this.onReceive, required this.onSend});
+
+  /// Null for people without an approved business.
+  final VoidCallback? onAsk;
+  const _Actions({required this.onPay, required this.onReceive, required this.onSend, this.onAsk});
 
   @override
   Widget build(BuildContext context) {
     final pay = _ActionButton(label: 'Scan to pay', icon: Icons.qr_code_scanner_rounded, onTap: onPay, strong: true);
     final receive = _ActionButton(label: 'Receive', icon: Icons.south_west_rounded, onTap: onReceive);
     final send = _ActionButton(label: 'Send', icon: Icons.north_east_rounded, onTap: onSend);
+    final ask = onAsk == null
+        ? null
+        : _ActionButton(label: 'Ask for payment', icon: Icons.storefront_outlined, onTap: onAsk!);
     if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-      return Column(children: [pay, const SizedBox(height: 12), receive, const SizedBox(height: 12), send]);
+      return Column(
+        children: [
+          for (final button in [pay, receive, send, ?ask]) ...[
+            button,
+            if (button != (ask ?? send)) const SizedBox(height: 12),
+          ],
+        ],
+      );
     }
     return Column(
       children: [
@@ -370,6 +395,7 @@ class _Actions extends StatelessWidget {
             Expanded(child: send),
           ],
         ),
+        if (ask != null) ...[const SizedBox(height: 14), ask],
       ],
     );
   }

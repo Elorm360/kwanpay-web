@@ -54,6 +54,10 @@ class ReceiptDetails {
 
     String title;
     switch (tx.type) {
+      case TransactionTypes.receive when tx.isCustomerPayment:
+        title = 'Customer payment';
+        final details = tx.description.split(' · ').skip(1).join(' · ');
+        if (details.isNotEmpty) lines.add(ReceiptLine('For', details));
       // Sent to a KwanPay tag: "Name · @tag · note".
       case TransactionTypes.send || TransactionTypes.receive
           when TransactionProviders.isDevelopmentNetwork(tx.provider):

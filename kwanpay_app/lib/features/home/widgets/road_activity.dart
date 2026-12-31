@@ -66,7 +66,7 @@ class RoadActivity extends ConsumerWidget {
     final sign = nothing ? '' : (incoming ? '+' : '−');
     final time = TimeOfDay.fromDateTime(tx.createdAt.toLocal());
     return RoadStop(
-      title: tx.isTransfer && parts.length > 1 ? '${incoming ? 'From' : 'To'} $who' : who,
+      title: tx.isTransfer && !tx.isCustomerPayment && parts.length > 1 ? '${incoming ? 'From' : 'To'} $who' : who,
       subtitle: [
         if (title != null)
           _day(tx)

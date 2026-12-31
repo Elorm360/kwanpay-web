@@ -122,7 +122,7 @@ Money or bank accounts, refunds, and signed SEP-7 URIs.
 |---|---|
 | Business sign-in, registration, status, receiving setup, payment requests with QR, live status, recent requests | Website `/business/portal` (`components/business/*`) |
 | Approve, reject (with reason), suspend, restore | Website `/admin/businesses` (operators and up) |
-| Receiving wallet: DFNS wallet opened on Stellar with a USDC trustline, reserves sponsored by KwanPay | `dfns-wallet` `ensure-business-wallet`, run by the owner's session once approved |
+| Receiving account: the owner's own wallet, opened first if they have none. Each payment is also written in the owner's activity | `dfns-wallet` `ensure-business-wallet` and `use_owner_wallet`, run by the owner's session once approved |
 | Scan a QR or type a `KWP-REQ-` code, see business and amount, pay | App: Home, "Scan to pay" |
 | Pay from the traveler's DFNS wallet, verify on Horizon, mark paid | `dfns-wallet` `pay-request` and `mark_payment_request_paid` (service role only) |
 | Detect a payment from any Stellar wallet (KwanPay or not) | `dfns-wallet` `check-request`, called by the portal every 5 seconds while a request is open; `payment-worker` does the same in the background every minute |
@@ -131,6 +131,10 @@ Money or bank accounts, refunds, and signed SEP-7 URIs.
 
 Decisions made while building:
 
+- Businesses had a wallet of their own until 31 December 2026. Owners
+  couldn't spend from it, so payments now land in the owner's wallet. A
+  business with staff may want its money kept apart later. The demo café
+  still has a separate wallet, and so does a business that brought its own.
 - The receiving wallet is created from the business owner's own session,
   not by the admin site, so no service key is sent between servers. It runs
   only once the database shows the business approved.
