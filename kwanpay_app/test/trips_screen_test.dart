@@ -1,14 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kwanpay_app/features/pay/models/listed_business.dart';
+import 'package:kwanpay_app/features/business/data/business_provider.dart';
+import 'package:kwanpay_app/features/trips/data/trip_service.dart';
 import 'package:kwanpay_app/features/trips/trips_screen.dart';
+
+import 'features/one_wallet_test.dart' show FakeBusiness;
+import 'features/people/fakes.dart';
+import 'features/trips_test.dart' show FakeTrips;
 
 const _eatery = ListedBusiness(id: 'b1', name: "Enono's Eatery", category: 'food', city: 'Accra', country: 'GH');
 
 Future<void> _show(WidgetTester tester, Future<List<ListedBusiness>> Function() load) async {
   await tester.binding.setSurfaceSize(const Size(390, 1200));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(MaterialApp(home: TripsScreen(loadBusinesses: load)));
+  await tester.pumpWidget(
+    app(
+      TripsScreen(loadBusinesses: load),
+      overrides: [
+        businessServiceProvider.overrideWithValue(FakeBusiness(null)),
+        tripServiceProvider.overrideWithValue(FakeTrips([])),
+      ],
+    ),
+  );
   await tester.pumpAndSettle();
 }
 

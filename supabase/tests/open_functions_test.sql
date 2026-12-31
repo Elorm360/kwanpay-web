@@ -4,11 +4,11 @@
 do $$
 declare
   allowed text[] := array[
-    'cancel_payment_request', 'close_money_request', 'create_payment_request', 'find_tag',
+    'cancel_payment_request', 'cancel_trip', 'close_money_request', 'create_payment_request', 'create_trip', 'find_tag',
     'get_my_kyc_status', 'get_payment_request_for_payer', 'list_kwanpay_businesses',
-    'mark_notifications_read', 'my_money_requests', 'recent_people', 'register_business',
+    'mark_notifications_read', 'my_money_requests', 'my_trips', 'open_trip', 'recent_people', 'register_business',
     'register_device_token', 'request_money', 'set_my_tag', 'submit_app_feedback',
-    'submit_kyc_documents', 'unregister_device_token'];
+    'submit_kyc_documents', 'trip_payment_code', 'unregister_device_token'];
   extra text;
   missing text;
 begin

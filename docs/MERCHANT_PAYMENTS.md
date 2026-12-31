@@ -55,6 +55,27 @@ Only approved businesses with a receiving key can create payment requests.
 | `expires_at` | Default 30 minutes; at most 7 days |
 | `paid_tx_hash`, `paid_by`, `paid_at` | Set when verified |
 
+### `trips`
+
+A trip is what a business sells to one customer or group: a name, 1 to 12
+priced items, an optional deposit, and a random 10-character code. Its link,
+`https://www.kwanpay.app/t/<code>`, opens the app on Android phones that have
+it (`/.well-known/assetlinks.json`) and a web page everywhere else.
+
+- **KwanPay never holds trip money.** The deposit and the balance are ordinary
+  payment requests (`payment_requests.trip_id`, `trip_part`), made by
+  `trip_payment_code` when someone goes to pay. Each part has one live code,
+  so it can't be paid twice, and the next part opens once the first is paid.
+- The database adds up the total. The phone never sends one.
+- The link is the permission: whoever has it can see and pay the trip.
+  Opening it in the app keeps it in that person's Trips (`trip_guests`). Who
+  the trip is for is shown only to the business.
+- Cancelling closes the codes and tells everyone who opened it. The business
+  returns anything already paid.
+- All reads and changes go through functions: `create_trip`, `open_trip`,
+  `my_trips`, `cancel_trip`, `trip_payment_code`, and `public_trip` (website
+  server only).
+
 ## SEP-7 payment request
 
 Payment requests use the standard Stellar payment URI

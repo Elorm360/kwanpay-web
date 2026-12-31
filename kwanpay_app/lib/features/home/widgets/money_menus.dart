@@ -14,6 +14,7 @@ import '../../receive/ask_screen.dart';
 import '../../receive/receive_screen.dart';
 import '../../receive/wallet_address_screen.dart';
 import '../../send/presentation/send_screen.dart';
+import '../../trips/trip_screen.dart';
 import '../presentation/add_funds_screen.dart';
 
 Future<T?> _open<T>(BuildContext context, Widget screen) =>
@@ -125,6 +126,8 @@ Future<void> scanToPay(BuildContext context) async {
   final to = Destination.parse(scanned);
   if (to is TagDestination) {
     await _open(context, SendScreen(tag: to.tag, amount: to.amount));
+  } else if (to is TripDestination) {
+    await _open(context, TripScreen(code: to.code));
   } else if (paymentRequestKey(scanned) != null) {
     await _open(context, PayRequestScreen(initialCode: scanned));
   } else {

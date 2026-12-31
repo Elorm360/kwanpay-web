@@ -13,6 +13,7 @@ import 'core/services/secure_session_storage.dart';
 import 'core/services/stellar/stellar_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'core/utils/trip_link.dart';
 import 'core/widgets/app_lock_gate.dart';
 import 'core/widgets/phone_width.dart';
 import 'features/splash/splash_screen.dart';
@@ -52,6 +53,7 @@ Future<void> main() async {
   );
 
   await _startCrashReporting();
+  unawaited(listenForTripLinks());
 
   runApp(const ProviderScope(child: KwanPayApp()));
 }

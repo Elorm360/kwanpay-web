@@ -9,6 +9,7 @@ import '../../core/providers/test_dollars_provider.dart';
 import '../../core/providers/wallet_dashboard_provider.dart';
 import '../../core/services/people_service.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/trip_link.dart';
 import '../business/data/business_provider.dart';
 import '../home/presentation/activity_screen.dart';
 import '../home/presentation/home_screen.dart';
@@ -17,6 +18,8 @@ import '../notifications/notifications_provider.dart';
 import '../notifications/notifications_screen.dart';
 import '../notifications/push_service.dart';
 import '../profile/presentation/profile_screen.dart';
+import '../trips/data/trip_service.dart';
+import '../trips/trip_screen.dart';
 import '../trips/trips_screen.dart';
 import '../../core/widgets/road_sheet.dart';
 
@@ -41,11 +44,16 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
     _subscriptions
       ..add(_push.onTapped.listen((_) => _openNotifications()))
       ..add(_push.onArrived.listen(_arrived));
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startNotifications());
+    tappedTrip.addListener(_openTappedTrip);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startNotifications();
+      _openTappedTrip();
+    });
   }
 
   @override
   void dispose() {
+    tappedTrip.removeListener(_openTappedTrip);
     for (final s in _subscriptions) {
       s.cancel();
     }
@@ -71,7 +79,15 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
     if (yes == true) await _push.turnOn();
   }
 
+  void _openTappedTrip() {
+    final code = tappedTrip.value;
+    if (code == null || !mounted) return;
+    tappedTrip.value = null;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => TripScreen(code: code)));
+  }
+
   void _refreshMoney() {
+    ref.invalidate(myTripsProvider);
     ref.invalidate(notificationsProvider);
     ref.invalidate(testDollarsProvider);
     ref.invalidate(moneyRequestsProvider);
@@ -120,6 +136,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
               ref.invalidate(notificationsProvider);
               ref.invalidate(myBusinessProvider);
             }
+            if (index == 1) ref.invalidate(myTripsProvider);
             if (index == 0 || index == 2) {
               ref.read(walletDashboardProvider.notifier).refresh();
             }
