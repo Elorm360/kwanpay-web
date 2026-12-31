@@ -23,6 +23,9 @@ void main() {
     );
     await tester.pumpWidget(app(const HomeScreen()));
     await tester.pumpAndSettle();
+    expect(find.text('Scan to pay'), findsNothing); // it's inside Send
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Scan to pay'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

@@ -20,7 +20,6 @@ import '../../people/requests_screen.dart';
 import '../../receive/receive_screen.dart';
 import '../../send/presentation/send_screen.dart';
 import '../../business/data/business_provider.dart';
-import '../../business/presentation/new_request_screen.dart';
 import '../widgets/demo_payment_card.dart';
 import '../widgets/money_menus.dart';
 import '../widgets/no_activity.dart';
@@ -99,23 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(height: 20),
               _Actions(
-                onPay: () async {
-                  await scanToPay(context);
-                  if (mounted) await _refresh();
-                },
-                onAsk: business == null || !business.canTakePayments
-                    ? null
-                    : () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                NewRequestScreen(businessName: business.name, inCedis: business.country == 'GH'),
-                          ),
-                        );
-                        if (mounted) await _refresh();
-                      },
-                onReceive: () => _menu(showReceiveMenu(context, ref)),
+                onReceive: () => _menu(showReceiveMenu(context, ref, business: business)),
                 onSend: () => _menu(showSendMenu(context)),
               ),
               Padding(
@@ -354,48 +337,24 @@ class _Balance extends ConsumerWidget {
   }
 }
 
-/// Scan to pay, then Receive and Send, and Ask for payment for approved
-/// businesses. All one above the other with large
-/// text.
+/// Money in and money out. One above the other with large text.
 class _Actions extends StatelessWidget {
-  final VoidCallback onPay;
   final VoidCallback onReceive;
   final VoidCallback onSend;
-
-  /// Null for people without an approved business.
-  final VoidCallback? onAsk;
-  const _Actions({required this.onPay, required this.onReceive, required this.onSend, this.onAsk});
+  const _Actions({required this.onReceive, required this.onSend});
 
   @override
   Widget build(BuildContext context) {
-    final pay = _ActionButton(label: 'Scan to pay', icon: Icons.qr_code_scanner_rounded, onTap: onPay, strong: true);
     final receive = _ActionButton(label: 'Receive', icon: Icons.south_west_rounded, onTap: onReceive);
-    final send = _ActionButton(label: 'Send', icon: Icons.north_east_rounded, onTap: onSend);
-    final ask = onAsk == null
-        ? null
-        : _ActionButton(label: 'Ask for payment', icon: Icons.storefront_outlined, onTap: onAsk!);
+    final send = _ActionButton(label: 'Send', icon: Icons.north_east_rounded, onTap: onSend, strong: true);
     if (MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-      return Column(
-        children: [
-          for (final button in [pay, receive, send, ?ask]) ...[
-            button,
-            if (button != (ask ?? send)) const SizedBox(height: 12),
-          ],
-        ],
-      );
+      return Column(children: [receive, const SizedBox(height: 12), send]);
     }
-    return Column(
+    return Row(
       children: [
-        pay,
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(child: receive),
-            const SizedBox(width: 14),
-            Expanded(child: send),
-          ],
-        ),
-        if (ask != null) ...[const SizedBox(height: 14), ask],
+        Expanded(child: receive),
+        const SizedBox(width: 14),
+        Expanded(child: send),
       ],
     );
   }

@@ -5,6 +5,8 @@ import '../../../core/services/people_service.dart';
 import '../../../core/services/stellar/payment_request_service.dart';
 import '../../../core/utils/destination.dart';
 import '../../../core/widgets/road_sheet.dart';
+import '../../business/data/business_models.dart';
+import '../../business/presentation/new_request_screen.dart';
 import '../../pay/presentation/pay_request_screen.dart';
 import '../../pay/presentation/qr_scanner_screen.dart';
 import '../../people/choose_tag_screen.dart';
@@ -17,12 +19,20 @@ import '../presentation/add_funds_screen.dart';
 Future<T?> _open<T>(BuildContext context, Widget screen) =>
     Navigator.push<T>(context, MaterialPageRoute(builder: (_) => screen));
 
-/// Every way in. True if one was chosen, once it's finished.
-Future<bool> showReceiveMenu(BuildContext context, WidgetRef ref) => showRoadOptions(
+/// Every way in. True if one was chosen, once it's finished. An approved
+/// [business] can also make a code for a customer.
+Future<bool> showReceiveMenu(BuildContext context, WidgetRef ref, {OwnedBusiness? business}) => showRoadOptions(
   context,
   title: 'Receive money',
   message: 'How should it reach you?',
   options: [
+    if (business != null && business.canTakePayments)
+      RoadOption(
+        icon: Icons.storefront_outlined,
+        title: 'Ask for payment',
+        subtitle: 'A QR code for your customers',
+        onTap: () => _open(context, NewRequestScreen(businessName: business.name, inCedis: business.country == 'GH')),
+      ),
     RoadOption(
       icon: Icons.qr_code_2_rounded,
       title: 'My tag and QR code',
@@ -58,6 +68,12 @@ Future<bool> showSendMenu(BuildContext context) => showRoadOptions(
   title: 'Send money',
   message: 'Where is it going?',
   options: [
+    RoadOption(
+      icon: Icons.qr_code_scanner_rounded,
+      title: 'Scan to pay',
+      subtitle: 'A person or business QR code',
+      onTap: () => scanToPay(context),
+    ),
     RoadOption(
       icon: Icons.alternate_email_rounded,
       title: 'KwanPay tag',
