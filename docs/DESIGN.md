@@ -108,5 +108,7 @@ open ring where it lands. The app's money screens use the same idea, in
 - **One wallet, one Home.** Businesses are paid into their owner's wallet. An
   approved business only adds Ask for payment to the Receive menu; its payments
   and statements are under Profile.
+- **A trip has one next step.** The business shares the link; the traveler pays
+  what is due. Cancelling is under More. The app and the web page say the same.
 - **Say only what is known.** "It arrived" appears only when the network
   confirms it; otherwise "On its way", with a warning not to send again.

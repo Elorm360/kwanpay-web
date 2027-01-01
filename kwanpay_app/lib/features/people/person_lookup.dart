@@ -62,6 +62,7 @@ class PersonLookup extends ChangeNotifier {
     if (person != null && problem == null) return person!.name;
     if (searching) return 'Looking…';
     return switch (destination) {
+      TripDestination() => 'That is a trip link. Open it with Scan to pay, or tap it.',
       PhoneDestination() => 'Mobile Money is coming soon. Use a KwanPay tag for now.',
       WalletDestination() => 'Sending to a USDC wallet is coming soon. Use a KwanPay tag for now.',
       _ => null,

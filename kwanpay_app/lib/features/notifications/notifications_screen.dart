@@ -10,6 +10,7 @@ import '../../core/utils/day_label.dart';
 import '../business/presentation/business_home_screen.dart';
 import '../receipts/receipt_screen.dart';
 import '../people/requests_screen.dart';
+import '../trips/trip_screen.dart';
 import 'app_notification.dart';
 import 'notifications_provider.dart';
 import 'push_service.dart';
@@ -78,6 +79,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (n.kind == 'system_alert') return;
     if (n.kind == 'money_requested' || n.kind == 'request_declined') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const RequestsScreen()));
+      return;
+    }
+    if (n.kind == 'trip_cancelled') {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => TripScreen(code: n.reference)));
       return;
     }
     if (n.isForBusiness) {
@@ -182,6 +187,7 @@ class _NotificationRow extends StatelessWidget {
       'payment_unmatched' => (Icons.error_outline_rounded, AppColors.error),
       'system_alert' => (Icons.campaign_rounded, AppColors.primary),
       'money_requested' => (Icons.alternate_email_rounded, AppColors.accentInk),
+      'trip_cancelled' => (Icons.event_busy_outlined, AppColors.error),
       'request_declined' => (Icons.close_rounded, AppColors.textSecondary),
       'payment_sent' => (Icons.credit_card_rounded, AppColors.primary),
       _ => (Icons.south_west_rounded, AppColors.success),

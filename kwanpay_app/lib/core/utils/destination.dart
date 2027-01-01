@@ -1,3 +1,5 @@
+import 'trip_link.dart';
+
 /// What someone typed or scanned as the place money should go.
 sealed class Destination {
   const Destination();
@@ -14,9 +16,11 @@ sealed class Destination {
     return tag == null ? null : TagDestination(tag);
   }
 
-  static TagDestination? _link(String text) {
+  static Destination? _link(String text) {
     final uri = Uri.tryParse(text);
     if (uri == null || uri.scheme != 'https') return null;
+    final trip = tripCode(uri);
+    if (trip != null) return TripDestination(trip);
     if (uri.host != 'www.kwanpay.app' && uri.host != 'kwanpay.app') return null;
     final parts = uri.pathSegments;
     if (parts.length != 2 || parts.first != 'u') return null;
@@ -29,6 +33,11 @@ class TagDestination extends Destination {
   final String tag;
   final double? amount;
   const TagDestination(this.tag, {this.amount});
+}
+
+class TripDestination extends Destination {
+  final String code;
+  const TripDestination(this.code);
 }
 
 class PhoneDestination extends Destination {

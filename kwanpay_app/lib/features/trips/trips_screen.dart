@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
@@ -6,25 +7,35 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/theme_colors.dart';
 import '../../core/widgets/primary_button.dart';
+import '../../core/utils/day_label.dart';
+import '../../core/widgets/road.dart';
+import '../../core/widgets/road_card.dart';
 import '../../core/widgets/road_sheet.dart';
+import '../business/data/business_provider.dart';
+import '../home/widgets/money_menus.dart';
 import '../pay/models/listed_business.dart';
 import '../pay/presentation/pay_request_screen.dart';
+import 'data/trip.dart';
+import 'data/trip_service.dart';
+import 'new_trip_screen.dart';
+import 'trip_screen.dart';
 
-/// Trips: the tours, stays, rides and food people can pay with KwanPay.
+/// Trips: the ones this person sells or is going on, then the tours, stays,
+/// rides and food anyone can pay with KwanPay.
 /// Every listed business has been through onboarding (registered, reviewed,
 /// approved, with a wallet); payments always go through the business's own
 /// code, so the amount is the one the business set.
-class TripsScreen extends StatefulWidget {
+class TripsScreen extends ConsumerStatefulWidget {
   /// Swappable in tests.
   final Future<List<ListedBusiness>> Function()? loadBusinesses;
 
   const TripsScreen({super.key, this.loadBusinesses});
 
   @override
-  State<TripsScreen> createState() => _TripsScreenState();
+  ConsumerState<TripsScreen> createState() => _TripsScreenState();
 }
 
-class _TripsScreenState extends State<TripsScreen> {
+class _TripsScreenState extends ConsumerState<TripsScreen> {
   final _search = TextEditingController();
   late Future<List<ListedBusiness>> _businesses = _load();
   String _query = '';
@@ -34,6 +45,8 @@ class _TripsScreenState extends State<TripsScreen> {
 
   Future<void> _refresh() async {
     final next = _load();
+    ref.invalidate(myTripsProvider);
+    ref.invalidate(myBusinessProvider);
     setState(() => _businesses = next);
     await next.catchError((_) => <ListedBusiness>[]);
   }
@@ -44,8 +57,7 @@ class _TripsScreenState extends State<TripsScreen> {
     super.dispose();
   }
 
-  void _openCode({bool scan = false}) =>
-      Navigator.push(context, MaterialPageRoute(builder: (_) => PayRequestScreen(startWithScan: scan)));
+  void _open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
   void _showBusiness(ListedBusiness business) {
     showRoadSheet<void>(
@@ -64,14 +76,14 @@ class _TripsScreenState extends State<TripsScreen> {
           text: 'Scan their code',
           onPressed: () {
             Navigator.pop(sheet);
-            _openCode(scan: true);
+            scanToPay(context);
           },
         ),
         const SizedBox(height: AppSpacing.sm),
         TextButton(
           onPressed: () {
             Navigator.pop(sheet);
-            _openCode();
+            _open(const PayRequestScreen());
           },
           style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: AppColors.textPrimary),
           child: const Text('Type the code they sent'),
@@ -82,6 +94,9 @@ class _TripsScreenState extends State<TripsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final business = ref.watch(myBusinessProvider).valueOrNull;
+    final trips = ref.watch(myTripsProvider);
+    final mine = trips.valueOrNull ?? const <Trip>[];
     return Scaffold(
       backgroundColor: context.colorPaper,
       body: SafeArea(
@@ -97,6 +112,39 @@ class _TripsScreenState extends State<TripsScreen> {
                 style: AppTextStyles.body.copyWith(color: context.colorTextSecondary),
               ),
               const SizedBox(height: AppSpacing.lg),
+              if (business != null && business.canTakePayments) ...[
+                PrimaryButton(
+                  text: 'Create a trip',
+                  onPressed: () => _open(NewTripScreen(showCedis: business.country == 'GH')),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+              if (trips.hasError && mine.isEmpty) ...[
+                TextButton(
+                  onPressed: () => ref.invalidate(myTripsProvider),
+                  child: const Text("Couldn't load your trips. Try again"),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (mine.isNotEmpty) ...[
+                const _SectionTitle('Your trips'),
+                RoadPanel(
+                  child: Column(
+                    children: [
+                      for (final (i, trip) in mine.indexed)
+                        RoadStop(
+                          title: trip.title,
+                          subtitle: _tripLine(trip),
+                          filled: trip.isPaid,
+                          last: i == mine.length - 1,
+                          onTap: () => _open(TripScreen(code: trip.code, trip: trip)),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                const _SectionTitle('Businesses'),
+              ],
               FutureBuilder<List<ListedBusiness>>(
                 future: _businesses,
                 builder: (context, snapshot) {
@@ -199,6 +247,35 @@ class _TripsScreenState extends State<TripsScreen> {
       ],
     );
   }
+}
+
+/// "The Mensahs · 5 Jan 2027 · Deposit due 30.00 USDC".
+String _tripLine(Trip trip) => [
+  if (trip.mine) ?trip.customer else trip.businessName,
+  if (trip.startsOn case final day?) dayLabel(day),
+  if (trip.cancelled)
+    'Cancelled'
+  else if (trip.isPaid)
+    'Paid'
+  else
+    '${trip.duePart!.label} due ${tripMoney(trip.dueAmount!)}',
+].join(' · ');
+
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700, color: context.colorTextPrimary),
+      ),
+    ),
+  );
 }
 
 class _BusinessAvatar extends StatelessWidget {
